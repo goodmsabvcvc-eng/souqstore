@@ -18,6 +18,7 @@
         <button id="cartBtn" class="head-ic" aria-label="السلة">
           🛒<span id="cartCount" class="cart-badge" hidden>0</span>
         </button>
+        <button id="acctBtn" class="head-ic" aria-label="حسابي">👤</button>
         <button id="themeBtn" class="head-ic" aria-label="المظهر">☀️</button>
       </div>
       <a class="brand" href="#">
@@ -92,6 +93,7 @@
         <label id="mInputLabel" for="mInput"></label>
         <input id="mInput" class="id-input" type="text">
       </div>
+      <button id="mBuy" class="buy-btn" hidden></button>
       <button id="mAdd" class="add-btn">إضافة إلى السلة</button>
       <a id="mOrder" class="order-btn" href="#" target="_blank" rel="noopener">اطلب الآن عبر واتساب</a>
     </div>
@@ -110,6 +112,75 @@
   </div>
 
   <div id="toast" class="toast" hidden>أضيف إلى السلة ✓</div>
+
+  <div id="acctModal" class="modal" hidden>
+    <div class="modal-card acct-card">
+      <button id="acctClose" class="modal-close" aria-label="إغلاق">✕</button>
+
+      <div id="acctAuth">
+        <h3 id="authTitle">تسجيل الدخول</h3>
+        <p class="modal-note">ادخل بحسابك أو أنشئ حسابا جديدا للشراء الفوري من رصيدك.</p>
+        <div id="nameWrap" hidden>
+          <label class="f-label" for="aName">الاسم</label>
+          <input id="aName" class="id-input" type="text" placeholder="اسمك الكامل">
+        </div>
+        <label class="f-label" for="aPhone">رقم الهاتف</label>
+        <input id="aPhone" class="id-input" type="tel" inputmode="numeric" dir="ltr" placeholder="09xxxxxxxx">
+        <label class="f-label" for="aPin">الرقم السري (4 أرقام فأكثر)</label>
+        <input id="aPin" class="id-input" type="password" inputmode="numeric" dir="ltr" placeholder="••••">
+        <p class="admin-error" id="authError" hidden></p>
+        <button id="authGo" class="order-btn">دخول</button>
+        <button id="authSwitch" class="switch-btn">ليس لديك حساب؟ سجل الآن</button>
+      </div>
+
+      <div id="acctView" hidden>
+        <h3 id="acctName"></h3>
+        <div class="balance-box">
+          <span>رصيدك الحالي</span>
+          <b id="acctBalance"></b>
+          <small id="acctBalanceAlt"></small>
+        </div>
+
+        <div class="acct-sec">
+          <h4>شحن الرصيد</h4>
+          <p class="modal-note" id="bankakNote"></p>
+          <div class="topup-row">
+            <input id="topupAmount" class="id-input" type="text" inputmode="decimal" dir="ltr" placeholder="المبلغ">
+            <select id="topupCur" class="id-input topup-cur">
+              <option value="SDG">ج.س</option>
+              <option value="USD">$</option>
+            </select>
+          </div>
+          <button id="topupGo" class="add-btn">تسجيل طلب الشحن</button>
+          <p class="modal-note" id="topupMsg" hidden></p>
+        </div>
+
+        <div class="acct-sec" id="purchasesSec" hidden>
+          <h4>مشترياتي (الأكواد)</h4>
+          <div id="purchasesList" class="mini-list"></div>
+        </div>
+
+        <div class="acct-sec" id="txnSec" hidden>
+          <h4>سجل المعاملات</h4>
+          <div id="txnList" class="mini-list"></div>
+        </div>
+
+        <button id="acctLogout" class="switch-btn">تسجيل الخروج</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="codeModal" class="modal" hidden>
+    <div class="modal-card">
+      <button id="codeClose" class="modal-close" aria-label="إغلاق">✕</button>
+      <div class="code-success">✅</div>
+      <h3>تم الشراء بنجاح</h3>
+      <p class="modal-note" id="codeProduct"></p>
+      <div class="code-box" id="codeValue"></div>
+      <button id="codeCopy" class="add-btn">نسخ الكود</button>
+      <p class="modal-note">الكود محفوظ في حسابك تحت "مشترياتي" في أي وقت.</p>
+    </div>
+  </div>
 
   <script src="js/app.js"></script>
 </body>

@@ -1,0 +1,211 @@
+import { createHash } from "crypto";
+
+const REPO = process.env.DATA_REPO || "goodmsabvcvc-eng/souqstore-data";
+const CONFIG_REPO = process.env.REPO || "goodmsabvcvc-eng/souqstore";
+const TOKEN = process.env.GITHUB_TOKEN;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+const HEADERS = {
+  Authorization: "Bearer " + TOKEN,
+  Accept: "application/vnd.github+json",
+  "Content-Type": "application/json",
+  "User-Agent": "souqstore-wallet"
+};
+
+function pinHash(phone, pin) {
+  return createHash("sha256").update("souq|" + phone + "|" + pin).digest("hex");
+}
+
+async function readData() {
+  const r = await fetch("https://api.github.com/repos/" + REPO + "/contents/data.json?ref=main", { headers: HEADERS });
+  if (!r.ok) throw new Error("read");
+  const j = await r.json();
+  return { sha: j.sha, data: JSON.parse(Buffer.from(j.content, "base64").toString("utf8")) };
+}
+
+async function writeData(sha, data, message) {
+  const content = Buffer.from(JSON.stringify(data, null, 2) + "\n", "utf8").toString("base64");
+  const r = await fetch("https://api.github.com/repos/" + REPO + "/contents/data.json", {
+    method: "PUT", headers: HEADERS,
+    body: JSON.stringify({ message: message || "wallet update", content, sha, branch: "main" })
+  });
+  if (!r.ok) throw new Error("write");
+}
+
+async function readConfig() {
+  const r = await fetch("https://api.github.com/repos/" + CONFIG_REPO + "/contents/config.json?ref=main", { headers: HEADERS });
+  if (!r.ok) throw new Error("config");
+  const j = await r.json();
+  return JSON.parse(Buffer.from(j.content, "base64").toString("utf8"));
+}
+
+function findAccount(data, phone) {
+  return data.accounts.find(function (a) { return a.phone === phone; });
+}
+
+function authAccount(data, body) {
+  if (typeof body.phone !== "string" || typeof body.pin !== "string") return null;
+  const phone = body.phone.replace(/[^0-9]/g, "");
+  const a = findAccount(data, phone);
+  if (!a || a.pinHash !== pinHash(phone, body.pin)) return null;
+  return a;
+}
+
+function publicAccount(a, data) {
+  return {
+    name: a.name,
+    phone: a.phone,
+    balance: a.balance,
+    topups: data.topups.filter(function (t) { return t.phone === a.phone; }).map(function (t) {
+      return { id: t.id, amount: t.amount, currency: t.currency, usd: t.usd, status: t.status, at: t.at };
+    }).reverse(),
+    purchases: data.purchases.filter(function (p) { return p.phone === a.phone; }).map(function (p) {
+      return { id: p.id, product: p.product, variant: p.variant, code: p.code, price: p.price, at: p.at, ref: p.ref || "" };
+    }).reverse(),
+    transactions: (a.transactions || []).slice(-40).reverse()
+  };
+}
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") { res.status(405).json({ ok: false }); return; }
+  if (!TOKEN || !ADMIN_PASSWORD) { res.status(500).json({ ok: false }); return; }
+
+  let body = req.body;
+  if (typeof body === "string") { try { body = JSON.parse(body); } catch (e) { body = null; } }
+  if (!body || typeof body.action !== "string") { res.status(400).json({ ok: false, error: "shape" }); return; }
+
+  try {
+    const action = body.action;
+
+    if (action === "signup") {
+      const phone = String(body.phone || "").replace(/[^0-9]/g, "");
+      const pin = String(body.pin || "");
+      const name = String(body.name || "").trim().slice(0, 60);
+      if (phone.length < 9 || phone.length > 15 || !/^[0-9]{4,8}$/.test(pin) || !name) {
+        res.status(400).json({ ok: false, error: "fields" }); return;
+      }
+      const { sha, data } = await readData();
+      if (findAccount(data, phone)) { res.status(409).json({ ok: false, error: "exists" }); return; }
+      data.accounts.push({ phone, pinHash: pinHash(phone, pin), name, balance: 0, transactions: [], at: new Date().toISOString() });
+      await writeData(sha, data, "signup " + phone);
+      res.status(200).json({ ok: true });
+      return;
+    }
+
+    if (action === "login") {
+      const { data } = await readData();
+      const a = authAccount(data, body);
+      if (!a) { res.status(401).json({ ok: false, error: "auth" }); return; }
+      res.status(200).json({ ok: true, account: publicAccount(a, data) });
+      return;
+    }
+
+    if (action === "topup_request") {
+      const { sha, data } = await readData();
+      const a = authAccount(data, body);
+      if (!a) { res.status(401).json({ ok: false, error: "auth" }); return; }
+      const amount = Number(body.amount);
+      const currency = body.currency === "SDG" ? "SDG" : "USD";
+      if (!(amount > 0) || amount > 100000) { res.status(400).json({ ok: false, error: "amount" }); return; }
+      const cfg = await readConfig();
+      const rate = cfg.currencies && cfg.currencies.rate > 0 ? cfg.currencies.rate : 1;
+      const usd = currency === "USD" ? amount : Math.round((amount / rate) * 100) / 100;
+      const id = "T" + (data.seq++);
+      data.topups.push({ id, phone: a.phone, amount, currency, usd, status: "pending", at: new Date().toISOString() });
+      await writeData(sha, data, "topup request " + id);
+      res.status(200).json({ ok: true, id });
+      return;
+    }
+
+    if (action === "buy") {
+      const { sha, data } = await readData();
+      const a = authAccount(data, body);
+      if (!a) { res.status(401).json({ ok: false, error: "auth" }); return; }
+      const cfg = await readConfig();
+      const p = (cfg.products || []).find(function (x) { return x.id === body.productId; });
+      if (!p || p.available === false) { res.status(404).json({ ok: false, error: "product" }); return; }
+      const vi = parseInt(body.variant, 10);
+      const v = (p.variants || [])[vi];
+      if (!v) { res.status(404).json({ ok: false, error: "variant" }); return; }
+      const stockArr = data.stock[p.id] && data.stock[p.id][v.name];
+      if (!Array.isArray(stockArr) || !stockArr.length) { res.status(409).json({ ok: false, error: "nostock" }); return; }
+      const price = Math.round(v.price * 100) / 100;
+      if (Math.round(a.balance * 100) < Math.round(price * 100)) { res.status(402).json({ ok: false, error: "balance", balance: a.balance }); return; }
+      const code = stockArr.shift();
+      a.balance = Math.round((a.balance - price) * 100) / 100;
+      const ref = String(body.ref || "").slice(0, 80);
+      const id = "P" + (data.seq++);
+      const at = new Date().toISOString();
+      data.purchases.push({ id, phone: a.phone, product: p.name, variant: v.name, code, price, ref, at });
+      a.transactions = a.transactions || [];
+      a.transactions.push({ type: "buy", amount: -price, note: p.name + " — " + v.name, at });
+      await writeData(sha, data, "buy " + id);
+      res.status(200).json({ ok: true, code, balance: a.balance, id });
+      return;
+    }
+
+    /* ---------- admin ---------- */
+    if (body.password !== ADMIN_PASSWORD) { res.status(401).json({ ok: false, error: "auth" }); return; }
+
+    if (action === "admin_state") {
+      const { data } = await readData();
+      const accounts = data.accounts.map(function (x) {
+        return { name: x.name, phone: x.phone, balance: x.balance };
+      });
+      const stock = {};
+      Object.keys(data.stock || {}).forEach(function (pid) {
+        stock[pid] = {};
+        Object.keys(data.stock[pid]).forEach(function (vn) {
+          stock[pid][vn] = data.stock[pid][vn].length;
+        });
+      });
+      res.status(200).json({
+        ok: true,
+        topups: data.topups.slice(-50).reverse(),
+        purchases: data.purchases.slice(-50).reverse().map(function (p) {
+          return { id: p.id, phone: p.phone, product: p.product, variant: p.variant, price: p.price, at: p.at };
+        }),
+        accounts, stock
+      });
+      return;
+    }
+
+    if (action === "admin_confirm" || action === "admin_reject") {
+      const { sha, data } = await readData();
+      const t = data.topups.find(function (x) { return x.id === body.id; });
+      if (!t || t.status !== "pending") { res.status(404).json({ ok: false, error: "topup" }); return; }
+      const a = findAccount(data, t.phone);
+      const at = new Date().toISOString();
+      if (action === "admin_confirm") {
+        t.status = "confirmed";
+        if (a) {
+          a.balance = Math.round((a.balance + t.usd) * 100) / 100;
+          a.transactions = a.transactions || [];
+          a.transactions.push({ type: "topup", amount: t.usd, note: "شحن رصيد " + t.amount + " " + t.currency, at });
+        }
+      } else {
+        t.status = "rejected";
+      }
+      await writeData(sha, data, action + " " + t.id);
+      res.status(200).json({ ok: true });
+      return;
+    }
+
+    if (action === "admin_stock_add") {
+      const pid = String(body.productId || "");
+      const vn = String(body.variant || "").trim();
+      const codes = String(body.codes || "").split("\n").map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 500);
+      if (!pid || !vn || !codes.length) { res.status(400).json({ ok: false, error: "fields" }); return; }
+      const { sha, data } = await readData();
+      data.stock = data.stock || {};
+      data.stock[pid] = data.stock[pid] || {};
+      data.stock[pid][vn] = (data.stock[pid][vn] || []).concat(codes);
+      await writeData(sha, data, "stock add " + pid);
+      res.status(200).json({ ok: true, count: data.stock[pid][vn].length });
+      return;
+    }
+
+    res.status(400).json({ ok: false, error: "action" });
+  } catch (e) {
+    res.status(502).json({ ok: false, error: String(e && e.message || e) });
+  }
+}

@@ -42,6 +42,8 @@
       <input class="admin-input" id="edSlogan">
       <label class="admin-label" for="edWa">رقم الواتساب لاستقبال الطلبات (بالمفتاح الدولي، بدون +)</label>
       <input class="admin-input" id="edWa" inputmode="numeric" dir="ltr">
+      <label class="admin-label" for="edBankak">رقم بنكك لاستقبال شحن الرصيد</label>
+      <input class="admin-input" id="edBankak" inputmode="numeric" dir="ltr">
     </section>
 
     <section class="admin-card">
@@ -62,6 +64,33 @@
       <p class="admin-hint">الباقات: سطر لكل باقة بصيغة — اسم الباقة | السعر بالدولار. مثال: 60 شدة | 0.99</p>
       <div id="productsEditor"></div>
       <button class="btn-ghost btn-sm" id="addProdBtn">+ إضافة منتج</button>
+    </section>
+
+    <section class="admin-card">
+      <h2>طلبات شحن الرصيد</h2>
+      <p class="admin-hint">راجع التحويل في بنكك ثم أكد الطلب ليُضاف الرصيد للزبون فورا.</p>
+      <div id="topupsList"></div>
+    </section>
+
+    <section class="admin-card">
+      <h2>مخزون الأكواد</h2>
+      <p class="admin-hint">أضف الأكواد الجاهزة لكل باقة (سطر لكل كود). المشتري يستلم كودا منها تلقائيا عند الشراء برصيده.</p>
+      <label class="admin-label" for="stockProduct">المنتج</label>
+      <select class="admin-input" id="stockProduct"></select>
+      <label class="admin-label" for="stockVariant">الباقة</label>
+      <select class="admin-input" id="stockVariant"></select>
+      <p class="admin-hint" id="stockCount"></p>
+      <label class="admin-label" for="stockCodes">الأكواد (سطر لكل كود)</label>
+      <textarea class="admin-input admin-textarea" id="stockCodes" rows="4" dir="ltr"></textarea>
+      <button class="btn-primary btn-sm" id="stockAddBtn" style="margin-top:.6rem">إضافة للمخزون</button>
+      <p class="admin-hint" id="stockMsg"></p>
+    </section>
+
+    <section class="admin-card">
+      <h2>الحسابات والمبيعات</h2>
+      <div id="accountsList"></div>
+      <h2 style="margin-top:1rem">آخر المبيعات</h2>
+      <div id="salesList"></div>
     </section>
   </main>
 </div>

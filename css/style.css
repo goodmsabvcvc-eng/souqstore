@@ -336,3 +336,48 @@ body.light .add-btn:hover{background:rgba(139,92,246,.2)}
 body.light .slider{box-shadow:0 14px 34px rgba(60,30,110,.16)}
 body.light .empty{color:var(--muted)}
 body.light .sec-head::before,body.light .sec-head::after{background:linear-gradient(90deg,transparent,var(--gold-line),transparent)}
+
+/* ---------- account + wallet ---------- */
+.f-label{display:block;text-align:right;font-size:12.5px;font-weight:800;margin:10px 0 5px;color:var(--gold)}
+.acct-card{text-align:center}
+.switch-btn{
+  width:100%;margin-top:10px;padding:10px;border-radius:12px;
+  color:var(--violet);font-weight:800;font-size:13.5px;border:1px dashed var(--violet);
+}
+body.light .switch-btn{color:#6D28D9;border-color:#6D28D9}
+.balance-box{
+  background:linear-gradient(120deg,#3B1578,#7C3AED);color:#fff;
+  border-radius:16px;padding:14px;margin:10px 0 6px;
+  display:flex;flex-direction:column;gap:2px;
+}
+.balance-box span{font-size:12px;opacity:.85;font-weight:700}
+.balance-box b{font-size:26px;font-weight:900}
+.balance-box small{font-size:12px;opacity:.85;font-weight:700}
+.acct-sec{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;text-align:right}
+.acct-sec h4{font-size:14.5px;font-weight:900;margin-bottom:6px}
+.topup-row{display:flex;gap:8px;margin:8px 0}
+.topup-cur{max-width:86px}
+.mini-list{display:flex;flex-direction:column;gap:7px;max-height:190px;overflow:auto}
+.mini-item{
+  background:var(--card-2);border:1px solid var(--line);border-radius:12px;
+  padding:9px 11px;font-size:12.5px;text-align:right;
+}
+.mini-item b{display:block;font-size:13px}
+.mini-item .code-line{
+  direction:ltr;display:block;margin-top:4px;font-weight:800;color:var(--gold);
+  font-family:monospace;font-size:13.5px;word-break:break-all;text-align:left;
+}
+.mini-item small{color:var(--muted)}
+.buy-btn{
+  width:100%;padding:13px;border-radius:14px;margin-bottom:9px;
+  background:linear-gradient(120deg,#B7791F,#F5B93F);color:#231400;
+  font-weight:900;font-size:15px;transition:filter .2s;box-shadow:0 10px 26px rgba(245,185,63,.3);
+}
+.buy-btn:hover{filter:brightness(1.07)}
+.buy-btn:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+.code-success{font-size:44px;margin-bottom:6px}
+.code-box{
+  direction:ltr;background:var(--card-2);border:1px dashed var(--gold);
+  border-radius:14px;padding:16px 12px;margin:12px 0;font-family:monospace;
+  font-size:17px;font-weight:800;color:var(--gold);word-break:break-all;text-align:center;
+}

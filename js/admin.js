@@ -37,9 +37,12 @@
       $("#edName").value = cfg.store.name || "";
       $("#edSlogan").value = cfg.store.slogan || "";
       $("#edWa").value = cfg.store.whatsapp || "";
+      $("#edBankak").value = cfg.store.bankak || "";
       $("#edRate").value = cfg.currencies.rate || "";
       renderCats();
       renderProducts();
+      renderStockForm();
+      loadWallet();
       status("تم تحميل المحتوى الحالي", "ok");
     });
   }
@@ -93,6 +96,7 @@
     cfg.store.name = $("#edName").value.trim();
     cfg.store.slogan = $("#edSlogan").value.trim();
     cfg.store.whatsapp = $("#edWa").value.replace(/[^0-9]/g, "");
+    cfg.store.bankak = $("#edBankak").value.replace(/[^0-9]/g, "");
     cfg.currencies.rate = parseFloat($("#edRate").value) || 0;
     document.querySelectorAll(".cat-name").forEach(function (el) {
       var i = parseInt(el.getAttribute("data-i"), 10);
@@ -134,6 +138,98 @@
         status("فشل الحفظ، حاول مرة أخرى", "bad");
       }
     }).catch(function () { status("فشل الاتصال، حاول مرة أخرى", "bad"); });
+  }
+
+  function walletAdmin(action, extra) {
+    var payload = Object.assign({ action: action, password: password }, extra || {});
+    return fetch("/api/wallet", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function (r) { return r.json(); });
+  }
+
+  function loadWallet() {
+    walletAdmin("admin_state").then(function (res) {
+      if (!res.ok) return;
+      renderTopups(res.topups || []);
+      renderAccounts(res.accounts || []);
+      renderSales(res.purchases || []);
+      window._stock = res.stock || {};
+      updateStockCount();
+    });
+  }
+
+  function escHtml(s) { return String(s == null ? "" : s).replace(/[&<>]/g, function (m) { return m === "&" ? "&amp;" : m === "<" ? "&lt;" : "&gt;"; }); }
+
+  function renderTopups(topups) {
+    var pend = topups.filter(function (t) { return t.status === "pending"; });
+    var done = topups.filter(function (t) { return t.status !== "pending"; }).slice(0, 8);
+    var html = "";
+    if (!pend.length) html += '<p class="admin-hint">لا طلبات معلقة حاليا.</p>';
+    pend.forEach(function (t) {
+      html += '<div class="topup-row-item">'
+        + "<div><b>" + escHtml(t.amount + " " + t.currency) + "</b> <span class=\"t-usd\">≈ $" + escHtml(t.usd) + "</span><br>"
+        + '<small>' + escHtml(t.phone) + " · " + escHtml((t.at || "").slice(0, 16).replace("T", " ")) + "</small></div>"
+        + '<div class="t-actions">'
+        + '<button class="mini-btn t-confirm" data-id="' + escHtml(t.id) + '">تأكيد ✓</button>'
+        + '<button class="mini-btn danger t-reject" data-id="' + escHtml(t.id) + '">رفض</button>'
+        + "</div></div>";
+    });
+    done.forEach(function (t) {
+      html += '<div class="topup-row-item done"><div><small>' + escHtml(t.id) + " · " + escHtml(t.amount + " " + t.currency) + " · " + (t.status === "confirmed" ? "مؤكد ✓" : "مرفوض") + "</small></div></div>";
+    });
+    $("#topupsList").innerHTML = html;
+  }
+
+  function renderAccounts(accounts) {
+    if (!accounts.length) { $("#accountsList").innerHTML = '<p class="admin-hint">لا حسابات بعد.</p>'; return; }
+    $("#accountsList").innerHTML = accounts.map(function (a) {
+      return '<div class="topup-row-item done"><div><b>' + escHtml(a.name) + "</b> <small>" + escHtml(a.phone) + "</small></div><span class=\"t-usd\">$" + escHtml(a.balance) + "</span></div>";
+    }).join("");
+  }
+
+  function renderSales(sales) {
+    if (!sales.length) { $("#salesList").innerHTML = '<p class="admin-hint">لا مبيعات بعد.</p>'; return; }
+    $("#salesList").innerHTML = sales.slice(0, 12).map(function (s) {
+      return '<div class="topup-row-item done"><div><b>' + escHtml(s.product) + " — " + escHtml(s.variant) + "</b><br><small>" + escHtml(s.phone) + " · " + escHtml((s.at || "").slice(0, 10)) + "</small></div><span class=\"t-usd\">$" + escHtml(s.price) + "</span></div>";
+    }).join("");
+  }
+
+  function renderStockForm() {
+    var sel = $("#stockProduct");
+    sel.innerHTML = config.products.map(function (p) {
+      return '<option value="' + escHtml(p.id) + '">' + escHtml(p.name) + "</option>";
+    }).join("");
+    renderStockVariants();
+  }
+  function renderStockVariants() {
+    var p = config.products.find(function (x) { return x.id === $("#stockProduct").value; });
+    var vs = p ? (p.variants || []) : [];
+    $("#stockVariant").innerHTML = vs.map(function (v) {
+      return '<option value="' + escHtml(v.name) + '">' + escHtml(v.name) + "</option>";
+    }).join("");
+    updateStockCount();
+  }
+  function updateStockCount() {
+    var s = window._stock || {};
+    var pid = $("#stockProduct").value, vn = $("#stockVariant").value;
+    var n = s[pid] && s[pid][vn] ? s[pid][vn] : 0;
+    $("#stockCount").textContent = "المخزون الحالي لهذه الباقة: " + n + " كود";
+  }
+
+  function stockAdd() {
+    var codes = $("#stockCodes").value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!codes.length) { $("#stockMsg").textContent = "أدخل كودا واحدا على الأقل."; return; }
+    walletAdmin("admin_stock_add", { productId: $("#stockProduct").value, variant: $("#stockVariant").value, codes: codes.join("\n") }).then(function (res) {
+      if (res.ok) {
+        $("#stockMsg").textContent = "تمت الإضافة ✓ المخزون الآن: " + res.count;
+        $("#stockCodes").value = "";
+        loadWallet();
+      } else {
+        $("#stockMsg").textContent = "فشلت الإضافة، حاول مجددا.";
+      }
+    });
   }
 
   document.addEventListener("DOMContentLoaded", function () {
@@ -180,5 +276,19 @@
         if (i < config.products.length - 1) { config = collectConfig(); var t2 = config.products[i + 1]; config.products[i + 1] = config.products[i]; config.products[i] = t2; renderProducts(); }
       }
     });
+    setAuthModeAdmin();
+    $("#topupsList").addEventListener("click", function (e) {
+      var c = e.target.closest(".t-confirm"), r = e.target.closest(".t-reject");
+      if (!c && !r) return;
+      var id = (c || r).getAttribute("data-id");
+      walletAdmin(c ? "admin_confirm" : "admin_reject", { id: id }).then(function (res) {
+        if (res.ok) loadWallet();
+      });
+    });
+    $("#stockProduct").addEventListener("change", renderStockVariants);
+    $("#stockVariant").addEventListener("change", updateStockCount);
+    $("#stockAddBtn").addEventListener("click", stockAdd);
   });
+
+  function setAuthModeAdmin() {}
 })();

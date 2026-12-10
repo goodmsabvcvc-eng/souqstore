@@ -117,6 +117,7 @@
     $("#mInputWrap").hidden = !hasInput;
     if (hasInput) { $("#mInputLabel").textContent = p.inputLabel; $("#mInput").value = ""; $("#mInput").placeholder = p.inputLabel; }
     renderVariants();
+    updateBuyBtn();
     $("#modal").hidden = false;
     document.body.style.overflow = "hidden";
   }
@@ -129,6 +130,7 @@
     });
     $("#mVariants").innerHTML = html;
     updateOrder();
+    updateBuyBtn();
   }
   function curName() { return state.cur === "usd" ? "دولار" : "جنيه سوداني"; }
   function orderText(p, v, idVal) {
@@ -230,6 +232,168 @@
     renderCartBadge();
   }
 
+  /* ---------- account / wallet ---------- */
+  var acct = JSON.parse(localStorage.getItem("souq_acct") || "null");
+  var acctData = null;
+  var authMode = "login";
+
+  function walletCall(action, extra) {
+    var payload = Object.assign({ action: action }, extra || {});
+    return fetch("/api/wallet", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function (r) { return r.json(); });
+  }
+
+  function refreshAccount() {
+    if (!acct) return Promise.resolve();
+    return walletCall("login", { phone: acct.phone, pin: acct.pin }).then(function (res) {
+      if (res.ok) { acctData = res.account; renderAccount(); updateBuyBtn(); }
+      else if (res.error === "auth") { logout(); }
+    }).catch(function () {});
+  }
+
+  function renderAccount() {
+    if (!acctData) return;
+    $("#acctName").textContent = acctData.name;
+    var rate = state.config.currencies.rate;
+    var usd = acctData.balance;
+    var main = state.cur === "usd" ? "$" + usd : Math.round(usd * rate).toLocaleString("en-US") + " ج.س";
+    var alt = state.cur === "usd" ? Math.round(usd * rate).toLocaleString("en-US") + " ج.س" : "$" + usd;
+    $("#acctBalance").textContent = main;
+    $("#acctBalanceAlt").textContent = alt;
+    var bank = state.config.store.bankak || "";
+    $("#bankakNote").textContent = bank
+      ? "حول المبلغ إلى بنكك رقم " + bank + " ثم سجل طلبك هنا — يُضاف رصيدك بعد تأكيد التحويل."
+      : "حول المبلغ عبر بنكك ثم سجل طلبك هنا — يُضاف رصيدك بعد التأكيد.";
+
+    var ph = acctData.purchases || [];
+    $("#purchasesSec").hidden = ph.length === 0;
+    $("#purchasesList").innerHTML = ph.map(function (p) {
+      return '<div class="mini-item"><b>' + esc(p.product) + " — " + esc(p.variant) + "</b>"
+        + '<span class="code-line">' + esc(p.code) + "</span>"
+        + "<small>$" + p.price + " · " + (p.at || "").slice(0, 10) + "</small></div>";
+    }).join("");
+
+    var tx = acctData.transactions || [];
+    $("#txnSec").hidden = tx.length === 0;
+    $("#txnList").innerHTML = tx.map(function (t) {
+      var sign = t.amount >= 0 ? "+" : "";
+      return '<div class="mini-item"><b>' + esc(t.note) + "</b><small>" + sign + "$" + t.amount + " · " + (t.at || "").slice(0, 10) + "</small></div>";
+    }).join("");
+  }
+
+  function openAcct() {
+    $("#acctAuth").hidden = !!acct;
+    $("#acctView").hidden = !acct;
+    $("#acctModal").hidden = false;
+    document.body.style.overflow = "hidden";
+    if (acct) refreshAccount();
+  }
+  function closeAcct() { $("#acctModal").hidden = true; document.body.style.overflow = ""; }
+
+  function logout() {
+    acct = null; acctData = null;
+    localStorage.removeItem("souq_acct");
+    updateBuyBtn();
+    closeAcct();
+  }
+
+  function setAuthMode(mode) {
+    authMode = mode;
+    $("#authTitle").textContent = mode === "login" ? "تسجيل الدخول" : "حساب جديد";
+    $("#nameWrap").hidden = mode === "login";
+    $("#authGo").textContent = mode === "login" ? "دخول" : "تسجيل";
+    $("#authSwitch").textContent = mode === "login" ? "ليس لديك حساب؟ سجل الآن" : "لديك حساب؟ ادخل";
+    $("#authError").hidden = true;
+  }
+
+  function authGo() {
+    var phone = $("#aPhone").value.replace(/[^0-9]/g, "");
+    var pin = $("#aPin").value.trim();
+    var err = $("#authError");
+    err.hidden = true;
+    if (authMode === "signup") {
+      var name = $("#aName").value.trim();
+      walletCall("signup", { phone: phone, pin: pin, name: name }).then(function (res) {
+        if (res.ok) {
+          acct = { phone: phone, pin: pin };
+          localStorage.setItem("souq_acct", JSON.stringify(acct));
+          closeAcct(); openAcct();
+        } else {
+          err.textContent = res.error === "exists" ? "هذا الرقم مسجل بالفعل، جرب الدخول." : "تأكد من الاسم والرقم والرقم السري (4 أرقام فأكثر).";
+          err.hidden = false;
+        }
+      }).catch(function () { err.textContent = "فشل الاتصال، حاول مجددا."; err.hidden = false; });
+    } else {
+      walletCall("login", { phone: phone, pin: pin }).then(function (res) {
+        if (res.ok) {
+          acct = { phone: phone, pin: pin };
+          localStorage.setItem("souq_acct", JSON.stringify(acct));
+          acctData = res.account;
+          closeAcct(); openAcct(); updateBuyBtn();
+        } else {
+          err.textContent = "رقم الهاتف أو الرقم السري غير صحيح.";
+          err.hidden = false;
+        }
+      }).catch(function () { err.textContent = "فشل الاتصال، حاول مجددا."; err.hidden = false; });
+    }
+  }
+
+  function topupGo() {
+    var amount = parseFloat($("#topupAmount").value);
+    var msg = $("#topupMsg");
+    if (!(amount > 0)) { msg.textContent = "أدخل مبلغا صحيحا."; msg.hidden = false; return; }
+    walletCall("topup_request", { phone: acct.phone, pin: acct.pin, amount: amount, currency: $("#topupCur").value }).then(function (res) {
+      if (res.ok) {
+        msg.textContent = "تم تسجيل طلبك ✓ يُضاف رصيدك بعد تأكيد التحويل.";
+        $("#topupAmount").value = "";
+        refreshAccount();
+      } else {
+        msg.textContent = "تعذر تسجيل الطلب، حاول مجددا.";
+      }
+      msg.hidden = false;
+    }).catch(function () { msg.textContent = "فشل الاتصال."; msg.hidden = false; });
+  }
+
+  function updateBuyBtn() {
+    var btn = $("#mBuy");
+    if (!state.product) { btn.hidden = true; return; }
+    var v = (state.product.variants || [])[state.variant];
+    if (!acct || !v) { btn.hidden = true; return; }
+    btn.hidden = false;
+    var bal = acctData ? acctData.balance : 0;
+    if (bal >= v.price) {
+      btn.disabled = false;
+      btn.textContent = "شراء فوري من رصيدك — " + fmtMain(v.price);
+    } else {
+      btn.disabled = true;
+      btn.textContent = "رصيدك غير كافٍ للشراء الفوري — اشحن رصيدك";
+    }
+  }
+
+  function buyNow() {
+    var p = state.product;
+    var v = (p.variants || [])[state.variant];
+    if (!v) return;
+    var btn = $("#mBuy");
+    btn.disabled = true;
+    btn.textContent = "جارٍ تنفيذ الشراء…";
+    walletCall("buy", { phone: acct.phone, pin: acct.pin, productId: p.id, variant: state.variant, ref: $("#mInput").value.trim() }).then(function (res) {
+      if (res.ok) {
+        closeModal();
+        $("#codeProduct").textContent = p.name + " — " + v.name;
+        $("#codeValue").textContent = res.code;
+        $("#codeModal").hidden = false;
+        refreshAccount();
+      } else {
+        btn.textContent = res.error === "nostock" ? "نفد المخزون حاليا — اطلب عبر واتساب" : "تعذر الشراء، حاول مجددا";
+        setTimeout(updateBuyBtn, 2500);
+      }
+    }).catch(function () { btn.textContent = "فشل الاتصال، حاول مجددا"; setTimeout(updateBuyBtn, 2500); });
+  }
+
   function applyTheme(theme) {
     document.body.classList.toggle("light", theme === "light");
     localStorage.setItem("theme", theme);
@@ -291,6 +455,22 @@
 
     $("#cartBtn").addEventListener("click", openCart);
     $("#cartClose").addEventListener("click", closeAll);
+
+    $("#acctBtn").addEventListener("click", openAcct);
+    $("#acctClose").addEventListener("click", closeAcct);
+    $("#acctModal").addEventListener("click", function (e) { if (e.target === $("#acctModal")) closeAcct(); });
+    $("#authGo").addEventListener("click", authGo);
+    $("#authSwitch").addEventListener("click", function () { setAuthMode(authMode === "login" ? "signup" : "login"); });
+    $("#acctLogout").addEventListener("click", logout);
+    $("#topupGo").addEventListener("click", topupGo);
+    $("#mBuy").addEventListener("click", buyNow);
+    $("#codeClose").addEventListener("click", function () { $("#codeModal").hidden = true; document.body.style.overflow = ""; });
+    $("#codeCopy").addEventListener("click", function () {
+      var t = $("#codeValue").textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast("تم نسخ الكود ✓"); });
+    });
+    setAuthMode("login");
+    if (acct) refreshAccount();
     $("#cartItems").addEventListener("click", function (e) {
       var b = e.target.closest(".ci-del");
       if (!b) return;

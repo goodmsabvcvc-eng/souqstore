@@ -73,3 +73,12 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .check-row input{width:16px;height:16px;accent-color:var(--violet)}
 .cat-row{display:flex;gap:.5rem;align-items:center;margin-top:.5rem}
 .cat-row .cat-id{font-size:.72rem;color:var(--muted);min-width:4.5rem;direction:ltr;text-align:left}
+
+/* wallet admin */
+.topup-row-item{display:flex;justify-content:space-between;align-items:center;gap:.8rem;padding:.55rem .2rem;border-bottom:1px dashed var(--border);flex-wrap:wrap}
+.topup-row-item:last-child{border-bottom:none}
+.topup-row-item.done{opacity:.65}
+.t-usd{color:var(--accent);font-weight:600;white-space:nowrap}
+.t-actions{display:flex;gap:.5rem}
+.mini-btn{border:none;border-radius:.5rem;padding:.4rem .8rem;font-size:.82rem;cursor:pointer;background:var(--accent);color:#fff}
+.mini-btn.danger{background:#e5484d}
