@@ -160,6 +160,9 @@
     var hasInput = !!(p.inputLabel && p.inputLabel.trim());
     $("#mInputWrap").hidden = !hasInput;
     if (hasInput) { $("#mInputLabel").textContent = p.inputLabel; $("#mInput").value = ""; $("#mInput").placeholder = p.inputLabel; }
+    var isAuto = p.delivery === "auto";
+    $("#mAdd").hidden = isAuto;
+    $("#mOrder").hidden = isAuto;
     renderVariants();
     updateBuyBtn();
     $("#modal").hidden = false;
@@ -523,12 +526,13 @@
     var auto = state.product.delivery === "auto";
     $("#mFulfill").textContent = auto ? "⚡ تسليم فوري: يصلك الكود لحظيا في حسابك" : "📲 تسليم يدوي: يتم تنفيذ طلبك عبر واتساب";
     $("#mFulfill").className = "fulfill-badge " + (auto ? "auto" : "manual");
-    if (!acct || !v || !auto) { btn.hidden = true; return; }
+    if (!v || !auto) { btn.hidden = true; return; }
+    if (!acct) { btn.hidden = false; btn.disabled = false; btn.textContent = "سجل الدخول للشراء الفوري من رصيدك"; return; }
     btn.hidden = false;
     var stock = variantStock(state.product, v);
     if (stock === 0) {
       btn.disabled = true;
-      btn.textContent = "نفد المخزون حاليا — اطلب عبر واتساب";
+      btn.textContent = "نفد المخزون حاليا";
       return;
     }
     var bal = acctData ? acctData.balance : 0;
@@ -542,6 +546,7 @@
   }
 
   function buyNow() {
+    if (!acct) { openAcct(); return; }
     var p = state.product;
     var v = (p.variants || [])[state.variant];
     if (!v) return;
@@ -556,7 +561,7 @@
         $("#codeModal").hidden = false;
         refreshAccount();
       } else {
-        btn.textContent = res.error === "nostock" ? "نفد المخزون حاليا — اطلب عبر واتساب" : "تعذر الشراء، حاول مجددا";
+        btn.textContent = res.error === "nostock" ? "نفد المخزون حاليا" : "تعذر الشراء، حاول مجددا";
         setTimeout(updateBuyBtn, 2500);
       }
     }).catch(function () { btn.textContent = "فشل الاتصال، حاول مجددا"; setTimeout(updateBuyBtn, 2500); });
