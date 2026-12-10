@@ -338,6 +338,13 @@ export default async function handler(req, res) {
     }
 
     /* ---------- admin (owner + agents) ---------- */
+    /* public directory for the وكلاءنا page: names + optional WhatsApp, no auth */
+    if (action === "agents_public") {
+      const { data } = await readData();
+      res.status(200).json({ ok: true, agents: (data.agents || []).filter(function (x) { return x.public !== false; }).map(function (x) { return { name: x.name, phone: x.phone || "" }; }) });
+      return;
+    }
+
     let authz = null;
     if (body.password === ADMIN_PASSWORD) {
       authz = { role: "owner", perms: { topups: true, stock: true, view: true, accounts: true } };
@@ -353,13 +360,6 @@ export default async function handler(req, res) {
       if (authz.role !== "owner") { res.status(403).json({ ok: false, error: "perm" }); return; }
       const { data } = await readData();
       res.status(200).json({ ok: true, agents: (data.agents || []).map(function (x) { return { id: x.id, name: x.name, phone: x.phone || "", public: x.public !== false, perms: x.perms || {}, at: x.at || "" }; }) });
-      return;
-    }
-
-    /* public directory for the وكلاءنا page: names + optional WhatsApp, no auth */
-    if (action === "agents_public") {
-      const { data } = await readData();
-      res.status(200).json({ ok: true, agents: (data.agents || []).filter(function (x) { return x.public !== false; }).map(function (x) { return { name: x.name, phone: x.phone || "" }; }) });
       return;
     }
 
