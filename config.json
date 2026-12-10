@@ -6,15 +6,27 @@
     "announce": "شحن فوري على مدار الساعة"
   },
   "currencies": {
-    "rate": 3000,
+    "rate": 3050,
     "usdLabel": "دولار $",
     "sdgLabel": "جنيه سوداني"
   },
   "categories": [
-    { "id": "topup", "name": "الشحن المباشر" },
-    { "id": "giftcards", "name": "بطاقات الهدايا" },
-    { "id": "subs", "name": "الاشتراكات" },
-    { "id": "account", "name": "الشحن بالحساب" }
+    {
+      "id": "topup",
+      "name": "الشحن المباشر"
+    },
+    {
+      "id": "giftcards",
+      "name": "بطاقات الهدايا"
+    },
+    {
+      "id": "subs",
+      "name": "الاشتراكات"
+    },
+    {
+      "id": "account",
+      "name": "الشحن بالحساب"
+    }
   ],
   "products": [
     {
@@ -26,10 +38,22 @@
       "available": true,
       "note": "الشحن بالآيدي فقط، بدون تسجيل دخول",
       "variants": [
-        { "name": "60 شدة", "price": 0.99 },
-        { "name": "325 شدة", "price": 4.99 },
-        { "name": "660 شدة", "price": 9.99 },
-        { "name": "1800 شدة", "price": 24.99 }
+        {
+          "name": "60 شدة",
+          "price": 0.99
+        },
+        {
+          "name": "325 شدة",
+          "price": 4.99
+        },
+        {
+          "name": "660 شدة",
+          "price": 9.99
+        },
+        {
+          "name": "1800 شدة",
+          "price": 24.99
+        }
       ]
     },
     {
@@ -41,9 +65,18 @@
       "available": true,
       "note": "الشحن بالآيدي",
       "variants": [
-        { "name": "110 جوهرة", "price": 0.99 },
-        { "name": "341 جوهرة", "price": 2.99 },
-        { "name": "1078 جوهرة", "price": 8.99 }
+        {
+          "name": "110 جوهرة",
+          "price": 0.99
+        },
+        {
+          "name": "341 جوهرة",
+          "price": 2.99
+        },
+        {
+          "name": "1078 جوهرة",
+          "price": 8.99
+        }
       ]
     },
     {
@@ -55,8 +88,14 @@
       "available": true,
       "note": "",
       "variants": [
-        { "name": "100 كوينز", "price": 0.99 },
-        { "name": "1050 كوينز", "price": 8.99 }
+        {
+          "name": "100 كوينز",
+          "price": 0.99
+        },
+        {
+          "name": "1050 كوينز",
+          "price": 8.99
+        }
       ]
     },
     {
@@ -68,8 +107,14 @@
       "available": true,
       "note": "",
       "variants": [
-        { "name": "70 عملة", "price": 0.99 },
-        { "name": "700 عملة", "price": 9.99 }
+        {
+          "name": "70 عملة",
+          "price": 0.99
+        },
+        {
+          "name": "700 عملة",
+          "price": 9.99
+        }
       ]
     },
     {
@@ -81,9 +126,18 @@
       "available": true,
       "note": "كود رقمي يصلك فورا",
       "variants": [
-        { "name": "بطاقة 5$", "price": 5 },
-        { "name": "بطاقة 10$", "price": 10 },
-        { "name": "بطاقة 25$", "price": 25 }
+        {
+          "name": "بطاقة 5$",
+          "price": 5
+        },
+        {
+          "name": "بطاقة 10$",
+          "price": 10
+        },
+        {
+          "name": "بطاقة 25$",
+          "price": 25
+        }
       ]
     },
     {
@@ -95,9 +149,18 @@
       "available": true,
       "note": "كود رقمي",
       "variants": [
-        { "name": "بطاقة 10$", "price": 10 },
-        { "name": "بطاقة 20$", "price": 20 },
-        { "name": "بطاقة 50$", "price": 50 }
+        {
+          "name": "بطاقة 10$",
+          "price": 10
+        },
+        {
+          "name": "بطاقة 20$",
+          "price": 20
+        },
+        {
+          "name": "بطاقة 50$",
+          "price": 50
+        }
       ]
     },
     {
@@ -109,9 +172,18 @@
       "available": true,
       "note": "كود رقمي",
       "variants": [
-        { "name": "بطاقة 5$", "price": 5 },
-        { "name": "بطاقة 10$", "price": 10 },
-        { "name": "بطاقة 25$", "price": 25 }
+        {
+          "name": "بطاقة 5$",
+          "price": 5
+        },
+        {
+          "name": "بطاقة 10$",
+          "price": 10
+        },
+        {
+          "name": "بطاقة 25$",
+          "price": 25
+        }
       ]
     },
     {
@@ -123,8 +195,14 @@
       "available": true,
       "note": "",
       "variants": [
-        { "name": "رصيد 5$", "price": 5 },
-        { "name": "رصيد 10$", "price": 10 }
+        {
+          "name": "رصيد 5$",
+          "price": 5
+        },
+        {
+          "name": "رصيد 10$",
+          "price": 10
+        }
       ]
     },
     {
@@ -136,7 +214,10 @@
       "available": true,
       "note": "اشتراك رسمي على حسابك",
       "variants": [
-        { "name": "شهر واحد", "price": 19.99 }
+        {
+          "name": "شهر واحد",
+          "price": 19.99
+        }
       ]
     },
     {
@@ -148,7 +229,10 @@
       "available": true,
       "note": "اشتراك رسمي",
       "variants": [
-        { "name": "شهر واحد", "price": 20 }
+        {
+          "name": "شهر واحد",
+          "price": 20
+        }
       ]
     },
     {
@@ -160,7 +244,10 @@
       "available": true,
       "note": "بروفيل خاص",
       "variants": [
-        { "name": "شهر واحد", "price": 8.99 }
+        {
+          "name": "شهر واحد",
+          "price": 8.99
+        }
       ]
     },
     {
@@ -172,8 +259,14 @@
       "available": true,
       "note": "بطاقة افتراضية للشراء أونلاين",
       "variants": [
-        { "name": "رصيد 10$", "price": 12 },
-        { "name": "رصيد 25$", "price": 28 }
+        {
+          "name": "رصيد 10$",
+          "price": 12
+        },
+        {
+          "name": "رصيد 25$",
+          "price": 28
+        }
       ]
     }
   ]
