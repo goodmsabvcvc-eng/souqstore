@@ -85,6 +85,17 @@
       el.hidden = !sup;
       if (sup) el.href = "https://wa.me/" + sup + "?text=" + encodeURIComponent("السلام عليكم، عندي استفسار فني عن " + s.name);
     });
+    var fg = document.getElementById("authForgot");
+    if (fg) {
+      var fgBase = sup ? "https://wa.me/" + sup : wa.split("?")[0];
+      fg.href = fgBase + "?text=" + encodeURIComponent("السلام عليكم، نسيت الرقم السري لحسابي في " + s.name + ". رقم هاتفي المسجل هو: ");
+    }
+  }
+
+  function updateAuthUI() {
+    var lin = document.getElementById("drawerLogin"), lout = document.getElementById("drawerLogout");
+    if (lin) lin.hidden = !!acct;
+    if (lout) lout.hidden = !acct;
   }
 
   /* ---------- sections + grid ---------- */
@@ -564,6 +575,7 @@
     localStorage.removeItem("souq_acct");
     updateBuyBtn();
     renderHomeWallet();
+    updateAuthUI();
     closeAcct();
   }
 
@@ -587,6 +599,7 @@
         if (res.ok) {
           acct = { phone: phone, pin: pin };
           localStorage.setItem("souq_acct", JSON.stringify(acct));
+          updateAuthUI();
           closeAcct(); openAcct();
         } else {
           err.textContent = res.error === "exists" ? "هذا الرقم مسجل بالفعل، جرب الدخول." : "تأكد من الاسم والرقم والرقم السري (4 أرقام فأكثر).";
@@ -599,6 +612,7 @@
           acct = { phone: phone, pin: pin };
           localStorage.setItem("souq_acct", JSON.stringify(acct));
           acctData = res.account;
+          updateAuthUI();
           closeAcct(); openAcct(); updateBuyBtn();
         } else {
           err.textContent = "رقم الهاتف أو الرقم السري غير صحيح.";
@@ -794,6 +808,9 @@
     $("#drawerHome").addEventListener("click", goHome);
     $("#acctHome").addEventListener("click", goHome);
     $("#drawerClose").addEventListener("click", closeAll);
+    updateAuthUI();
+    $("#drawerLogin").addEventListener("click", function () { closeAll(); openAcct(); });
+    $("#drawerLogout").addEventListener("click", function () { closeAll(); logout(); });
     $("#drawerOverlay").addEventListener("click", closeAll);
     $("#drawerCats").addEventListener("click", function (e) {
       var b = e.target.closest("[data-sec]");

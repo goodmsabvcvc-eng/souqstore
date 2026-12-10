@@ -401,6 +401,21 @@ export default async function handler(req, res) {
       return;
     }
 
+    if (action === "admin_reset_pin") {
+      if (!perms.accounts) { res.status(403).json({ ok: false, error: "perm" }); return; }
+      const pin = String(body.pin || "");
+      if (!/^[0-9]{4,8}$/.test(pin)) { res.status(400).json({ ok: false, error: "pin" }); return; }
+      const r = await transact("reset pin", function (data) {
+        const a = findAccountAny(data, body.phone || body.acct);
+        if (!a) return { abort: true, status: 404, payload: { ok: false, error: "account" } };
+        a.pinHash = pinHash(a.phone, pin);
+        return {};
+      });
+      if (r.abort) { res.status(r.status).json(r.payload); return; }
+      res.status(200).json({ ok: true });
+      return;
+    }
+
     if (action === "admin_confirm" || action === "admin_reject") {
       if (!perms.topups) { res.status(403).json({ ok: false, error: "perm" }); return; }
       const confirm = action === "admin_confirm";

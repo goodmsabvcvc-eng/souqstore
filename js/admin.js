@@ -364,6 +364,11 @@
       + '<button class="mini-btn" id="adAdd">إضافة رصيد</button>'
       + '<button class="mini-btn danger" id="adDeduct">سحب رصيد</button>'
       + '<small class="admin-hint" id="adAdjMsg"></small>'
+      + "</div>"
+      + '<div class="ad-adjust">'
+      + '<input class="admin-input" id="adNewPin" inputmode="numeric" dir="ltr" placeholder="رقم سري جديد (4-8 أرقام)">'
+      + '<button class="mini-btn" id="adPinReset">إعادة تعيين الرقم السري</button>'
+      + '<small class="admin-hint" id="adPinMsg"></small>'
       + "</div>";
     html += '<h3 class="ad-h">المعاملات</h3>';
     html += (a.transactions && a.transactions.length) ? a.transactions.map(function (t) {
@@ -411,6 +416,17 @@
     }
     $("#adAdd").addEventListener("click", function () { adAdjust(1); });
     $("#adDeduct").addEventListener("click", function () { if (confirm("تأكيد سحب الرصيد من هذا الزبون؟")) adAdjust(-1); });
+    $("#adPinReset").addEventListener("click", function () {
+      var pin = $("#adNewPin").value.trim();
+      var msg = $("#adPinMsg");
+      if (!/^[0-9]{4,8}$/.test(pin)) { msg.textContent = "أدخل رقما سريا من 4 إلى 8 أرقام."; return; }
+      if (!confirm("تعيين رقم سري جديد لهذا الزبون؟ تأكد من هويته أولا.")) return;
+      msg.textContent = "جارٍ التنفيذ...";
+      walletAdmin("admin_reset_pin", { phone: phone, pin: pin }).then(function (res) {
+        if (res.ok) { msg.textContent = "تم التعيين. أرسل الرقم الجديد للزبون."; $("#adNewPin").value = ""; }
+        else msg.textContent = res.error === "perm" ? "هذه الصلاحية للمالك فقط." : "تعذر التنفيذ، حاول مجددا.";
+      });
+    });
   }
 
   function escHtml(s) { return String(s == null ? "" : s).replace(/[&<>]/g, function (m) { return m === "&" ? "&amp;" : m === "<" ? "&lt;" : "&gt;"; }); }
