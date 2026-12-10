@@ -459,3 +459,4 @@ body.light .variant.out .v-stock{color:#DC2626;background:rgba(220,38,38,.08)}
 .topup-done .td-icon{font-size:34px;margin-bottom:6px}
 .topup-done b{display:block;font-size:16px;margin-bottom:6px}
 .topup-done p{color:var(--muted);font-size:13px;line-height:1.7;margin-bottom:10px}
+.card{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
