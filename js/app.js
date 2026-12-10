@@ -1004,6 +1004,18 @@
     if (acct) refreshAccount();
     renderHomeWallet();
 
+    /* deep links from the info pages: ?go=wallet|purchases|profile|login, #cat-<id> */
+    var q = new URLSearchParams(location.search);
+    var go = q.get("go");
+    if (go) {
+      if (go === "login") { setAuthMode("login"); openAcct(); }
+      else openAcct(go);
+    }
+    if (location.hash && location.hash.indexOf("#cat-") === 0) {
+      var catTarget = document.getElementById(location.hash.slice(1));
+      if (catTarget) setTimeout(function () { catTarget.scrollIntoView({ behavior: "smooth", block: "start" }); }, 350);
+    }
+
     /* ---------- phase-1 home interactions ---------- */
     $("#catCards").addEventListener("click", function (e) {
       var b = e.target.closest("[data-cat]");

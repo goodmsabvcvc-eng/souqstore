@@ -717,11 +717,11 @@ body:not(.light) .bn-item.on{color:#B79CFF}
 .d-arrow{width:9px;height:9px;border-inline-start:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .2s;opacity:.7;margin-inline-start:4px}
 .d-exp.open .d-arrow{transform:rotate(-135deg)}
 .d-sub{display:flex;flex-direction:column;padding:2px 0 6px;border-bottom:1px solid var(--line)}
-.d-sub button{
+.d-sub button,.d-sub a{
   text-align:right;padding:10px 18px;font-size:14px;font-weight:600;color:var(--muted);
   background:none;border-radius:8px;transition:color .15s;
 }
-.d-sub button:hover{color:var(--violet)}
+.d-sub button:hover,.d-sub a:hover{color:var(--violet)}
 .drawer-close:hover{border-color:var(--violet)}
 
 /* ---------- header register button ---------- */
@@ -747,3 +747,24 @@ body:not(.light) .bn-item.on{color:#B79CFF}
 .page-back{display:inline-block;margin-bottom:16px;font-size:13.5px;font-weight:700;color:var(--muted)}
 .page-back:hover{color:var(--violet)}
 .ltr{direction:ltr;display:inline-block}
+
+/* ---------- mobile header fit (small phones) ---------- */
+html,body{overflow-x:clip}
+@media(max-width:560px){
+  .head-in{gap:8px}
+  .head-side{gap:5px}
+  .head-ic{width:34px;height:34px;border-radius:10px;font-size:16px}
+  .head-ic svg{width:17px;height:17px}
+  .head-register{padding:7px 11px;font-size:12px;border-radius:10px}
+  .head-wallet{padding:6px 9px;font-size:12px;border-radius:10px}
+  .brand{gap:6px;min-width:0}
+  .brand-badge{width:30px;height:30px;font-size:15px;border-radius:9px}
+  .brand-txt{min-width:0}
+  .brand-name{font-size:14.5px;max-width:72px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand-tag{display:none}
+}
+
+/* ---------- static pages: shared header + drawer ---------- */
+.page-head{position:sticky;top:0;z-index:50;background:rgba(14,6,32,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.page-head-in{display:flex;align-items:center;justify-content:space-between;padding:10px 0}
+.page-head .brand{text-decoration:none}
