@@ -7,7 +7,7 @@
     "bankak": "0911223344"
   },
   "currencies": {
-    "rate": 3000,
+    "rate": 13000,
     "usdLabel": "دولار $",
     "sdgLabel": "جنيه سوداني"
   },
@@ -143,7 +143,8 @@
           "name": "بطاقة 25$",
           "price": 25
         }
-      ]
+      ],
+      "inputLabel": ""
     },
     {
       "id": "psn",
@@ -166,7 +167,8 @@
           "name": "بطاقة 50$",
           "price": 50
         }
-      ]
+      ],
+      "inputLabel": ""
     },
     {
       "id": "gplay",
@@ -189,7 +191,8 @@
           "name": "بطاقة 25$",
           "price": 25
         }
-      ]
+      ],
+      "inputLabel": ""
     },
     {
       "id": "razer",
@@ -208,7 +211,8 @@
           "name": "رصيد 10$",
           "price": 10
         }
-      ]
+      ],
+      "inputLabel": ""
     },
     {
       "id": "gemini",
@@ -223,7 +227,8 @@
           "name": "شهر واحد",
           "price": 19.99
         }
-      ]
+      ],
+      "inputLabel": ""
     },
     {
       "id": "chatgpt",
@@ -238,7 +243,8 @@
           "name": "شهر واحد",
           "price": 20
         }
-      ]
+      ],
+      "inputLabel": ""
     },
     {
       "id": "netflix",
@@ -253,7 +259,8 @@
           "name": "شهر واحد",
           "price": 8.99
         }
-      ]
+      ],
+      "inputLabel": ""
     },
     {
       "id": "mastercard",
@@ -272,7 +279,8 @@
           "name": "رصيد 25$",
           "price": 28
         }
-      ]
+      ],
+      "inputLabel": ""
     }
   ]
 }
