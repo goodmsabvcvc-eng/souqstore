@@ -75,6 +75,7 @@
         + '<div style="flex:2"><label class="admin-label" style="margin-top:0">نص البطاقة (إنجليزي اختياري)</label><input class="admin-input p-tile" value="' + esc(p.tile || "") + '"></div>'
         + "</div>"
         + '<label class="admin-label">ملاحظة تظهر للعميل (اختياري)</label><input class="admin-input p-note" value="' + esc(p.note || "") + '">'
+        + '<label class="admin-label">حقل إدخال يطلبه من العميل (مثل: اكتب الايدي هنا) — اتركه فارغا لإخفائه</label><input class="admin-input p-inputlabel" value="' + esc(p.inputLabel || "") + '">'
         + '<label class="admin-label">الباقات والأسعار (بالدولار)</label><textarea class="admin-input admin-textarea p-variants" rows="4">' + esc(variantsText(p)) + "</textarea>"
         + '<label class="check-row"><input type="checkbox" class="p-available"' + (p.available === false ? "" : " checked") + "> متاح للطلب</label>"
         + '<div class="prod-actions">'
@@ -105,6 +106,7 @@
       p.icon = el.querySelector(".p-icon").value.trim();
       p.tile = el.querySelector(".p-tile").value.trim();
       p.note = el.querySelector(".p-note").value.trim();
+      p.inputLabel = el.querySelector(".p-inputlabel").value.trim();
       p.available = el.querySelector(".p-available").checked;
       p.variants = el.querySelector(".p-variants").value.split("\n").map(function (line) {
         var parts = line.split("|");

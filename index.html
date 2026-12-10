@@ -11,13 +11,21 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+
   <header class="site-head">
     <div class="wrap head-in">
-      <button id="menuBtn" class="menu-btn" aria-label="القائمة">☰</button>
+      <button id="cartBtn" class="head-ic" aria-label="السلة">
+        🛒<span id="cartCount" class="cart-badge" hidden>0</span>
+      </button>
       <a class="brand" href="#">
         <span class="brand-badge" id="brandBadge">س</span>
         <span class="brand-name" id="brandName">سوقي</span>
       </a>
+      <button id="menuBtn" class="head-ic" aria-label="القائمة">☰</button>
+    </div>
+    <div class="wrap search-row">
+      <span class="search-ic">🔍</span>
+      <input id="searchInput" class="search-input" type="search" placeholder="ابحث عن منتج…">
       <div class="cur-toggle" role="group" aria-label="العملة">
         <button id="curUsd" class="cur-btn active" type="button">$ دولار</button>
         <button id="curSdg" class="cur-btn" type="button">ج.س</button>
@@ -35,33 +43,37 @@
   </nav>
   <div id="drawerOverlay" class="drawer-overlay" hidden></div>
 
-  <section class="hero">
-    <div class="wrap">
-      <div class="hero-card">
-        <div class="hero-badge">متجر موثوق</div>
-        <h1 id="heroName">سوقي</h1>
-        <p id="heroSlogan">كروت وشحن ألعاب واشتراكات — بسرعة وأمان</p>
-        <div class="hero-feats">
-          <div class="feat"><span class="feat-ic">⚡</span><span>شحن فوري</span></div>
-          <div class="feat"><span class="feat-ic">💱</span><span>دولار وجنيه</span></div>
-          <div class="feat"><span class="feat-ic">🛡️</span><span>دفع آمن</span></div>
-        </div>
+  <section class="hero wrap">
+    <div class="slider" id="slider">
+      <div class="slide slide-1">
+        <b>شحن فوري لكل ألعابك</b>
+        <span>ببجي، فري فاير، eFootball وأكثر — بالآيدي بدون تسجيل دخول</span>
+      </div>
+      <div class="slide slide-2">
+        <b>ادفع بالدولار أو الجنيه</b>
+        <span>أسعار واضحة بالعملتين، وتحويل تلقائي بسعر اليوم</span>
+      </div>
+      <div class="slide slide-3">
+        <b>بطاقات واشتراكات رسمية</b>
+        <span>آيتونز، بلايستيشن، نتفليكس وأكثر — تصلك فورا</span>
       </div>
     </div>
+    <div class="dots" id="dots"></div>
   </section>
 
-  <main class="wrap">
-    <div id="chips" class="chips"></div>
-    <div id="grid" class="grid"></div>
-    <p id="emptyMsg" class="empty" hidden>لا توجد منتجات في هذا القسم حاليا.</p>
-  </main>
+  <section class="feats wrap">
+    <div class="feat-box"><span class="feat-ic">⚡</span><div><b>شحن فوري</b><small>طلبك يوصل في دقائق</small></div></div>
+    <div class="feat-box"><span class="feat-ic">💱</span><div><b>دولار وجنيه</b><small>ادفع بالعملة اللي تناسبك</small></div></div>
+    <div class="feat-box"><span class="feat-ic">🛡️</span><div><b>متجر موثوق</b><small>دعم فني على مدار الأسبوع</small></div></div>
+  </section>
+
+  <main class="wrap" id="sections"></main>
+  <p id="emptyMsg" class="empty wrap" hidden>لا توجد منتجات مطابقة لبحثك.</p>
 
   <footer class="site-foot">
     <div class="wrap">
-      <div class="foot-brand" id="footBrand">سوقي</div>
-      <p id="footSlogan" class="foot-slogan"></p>
       <a id="footWa" class="foot-wa" href="#" target="_blank" rel="noopener">تواصل معنا واتساب</a>
-      <p class="foot-note">الأسعار بالدولار الأمريكي والجنيه السوداني</p>
+      <p class="foot-note" id="footNote">جميع الحقوق محفوظة © سوقي</p>
     </div>
   </footer>
 
@@ -70,13 +82,31 @@
       <button id="modalClose" class="modal-close" aria-label="إغلاق">✕</button>
       <div class="modal-tile" id="mTile"><span id="mIcon">🎮</span><b id="mTileTxt">PUBG</b></div>
       <h3 id="mName"></h3>
+      <div class="stars">★★★★★</div>
       <p id="mNote" class="modal-note"></p>
       <div id="mVariants" class="variants"></div>
-      <a id="mOrder" class="order-btn" href="#" target="_blank" rel="noopener">اطلب عبر واتساب</a>
+      <div id="mInputWrap" class="id-box" hidden>
+        <label id="mInputLabel" for="mInput"></label>
+        <input id="mInput" class="id-input" type="text">
+      </div>
+      <button id="mAdd" class="add-btn">إضافة إلى السلة</button>
+      <a id="mOrder" class="order-btn" href="#" target="_blank" rel="noopener">اطلب الآن عبر واتساب</a>
     </div>
   </div>
 
-  <a id="waFloat" class="wa-float" href="#" target="_blank" rel="noopener" aria-label="واتساب">واتساب</a>
+  <div id="cartDrawer" class="cart-drawer" hidden>
+    <div class="cart-head">
+      <strong>سلة المشتريات</strong>
+      <button id="cartClose" class="drawer-close" aria-label="إغلاق">✕</button>
+    </div>
+    <div id="cartItems" class="cart-items"></div>
+    <div class="cart-foot">
+      <div class="cart-total"><span>الإجمالي</span><b id="cartTotal"></b></div>
+      <a id="cartCheckout" class="order-btn" href="#" target="_blank" rel="noopener">إتمام الطلب عبر واتساب</a>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden>أضيف إلى السلة ✓</div>
 
   <script src="js/app.js"></script>
 </body>
