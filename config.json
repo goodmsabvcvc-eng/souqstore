@@ -30,6 +30,10 @@
     {
       "id": "account",
       "name": "الشحن بالحساب"
+    },
+    {
+      "id": "cat5-mxhg01o1",
+      "name": "سداد فاتورة استارلينك"
     }
   ],
   "products": [
@@ -37,8 +41,6 @@
       "id": "pubg-uc",
       "name": "شدات ببجي موبايل",
       "category": "topup",
-      "icon": "🎮",
-      "tile": "PUBG",
       "available": true,
       "note": "الشحن بالآيدي فقط، بدون تسجيل دخول",
       "variants": [
@@ -67,8 +69,6 @@
       "id": "ff-diamonds",
       "name": "جواهر فري فاير",
       "category": "topup",
-      "icon": "💎",
-      "tile": "FREE FIRE",
       "available": true,
       "note": "الشحن بالآيدي",
       "variants": [
@@ -93,8 +93,6 @@
       "id": "efootball",
       "name": "كوينز eFootball",
       "category": "topup",
-      "icon": "⚽",
-      "tile": "eFOOTBALL",
       "available": true,
       "note": "",
       "variants": [
@@ -115,8 +113,6 @@
       "id": "tiktok-coins",
       "name": "عملات تيك توك",
       "category": "topup",
-      "icon": "🎵",
-      "tile": "TikTok",
       "available": true,
       "note": "",
       "variants": [
@@ -137,8 +133,6 @@
       "id": "itunes",
       "name": "بطاقات آيتونز",
       "category": "giftcards",
-      "icon": "🎧",
-      "tile": "iTunes",
       "available": true,
       "note": "كود رقمي يصلك فورا",
       "variants": [
@@ -163,8 +157,6 @@
       "id": "psn",
       "name": "بطاقات بلايستيشن",
       "category": "giftcards",
-      "icon": "🕹️",
-      "tile": "PlayStation",
       "available": true,
       "note": "كود رقمي",
       "variants": [
@@ -189,8 +181,6 @@
       "id": "gplay",
       "name": "بطاقات جوجل بلاي",
       "category": "giftcards",
-      "icon": "▶️",
-      "tile": "Google Play",
       "available": true,
       "note": "كود رقمي",
       "variants": [
@@ -215,8 +205,6 @@
       "id": "razer",
       "name": "ريزر جولد",
       "category": "giftcards",
-      "icon": "🐍",
-      "tile": "Razer Gold",
       "available": true,
       "note": "",
       "variants": [
@@ -237,8 +225,6 @@
       "id": "gemini",
       "name": "اشتراك Gemini Pro",
       "category": "subs",
-      "icon": "✨",
-      "tile": "Gemini",
       "available": true,
       "note": "اشتراك رسمي على حسابك",
       "variants": [
@@ -255,8 +241,6 @@
       "id": "chatgpt",
       "name": "اشتراك ChatGPT Plus",
       "category": "subs",
-      "icon": "🤖",
-      "tile": "ChatGPT",
       "available": true,
       "note": "اشتراك رسمي",
       "variants": [
@@ -273,8 +257,6 @@
       "id": "netflix",
       "name": "اشتراك نتفليكس",
       "category": "subs",
-      "icon": "🎬",
-      "tile": "NETFLIX",
       "available": true,
       "note": "بروفيل خاص",
       "variants": [
@@ -291,8 +273,6 @@
       "id": "mastercard",
       "name": "ماستركارد افتراضية",
       "category": "account",
-      "icon": "💳",
-      "tile": "MasterCard",
       "available": true,
       "note": "بطاقة افتراضية للشراء أونلاين",
       "variants": [
@@ -308,6 +288,17 @@
       "inputLabel": "",
       "delivery": "manual",
       "image": ""
+    },
+    {
+      "id": "pmxhg0ulf",
+      "name": "سداد فاتورة استارلينك",
+      "category": "topup",
+      "available": true,
+      "note": "",
+      "variants": [],
+      "image": "",
+      "inputLabel": "",
+      "delivery": "manual"
     }
   ],
   "paymentMethods": [
@@ -346,5 +337,27 @@
       "holder": "",
       "enabled": false
     }
-  ]
+  ],
+  "hero": {
+    "slides": [
+      {
+        "title": "شحن ألعاب فوري",
+        "sub": "ببجي، فري فاير وأكثر — رصيدك يصلك لحظيا",
+        "cta": "تسوق الآن",
+        "image": "assets/hero-1.jpg"
+      },
+      {
+        "title": "بطاقات هدايا رسمية",
+        "sub": "آيتونز، جوجل بلاي، بلايستيشن وأكثر",
+        "cta": "اكتشف البطاقات",
+        "image": "assets/hero-2.jpg"
+      },
+      {
+        "title": "اشتراكاتك المفضلة",
+        "sub": "نتفليكس، شاهد، يوتيوب بريميوم وأكثر",
+        "cta": "تصفح الاشتراكات",
+        "image": "assets/hero-3.jpg"
+      }
+    ]
+  }
 }
