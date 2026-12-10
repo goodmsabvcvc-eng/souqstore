@@ -230,7 +230,18 @@
     renderCartBadge();
   }
 
+  function applyTheme(theme) {
+    document.body.classList.toggle("light", theme === "light");
+    localStorage.setItem("theme", theme);
+    var btn = $("#themeBtn");
+    if (btn) btn.textContent = theme === "light" ? "🌙" : "☀️";
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
+    applyTheme(localStorage.getItem("theme") || "light");
+    $("#themeBtn").addEventListener("click", function () {
+      applyTheme(document.body.classList.contains("light") ? "dark" : "light");
+    });
     initSlider();
 
     fetch("config.json").then(function (r) { return r.json(); }).then(function (local) {

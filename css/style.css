@@ -289,3 +289,50 @@ a{color:inherit;text-decoration:none}
   box-shadow:var(--shadow);animation:toastIn .25s ease;
 }
 @keyframes toastIn{from{transform:translate(-50%,16px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+
+/* ---------- theme toggle layout ---------- */
+.head-side{display:flex;gap:8px;align-items:center}
+
+/* ---------- light theme ---------- */
+body.light{
+  --bg:#F5F2FB;
+  --bg-deep:#EDE9F7;
+  --card:#FFFFFF;
+  --card-2:#F4F1FA;
+  --text:#25143F;
+  --muted:#6F6392;
+  --line:rgba(35,15,70,.1);
+  --gold-line:rgba(176,124,16,.5);
+  --shadow:0 16px 40px rgba(60,30,110,.12);
+  background:
+    radial-gradient(900px 480px at 85% -5%,rgba(139,92,246,.1),transparent 60%),
+    radial-gradient(700px 420px at 0% 30%,rgba(236,72,153,.06),transparent 55%),
+    var(--bg-deep);
+}
+body.light .site-head{background:rgba(255,255,255,.94)}
+body.light .brand-name{background:linear-gradient(120deg,#3B1578,#8B5CF6);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.light .head-ic{background:#fff;box-shadow:0 4px 14px rgba(60,30,110,.08)}
+body.light .search-input{background:#fff}
+body.light .feat-box{background:#fff;box-shadow:0 6px 18px rgba(60,30,110,.06)}
+body.light .card{background:#fff;box-shadow:0 8px 22px rgba(60,30,110,.07)}
+@media(hover:hover){
+  body.light .card:hover{box-shadow:0 16px 40px rgba(139,92,246,.2)}
+}
+body.light .card-name{color:var(--text)}
+body.light .variant{background:#F8F5FE}
+body.light .variant.sel{background:#F3EBFF}
+body.light .id-box{background:rgba(245,185,63,.1)}
+body.light .id-input{background:#fff;color:var(--text)}
+body.light .drawer{background:#FBFAFE}
+body.light .drawer-cats button{background:#fff}
+body.light .modal-card{background:#FBFAFE}
+body.light .modal-close{background:#fff}
+body.light .cart-drawer{background:#FBFAFE}
+body.light .cart-item{background:#fff}
+body.light .cart-empty{color:var(--muted)}
+body.light .toast{background:#fff;color:var(--text)}
+body.light .add-btn{background:rgba(139,92,246,.1);color:#5B21B6}
+body.light .add-btn:hover{background:rgba(139,92,246,.2)}
+body.light .slider{box-shadow:0 14px 34px rgba(60,30,110,.16)}
+body.light .empty{color:var(--muted)}
+body.light .sec-head::before,body.light .sec-head::after{background:linear-gradient(90deg,transparent,var(--gold-line),transparent)}
