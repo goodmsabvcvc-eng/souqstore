@@ -88,17 +88,25 @@
       <button id="modalClose" class="modal-close" aria-label="إغلاق">✕</button>
       <div class="modal-tile" id="mTile"><span id="mIcon">🎮</span><b id="mTileTxt">PUBG</b></div>
       <h3 id="mName"></h3>
-      <div class="stars">★★★★★</div>
-      <p id="mNote" class="modal-note"></p>
       <p id="mFulfill" class="fulfill-badge"></p>
       <div id="mVariants" class="variants"></div>
+      <div class="m-pricebox">
+        <b id="mPriceMain"></b>
+        <s id="mPriceOld" hidden></s>
+        <span id="mPriceAlt"></span>
+      </div>
+      <p id="mStock" class="m-stock" hidden></p>
       <div id="mInputWrap" class="id-box" hidden>
         <label id="mInputLabel" for="mInput"></label>
         <input id="mInput" class="id-input" type="text">
       </div>
-      <button id="mBuy" class="buy-btn" hidden></button>
       <button id="mAdd" class="add-btn">إضافة إلى السلة</button>
+      <button id="mBuy" class="buy-btn" hidden></button>
       <a id="mOrder" class="order-btn" href="#" target="_blank" rel="noopener">اطلب الآن عبر واتساب</a>
+      <div class="m-desc" id="mDescWrap" hidden>
+        <h4>الوصف</h4>
+        <p id="mDesc"></p>
+      </div>
     </div>
   </div>
 

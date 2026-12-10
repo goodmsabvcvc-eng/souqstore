@@ -114,6 +114,18 @@ export default async function handler(req, res) {
       return;
     }
 
+    if (action === "stock") {
+      const { data } = await readData();
+      const counts = {};
+      Object.keys(data.stock || {}).forEach(function (pid) {
+        counts[pid] = {};
+        const g = data.stock[pid] || {};
+        Object.keys(g).forEach(function (vn) { counts[pid][vn] = (g[vn] || []).length; });
+      });
+      res.status(200).json({ ok: true, counts: counts });
+      return;
+    }
+
     if (action === "login") {
       const { data } = await readData();
       const a = authAccount(data, body);

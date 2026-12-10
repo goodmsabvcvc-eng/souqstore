@@ -123,7 +123,9 @@
     $("#mIcon").textContent = p.icon || "🛍️";
     $("#mTileTxt").textContent = p.tile || "";
     $("#mName").textContent = p.name;
-    $("#mNote").textContent = p.note || "";
+    $("#mDesc").textContent = p.note || "";
+    $("#mDescWrap").hidden = !(p.note && p.note.trim());
+    state.stock = null;
     var hasInput = !!(p.inputLabel && p.inputLabel.trim());
     $("#mInputWrap").hidden = !hasInput;
     if (hasInput) { $("#mInputLabel").textContent = p.inputLabel; $("#mInput").value = ""; $("#mInput").placeholder = p.inputLabel; }
@@ -131,16 +133,47 @@
     updateBuyBtn();
     $("#modal").hidden = false;
     document.body.style.overflow = "hidden";
+    if (p.delivery === "auto") {
+      walletCall("stock", {}).then(function (res) {
+        if (!res.ok || state.product !== p) return;
+        var g = (res.counts || {})[p.id] || {};
+        state.stock = g;
+        renderVariants(); updateBuyBtn();
+      }).catch(function () {});
+    }
+  }
+
+  function variantStock(p, v) {
+    if (!state.stock || !v) return null;
+    var n = state.stock[v.name];
+    return typeof n === "number" ? n : null;
   }
   function renderVariants() {
     var p = state.product;
     var html = "";
     (p.variants || []).forEach(function (v, i) {
-      var ep = effPrice(v);
-      html += '<button class="variant' + (i === state.variant ? " sel" : "") + '" data-i="' + i + '">'
-        + "<span>" + esc(v.name) + '</span><span class="v-price">' + fmtMain(ep) + (onSale(v) ? ' <s class="v-old">' + fmtMain(v.price) + "</s>" : "") + '</span><span class="v-alt">' + fmtAlt(ep) + "</span></button>";
+      var stock = variantStock(p, v);
+      html += '<button class="variant chip' + (i === state.variant ? " sel" : "") + (stock === 0 ? " out" : "") + '" data-i="' + i + '">'
+        + '<span class="v-ic">' + esc(p.icon || "🛍️") + "</span><span>" + esc(v.name) + "</span></button>";
     });
     $("#mVariants").innerHTML = html;
+    var v = (p.variants || [])[state.variant];
+    if (v) {
+      var ep = effPrice(v);
+      $("#mPriceMain").textContent = fmtMain(ep);
+      $("#mPriceOld").hidden = !onSale(v);
+      if (onSale(v)) $("#mPriceOld").textContent = fmtMain(v.price);
+      $("#mPriceAlt").textContent = fmtAlt(ep);
+      var stock = variantStock(p, v);
+      var stockEl = $("#mStock");
+      if (p.delivery === "auto" && stock !== null) {
+        stockEl.hidden = false;
+        stockEl.textContent = stock > 0 ? "حالة التوفر: متوفر في المخزون (" + stock + ")" : "حالة التوفر: نفد مؤقتا";
+        stockEl.className = "m-stock " + (stock > 0 ? "in" : "out");
+      } else {
+        stockEl.hidden = true;
+      }
+    }
     updateOrder();
     updateBuyBtn();
   }
@@ -441,6 +474,12 @@
     $("#mFulfill").className = "fulfill-badge " + (auto ? "auto" : "manual");
     if (!acct || !v || !auto) { btn.hidden = true; return; }
     btn.hidden = false;
+    var stock = variantStock(state.product, v);
+    if (stock === 0) {
+      btn.disabled = true;
+      btn.textContent = "نفد المخزون حاليا — اطلب عبر واتساب";
+      return;
+    }
     var bal = acctData ? acctData.balance : 0;
     if (bal >= effPrice(v)) {
       btn.disabled = false;

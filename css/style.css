@@ -414,3 +414,21 @@ body.light .switch-btn{color:#6D28D9;border-color:#6D28D9}
 .modal-home{inset-inline-start:auto;inset-inline-end:14px}
 body.light .tp-chip{background:#fff}
 body.light .tp-chip.on{background:#F1EAFE}
+
+/* ---------- Elyonko-style product modal ---------- */
+.variant.chip{flex-direction:row;justify-content:center;gap:7px;font-size:15px;padding:13px 8px;border-radius:16px}
+.variant.chip .v-ic{font-size:17px}
+.variant.chip.sel{border-color:var(--violet);background:rgba(139,92,246,.2);box-shadow:0 0 0 3px rgba(139,92,246,.18)}
+.variant.chip.out{opacity:.45}
+.m-pricebox{display:flex;align-items:baseline;gap:10px;margin:2px 0 4px}
+.m-pricebox b{font-size:22px;font-weight:900;color:var(--gold)}
+.m-pricebox s{color:var(--muted);font-size:15px}
+.m-pricebox span{color:var(--muted);font-size:13px;font-weight:700}
+.m-stock{font-size:12.5px;font-weight:700;margin:0 0 8px}
+.m-stock.in{color:#7BE495}
+.m-stock.out{color:#FF9E9E}
+.m-desc{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.m-desc h4{font-size:14px;margin-bottom:6px;color:var(--gold)}
+.m-desc p{font-size:13px;color:var(--muted);line-height:1.8}
+body.light .m-stock.in{color:#15803D}
+body.light .m-stock.out{color:#DC2626}
