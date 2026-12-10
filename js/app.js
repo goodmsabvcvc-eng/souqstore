@@ -74,6 +74,7 @@
         ? '<div class="card-price"><span class="p-main">' + fmtMain(mp) + '</span><span class="p-alt">' + fmtAlt(mp) + "</span></div>"
         : "")
       + (p.available === false ? '<span class="badge-soon">قريبا</span>' : '<div class="card-cta">اطلب الآن</div>')
+      + (p.delivery === "auto" ? '<span class="badge-auto">⚡ تسليم فوري</span>' : '<span class="badge-manual">📲 عبر واتساب</span>')
       + "</div>";
   }
 
@@ -269,19 +270,17 @@
       : "حول المبلغ عبر بنكك ثم سجل طلبك هنا — يُضاف رصيدك بعد التأكيد.";
 
     var ph = acctData.purchases || [];
-    $("#purchasesSec").hidden = ph.length === 0;
-    $("#purchasesList").innerHTML = ph.map(function (p) {
+    $("#purchasesList").innerHTML = ph.length ? ph.map(function (p) {
       return '<div class="mini-item"><b>' + esc(p.product) + " — " + esc(p.variant) + "</b>"
         + '<span class="code-line">' + esc(p.code) + "</span>"
         + "<small>$" + p.price + " · " + (p.at || "").slice(0, 10) + "</small></div>";
-    }).join("");
+    }).join("") : '<p class="modal-note">لا مشتريات بعد. المنتجات ذات التسليم الفوري ⚡ تظهر أكوادها هنا.</p>';
 
     var tx = acctData.transactions || [];
-    $("#txnSec").hidden = tx.length === 0;
-    $("#txnList").innerHTML = tx.map(function (t) {
+    $("#txnList").innerHTML = tx.length ? tx.map(function (t) {
       var sign = t.amount >= 0 ? "+" : "";
       return '<div class="mini-item"><b>' + esc(t.note) + "</b><small>" + sign + "$" + t.amount + " · " + (t.at || "").slice(0, 10) + "</small></div>";
-    }).join("");
+    }).join("") : '<p class="modal-note">لا معاملات بعد.</p>';
   }
 
   function openAcct() {
@@ -341,27 +340,74 @@
     }
   }
 
+  var receiptData = null;
+
+  function compressReceipt(file) {
+    return new Promise(function (resolve, reject) {
+      var rd = new FileReader();
+      rd.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var max = 900, w = img.width, h = img.height;
+          if (Math.max(w, h) > max) { var s = max / Math.max(w, h); w = Math.round(w * s); h = Math.round(h * s); }
+          var cv = document.createElement("canvas");
+          cv.width = w; cv.height = h;
+          cv.getContext("2d").drawImage(img, 0, 0, w, h);
+          var q = 0.55, out = cv.toDataURL("image/jpeg", q);
+          while (out.length > 400000 && q > 0.25) { q -= 0.1; out = cv.toDataURL("image/jpeg", q); }
+          if (out.length > 430000) { reject(new Error("too-big")); return; }
+          resolve(out);
+        };
+        img.onerror = function () { reject(new Error("bad-image")); };
+        img.src = rd.result;
+      };
+      rd.onerror = function () { reject(new Error("read")); };
+      rd.readAsDataURL(file);
+    });
+  }
+
   function topupGo() {
     var amount = parseFloat($("#topupAmount").value);
+    var sender = $("#tpSender").value.trim();
+    var txn = $("#tpTxn").value.trim();
     var msg = $("#topupMsg");
     if (!(amount > 0)) { msg.textContent = "أدخل مبلغا صحيحا."; msg.hidden = false; return; }
-    walletCall("topup_request", { phone: acct.phone, pin: acct.pin, amount: amount, currency: $("#topupCur").value }).then(function (res) {
+    if (!sender) { msg.textContent = "أدخل اسم المرسل كما يظهر في بنكك."; msg.hidden = false; return; }
+    if (!txn) { msg.textContent = "أدخل رقم العملية من الإشعار."; msg.hidden = false; return; }
+    var btn = $("#topupGo");
+    btn.disabled = true; btn.textContent = "جاري الإرسال...";
+    var file = $("#tpReceipt").files[0];
+    var prep = file ? compressReceipt(file) : Promise.resolve(null);
+    prep.then(function (dataUri) {
+      var payload = { phone: acct.phone, pin: acct.pin, amount: amount, currency: $("#topupCur").value, senderName: sender, txnNo: txn };
+      if (dataUri) payload.receipt = dataUri;
+      return walletCall("topup_request", payload);
+    }).then(function (res) {
+      btn.disabled = false; btn.textContent = "تسجيل طلب الشحن";
       if (res.ok) {
         msg.textContent = "تم تسجيل طلبك ✓ يُضاف رصيدك بعد تأكيد التحويل.";
-        $("#topupAmount").value = "";
+        $("#topupAmount").value = ""; $("#tpSender").value = ""; $("#tpTxn").value = "";
+        $("#tpReceipt").value = ""; $("#tpPreview").hidden = true; receiptData = null;
         refreshAccount();
       } else {
         msg.textContent = "تعذر تسجيل الطلب، حاول مجددا.";
       }
       msg.hidden = false;
-    }).catch(function () { msg.textContent = "فشل الاتصال."; msg.hidden = false; });
+    }).catch(function (e) {
+      btn.disabled = false; btn.textContent = "تسجيل طلب الشحن";
+      msg.textContent = e && e.message === "too-big" ? "الصورة كبيرة جدا، خذ لقطة أوضح وأصغر." : "فشل الاتصال.";
+      msg.hidden = false;
+    });
   }
 
   function updateBuyBtn() {
     var btn = $("#mBuy");
     if (!state.product) { btn.hidden = true; return; }
     var v = (state.product.variants || [])[state.variant];
-    if (!acct || !v) { btn.hidden = true; return; }
+    var auto = state.product.delivery === "auto";
+    $("#mFulfill").textContent = auto ? "⚡ تسليم فوري: يصلك الكود لحظيا في حسابك" : "📲 تسليم يدوي: يتم تنفيذ طلبك عبر واتساب";
+    $("#mFulfill").className = "fulfill-badge " + (auto ? "auto" : "manual");
+    if (!acct || !v || !auto) { btn.hidden = true; return; }
     btn.hidden = false;
     var bal = acctData ? acctData.balance : 0;
     if (bal >= v.price) {
@@ -443,6 +489,16 @@
     $("#modal").addEventListener("click", function (e) { if (e.target === $("#modal")) closeModal(); });
 
     $("#menuBtn").addEventListener("click", function () { $("#drawer").hidden = false; $("#drawerOverlay").hidden = false; });
+    function goHome(e) {
+      if (e) e.preventDefault();
+      closeAll(); closeAcct();
+      $("#modal").hidden = true; $("#codeModal").hidden = true;
+      document.body.style.overflow = "";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    $("#brandHome").addEventListener("click", goHome);
+    $("#drawerHome").addEventListener("click", goHome);
+    $("#acctHome").addEventListener("click", goHome);
     $("#drawerClose").addEventListener("click", closeAll);
     $("#drawerOverlay").addEventListener("click", closeAll);
     $("#drawerCats").addEventListener("click", function (e) {
@@ -463,6 +519,22 @@
     $("#authSwitch").addEventListener("click", function () { setAuthMode(authMode === "login" ? "signup" : "login"); });
     $("#acctLogout").addEventListener("click", logout);
     $("#topupGo").addEventListener("click", topupGo);
+    document.querySelectorAll(".acct-tab").forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        document.querySelectorAll(".acct-tab").forEach(function (t) { t.classList.remove("active"); });
+        tab.classList.add("active");
+        var k = tab.getAttribute("data-tab");
+        $("#panelWallet").hidden = k !== "wallet";
+        $("#panelPurchases").hidden = k !== "purchases";
+        $("#panelTxns").hidden = k !== "txns";
+      });
+    });
+    $("#tpReceipt").addEventListener("change", function () {
+      var f = this.files[0];
+      if (!f) { $("#tpPreview").hidden = true; return; }
+      compressReceipt(f).then(function (d) { receiptData = d; $("#tpPreview").src = d; $("#tpPreview").hidden = false; })
+        .catch(function () { $("#tpPreview").hidden = true; toast("تعذر قراءة الصورة"); });
+    });
     $("#mBuy").addEventListener("click", buyNow);
     $("#codeClose").addEventListener("click", function () { $("#codeModal").hidden = true; document.body.style.overflow = ""; });
     $("#codeCopy").addEventListener("click", function () {

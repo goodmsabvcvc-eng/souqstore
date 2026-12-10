@@ -27,6 +27,7 @@
   <header class="admin-topbar">
     <strong>لوحة التحكم</strong>
     <div class="admin-topbar-actions">
+      <a class="btn-ghost btn-sm" href="/" target="_blank" rel="noopener">🏠 المتجر</a>
       <span class="admin-status" id="saveStatus"></span>
       <button class="btn-primary btn-sm" id="saveBtn">حفظ التعديلات</button>
       <button class="btn-ghost btn-sm" id="logoutBtn">خروج</button>
@@ -73,8 +74,8 @@
     </section>
 
     <section class="admin-card">
-      <h2>مخزون الأكواد</h2>
-      <p class="admin-hint">أضف الأكواد الجاهزة لكل باقة (سطر لكل كود). المشتري يستلم كودا منها تلقائيا عند الشراء برصيده.</p>
+      <h2>مخزون الأكواد (التسليم التلقائي ⚡)</h2>
+      <p class="admin-hint">المنتجات التلقائية فقط تظهر هنا. أضف الأكواد الجاهزة لكل باقة (سطر لكل كود)، والمشتري يستلم كودا منها لحظيا عند الشراء برصيده. المنتجات اليدوية تصل طلباتها عبر واتساب ولا تحتاج مخزونا.</p>
       <label class="admin-label" for="stockProduct">المنتج</label>
       <select class="admin-input" id="stockProduct"></select>
       <label class="admin-label" for="stockVariant">الباقة</label>
@@ -87,12 +88,26 @@
     </section>
 
     <section class="admin-card">
+      <h2>بيانات العمل</h2>
+      <div id="statsGrid" class="stats-grid"></div>
+    </section>
+
+    <section class="admin-card">
       <h2>الحسابات والمبيعات</h2>
       <div id="accountsList"></div>
+      <div id="accountDetail" class="account-detail" hidden></div>
       <h2 style="margin-top:1rem">آخر المبيعات</h2>
       <div id="salesList"></div>
     </section>
   </main>
+
+  <div id="receiptOverlay" class="receipt-overlay" hidden>
+    <div class="receipt-box">
+      <button id="receiptClose" class="drawer-close" aria-label="إغلاق">✕</button>
+      <p class="admin-hint" id="receiptMsg"></p>
+      <img id="receiptImg" class="receipt-full" alt="إشعار التحويل">
+    </div>
+  </div>
 </div>
 
 <script src="js/admin.js"></script>

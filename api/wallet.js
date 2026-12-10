@@ -125,7 +125,23 @@ export default async function handler(req, res) {
     if (action === "topup_request") {
       const amount = Number(body.amount);
       const currency = body.currency === "SDG" ? "SDG" : "USD";
+      const senderName = String(body.senderName || "").trim().slice(0, 80);
+      const txnNo = String(body.txnNo || "").trim().slice(0, 60);
       if (!(amount > 0) || amount > 100000) { res.status(400).json({ ok: false, error: "amount" }); return; }
+      if (!senderName || !txnNo) { res.status(400).json({ ok: false, error: "fields" }); return; }
+      // Optional receipt image (JPEG data URI, compressed client-side).
+      // Stored as its own file in the data repo so data.json stays small.
+      let receiptPath = "";
+      if (typeof body.receipt === "string" && body.receipt.length) {
+        const m = /^data:image\/jpeg;base64,(.+)$/.exec(body.receipt);
+        if (!m || body.receipt.length > 460000) { res.status(400).json({ ok: false, error: "receipt" }); return; }
+        receiptPath = "receipts/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".jpg";
+        const wr = await fetch("https://api.github.com/repos/" + REPO + "/contents/" + receiptPath, {
+          method: "PUT", headers: HEADERS,
+          body: JSON.stringify({ message: "topup receipt", content: m[1], branch: "main" })
+        });
+        if (!wr.ok) { res.status(502).json({ ok: false, error: "receipt" }); return; }
+      }
       const cfg = await readConfig();
       const rate = cfg.currencies && cfg.currencies.rate > 0 ? cfg.currencies.rate : 1;
       const usd = currency === "USD" ? amount : Math.round((amount / rate) * 100) / 100;
@@ -133,7 +149,7 @@ export default async function handler(req, res) {
         const a = authAccount(data, body);
         if (!a) return { abort: true, status: 401, payload: { ok: false, error: "auth" } };
         const id = "T" + (data.seq++);
-        data.topups.push({ id, phone: a.phone, amount, currency, usd, status: "pending", at: new Date().toISOString() });
+        data.topups.push({ id, phone: a.phone, amount, currency, usd, senderName, txnNo, receiptPath, status: "pending", at: new Date().toISOString() });
         return { id };
       });
       if (r.abort) { res.status(r.status).json(r.payload); return; }
@@ -144,7 +160,7 @@ export default async function handler(req, res) {
     if (action === "buy") {
       const cfg = await readConfig();
       const p = (cfg.products || []).find(function (x) { return x.id === body.productId; });
-      if (!p || p.available === false) { res.status(404).json({ ok: false, error: "product" }); return; }
+      if (!p || p.available === false || p.delivery !== "auto") { res.status(404).json({ ok: false, error: "product" }); return; }
       const vi = parseInt(body.variant, 10);
       const v = (p.variants || [])[vi];
       if (!v) { res.status(404).json({ ok: false, error: "variant" }); return; }
@@ -176,23 +192,49 @@ export default async function handler(req, res) {
     if (action === "admin_state") {
       const { data } = await readData();
       const accounts = data.accounts.map(function (x) {
-        return { name: x.name, phone: x.phone, balance: x.balance };
+        return { name: x.name, phone: x.phone, balance: x.balance, at: x.at || "", transactions: (x.transactions || []).slice(-30).reverse() };
       });
       const stock = {};
+      let stockCodes = 0;
       Object.keys(data.stock || {}).forEach(function (pid) {
         stock[pid] = {};
         Object.keys(data.stock[pid]).forEach(function (vn) {
           stock[pid][vn] = data.stock[pid][vn].length;
+          stockCodes += data.stock[pid][vn].length;
         });
       });
+      const confirmed = data.topups.filter(function (t) { return t.status === "confirmed"; });
+      const stats = {
+        accounts: data.accounts.length,
+        totalBalance: Math.round(data.accounts.reduce(function (s, a) { return s + (a.balance || 0); }, 0) * 100) / 100,
+        salesCount: data.purchases.length,
+        salesUsd: Math.round(data.purchases.reduce(function (s, p) { return s + (p.price || 0); }, 0) * 100) / 100,
+        topupsConfirmedCount: confirmed.length,
+        topupsConfirmedUsd: Math.round(confirmed.reduce(function (s, t) { return s + (t.usd || 0); }, 0) * 100) / 100,
+        pendingTopups: data.topups.filter(function (t) { return t.status === "pending"; }).length,
+        stockCodes: stockCodes
+      };
       res.status(200).json({
         ok: true,
-        topups: data.topups.slice(-50).reverse(),
+        topups: data.topups.slice(-50).reverse().map(function (t) {
+          return { id: t.id, phone: t.phone, amount: t.amount, currency: t.currency, usd: t.usd, status: t.status, at: t.at, senderName: t.senderName || "", txnNo: t.txnNo || "", hasReceipt: !!t.receiptPath };
+        }),
         purchases: data.purchases.slice(-50).reverse().map(function (p) {
           return { id: p.id, phone: p.phone, product: p.product, variant: p.variant, price: p.price, at: p.at };
         }),
-        accounts, stock
+        accounts, stock, stats
       });
+      return;
+    }
+
+    if (action === "admin_receipt") {
+      const { data } = await readData();
+      const t = data.topups.find(function (x) { return x.id === body.id; });
+      if (!t || !t.receiptPath) { res.status(404).json({ ok: false, error: "receipt" }); return; }
+      const rr = await fetch("https://api.github.com/repos/" + REPO + "/contents/" + t.receiptPath + "?ref=main", { headers: HEADERS });
+      if (!rr.ok) { res.status(502).json({ ok: false, error: "receipt" }); return; }
+      const rj = await rr.json();
+      res.status(200).json({ ok: true, image: "data:image/jpeg;base64," + String(rj.content || "").replace(/\n/g, "") });
       return;
     }
 

@@ -21,7 +21,7 @@
         <button id="acctBtn" class="head-ic" aria-label="حسابي">👤</button>
         <button id="themeBtn" class="head-ic" aria-label="المظهر">☀️</button>
       </div>
-      <a class="brand" href="#">
+      <a class="brand" href="#" id="brandHome" title="الرئيسية">
         <span class="brand-badge" id="brandBadge">ا</span>
         <span class="brand-name" id="brandName">اولاد فوزي استور</span>
       </a>
@@ -43,6 +43,7 @@
       <button id="drawerClose" class="drawer-close" aria-label="إغلاق">✕</button>
     </div>
     <div id="drawerCats" class="drawer-cats"></div>
+    <a id="drawerHome" class="drawer-wa drawer-home" href="#">🏠 الرئيسية</a>
     <a id="drawerWa" class="drawer-wa" href="#" target="_blank" rel="noopener">تواصل واتساب</a>
   </nav>
   <div id="drawerOverlay" class="drawer-overlay" hidden></div>
@@ -88,6 +89,7 @@
       <h3 id="mName"></h3>
       <div class="stars">★★★★★</div>
       <p id="mNote" class="modal-note"></p>
+      <p id="mFulfill" class="fulfill-badge"></p>
       <div id="mVariants" class="variants"></div>
       <div id="mInputWrap" class="id-box" hidden>
         <label id="mInputLabel" for="mInput"></label>
@@ -141,31 +143,49 @@
           <small id="acctBalanceAlt"></small>
         </div>
 
-        <div class="acct-sec">
-          <h4>شحن الرصيد</h4>
-          <p class="modal-note" id="bankakNote"></p>
-          <div class="topup-row">
-            <input id="topupAmount" class="id-input" type="text" inputmode="decimal" dir="ltr" placeholder="المبلغ">
-            <select id="topupCur" class="id-input topup-cur">
-              <option value="SDG">ج.س</option>
-              <option value="USD">$</option>
-            </select>
+        <div class="acct-tabs">
+          <button class="acct-tab active" data-tab="wallet">💰 المحفظة</button>
+          <button class="acct-tab" data-tab="purchases">🎁 مشترياتي</button>
+          <button class="acct-tab" data-tab="txns">🧾 المعاملات</button>
+        </div>
+
+        <div class="acct-panel" id="panelWallet">
+          <div class="acct-sec">
+            <h4>شحن الرصيد</h4>
+            <p class="modal-note" id="bankakNote"></p>
+            <div class="topup-row">
+              <input id="topupAmount" class="id-input" type="text" inputmode="decimal" dir="ltr" placeholder="المبلغ">
+              <select id="topupCur" class="id-input topup-cur">
+                <option value="SDG">ج.س</option>
+                <option value="USD">$</option>
+              </select>
+            </div>
+            <input id="tpSender" class="id-input topup-field" type="text" placeholder="اسم المرسل (كما يظهر في بنكك)">
+            <input id="tpTxn" class="id-input topup-field" type="text" inputmode="numeric" dir="ltr" placeholder="رقم العملية / الإشعار">
+            <label class="receipt-label" for="tpReceipt">📎 إرفاق إشعار التحويل (صورة)</label>
+            <input id="tpReceipt" type="file" accept="image/*" hidden>
+            <img id="tpPreview" class="receipt-preview" alt="" hidden>
+            <button id="topupGo" class="add-btn">تسجيل طلب الشحن</button>
+            <p class="modal-note" id="topupMsg" hidden></p>
           </div>
-          <button id="topupGo" class="add-btn">تسجيل طلب الشحن</button>
-          <p class="modal-note" id="topupMsg" hidden></p>
         </div>
 
-        <div class="acct-sec" id="purchasesSec" hidden>
-          <h4>مشترياتي (الأكواد)</h4>
-          <div id="purchasesList" class="mini-list"></div>
+        <div class="acct-panel" id="panelPurchases" hidden>
+          <div class="acct-sec">
+            <h4>مشترياتي (الأكواد)</h4>
+            <div id="purchasesList" class="mini-list"></div>
+          </div>
         </div>
 
-        <div class="acct-sec" id="txnSec" hidden>
-          <h4>سجل المعاملات</h4>
-          <div id="txnList" class="mini-list"></div>
+        <div class="acct-panel" id="panelTxns" hidden>
+          <div class="acct-sec">
+            <h4>سجل المعاملات</h4>
+            <div id="txnList" class="mini-list"></div>
+          </div>
         </div>
 
         <button id="acctLogout" class="switch-btn">تسجيل الخروج</button>
+        <button id="acctHome" class="switch-btn">🏠 العودة للرئيسية</button>
       </div>
     </div>
   </div>

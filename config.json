@@ -56,7 +56,8 @@
           "price": 24.99
         }
       ],
-      "inputLabel": "اكتب الايدي هنا"
+      "inputLabel": "اكتب الايدي هنا",
+      "delivery": "auto"
     },
     {
       "id": "ff-diamonds",
@@ -80,7 +81,8 @@
           "price": 8.99
         }
       ],
-      "inputLabel": "اكتب الايدي هنا"
+      "inputLabel": "اكتب الايدي هنا",
+      "delivery": "auto"
     },
     {
       "id": "efootball",
@@ -100,7 +102,8 @@
           "price": 8.99
         }
       ],
-      "inputLabel": "اكتب الايدي هنا"
+      "inputLabel": "اكتب الايدي هنا",
+      "delivery": "manual"
     },
     {
       "id": "tiktok-coins",
@@ -120,7 +123,8 @@
           "price": 9.99
         }
       ],
-      "inputLabel": "اكتب يوزر التيك توك هنا"
+      "inputLabel": "اكتب يوزر التيك توك هنا",
+      "delivery": "manual"
     },
     {
       "id": "itunes",
@@ -144,7 +148,8 @@
           "price": 25
         }
       ],
-      "inputLabel": ""
+      "inputLabel": "",
+      "delivery": "manual"
     },
     {
       "id": "psn",
@@ -168,7 +173,8 @@
           "price": 50
         }
       ],
-      "inputLabel": ""
+      "inputLabel": "",
+      "delivery": "manual"
     },
     {
       "id": "gplay",
@@ -192,7 +198,8 @@
           "price": 25
         }
       ],
-      "inputLabel": ""
+      "inputLabel": "",
+      "delivery": "manual"
     },
     {
       "id": "razer",
@@ -212,7 +219,8 @@
           "price": 10
         }
       ],
-      "inputLabel": ""
+      "inputLabel": "",
+      "delivery": "manual"
     },
     {
       "id": "gemini",
@@ -228,7 +236,8 @@
           "price": 19.99
         }
       ],
-      "inputLabel": ""
+      "inputLabel": "",
+      "delivery": "manual"
     },
     {
       "id": "chatgpt",
@@ -244,7 +253,8 @@
           "price": 20
         }
       ],
-      "inputLabel": ""
+      "inputLabel": "",
+      "delivery": "manual"
     },
     {
       "id": "netflix",
@@ -260,7 +270,8 @@
           "price": 8.99
         }
       ],
-      "inputLabel": ""
+      "inputLabel": "",
+      "delivery": "manual"
     },
     {
       "id": "mastercard",
@@ -280,7 +291,8 @@
           "price": 28
         }
       ],
-      "inputLabel": ""
+      "inputLabel": "",
+      "delivery": "manual"
     }
   ]
 }

@@ -381,3 +381,22 @@ body.light .switch-btn{color:#6D28D9;border-color:#6D28D9}
   border-radius:14px;padding:16px 12px;margin:12px 0;font-family:monospace;
   font-size:17px;font-weight:800;color:var(--gold);word-break:break-all;text-align:center;
 }
+
+/* wallet topup fields + fulfillment badges */
+.topup-field{margin-top:.55rem}
+.receipt-label{display:block;margin-top:.7rem;padding:.65rem .9rem;border:1.5px dashed var(--accent);border-radius:.7rem;text-align:center;cursor:pointer;font-size:.88rem;color:var(--accent);font-weight:600}
+.receipt-preview{display:block;margin:.6rem auto 0;max-width:100%;max-height:130px;border-radius:.6rem;border:1px solid var(--border)}
+.fulfill-badge{margin:.2rem 0 .7rem;padding:.45rem .8rem;border-radius:.6rem;font-size:.85rem;font-weight:600;text-align:center}
+.fulfill-badge.auto{background:rgba(34,197,94,.12);color:#16a34a}
+.fulfill-badge.manual{background:rgba(59,130,246,.1);color:#2563eb}
+.badge-auto,.badge-manual{display:inline-block;margin-top:.35rem;padding:.14rem .55rem;border-radius:999px;font-size:.68rem;font-weight:700}
+.badge-auto{background:rgba(34,197,94,.14);color:#16a34a}
+.badge-manual{background:rgba(59,130,246,.12);color:#2563eb}
+
+/* account tabs (elyonko-style my-account nav) */
+.acct-tabs{display:flex;gap:.4rem;margin:.9rem 0 .8rem;border-bottom:1px solid var(--border);padding-bottom:.55rem}
+.acct-tab{flex:1;padding:.5rem .2rem;border-radius:.6rem;font-size:.82rem;font-weight:600;color:var(--muted);background:transparent}
+.acct-tab.active{background:var(--accent);color:#fff}
+.acct-panel{animation:fadeIn .18s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.drawer-home{margin-bottom:.5rem}
