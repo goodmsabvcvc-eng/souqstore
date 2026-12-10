@@ -538,7 +538,7 @@ body.light .variant.out .v-stock{color:#DC2626;background:rgba(220,38,38,.08)}
 .txn-amt{font-weight:900;font-size:14.5px;flex:none}
 .txn-amt.pos{color:#16A34A}
 .txn-amt.neg{color:#DC2626}
-.acct-head{padding-inline-start:52px}
+.acct-head{padding-inline-start:52px;padding-inline-end:52px}
 /* ---------- payment method card ---------- */
 .pay-card{margin:10px 0;padding:15px;border-radius:16px;border:1.5px solid var(--gold-line);background:linear-gradient(160deg,rgba(124,58,237,.07),rgba(236,72,153,.05));box-shadow:var(--shadow)}
 .pc-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
