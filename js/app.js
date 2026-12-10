@@ -359,9 +359,15 @@
     warnEl.hidden = !warn;
     if (warn) warnEl.textContent = "⚠️ " + warn;
     var m = ms[selMethod];
-    $("#bankakNote").textContent = m
-      ? "حول المبلغ إلى " + m.name + " رقم " + m.number + (m.holder ? " باسم " + m.holder : "") + " ثم سجل طلبك هنا — يُضاف رصيدك بعد تأكيد التحويل."
-      : "حول المبلغ عبر إحدى طرق الدفع ثم سجل طلبك هنا — يُضاف رصيدك بعد التأكيد.";
+    var card = $("#payCard");
+    card.hidden = !m;
+    if (m) {
+      $("#pcName").textContent = m.name;
+      $("#pcNumber").textContent = m.number || "—";
+      $("#pcHolderWrap").hidden = !(m.holder && m.holder.trim());
+      $("#pcHolder").textContent = m.holder || "";
+    }
+    $("#bankakNote").textContent = "حول المبلغ ثم سجل طلبك هنا — يُضاف رصيدك بعد تأكيد التحويل.";
   }
 
   function renderAccount() {
@@ -657,6 +663,13 @@
     $("#acctLogout").addEventListener("click", logout);
     $("#topupGo").addEventListener("click", topupGo);
     $("#topupDoneOk").addEventListener("click", function () { $("#topupDone").hidden = true; });
+    $("#pcCopy").addEventListener("click", function () {
+      var n = $("#pcNumber").textContent.trim();
+      if (!n || n === "—") return;
+      var done = function () { toast("تم نسخ رقم الحساب ✓"); };
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(n).then(done).catch(done); }
+      else { var t = document.createElement("textarea"); t.value = n; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e) {} t.remove(); done(); }
+    });
     $("#trGo").addEventListener("click", function () {
       var to = $("#trTo").value.replace(/[^0-9]/g, "");
       var amount = parseFloat($("#trAmount").value);

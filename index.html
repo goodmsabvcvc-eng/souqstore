@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261210f">
+  <link rel="stylesheet" href="css/style.css?v=20261210g">
 </head>
 <body>
 
@@ -169,7 +169,15 @@
           <div class="w-stats" id="wStats"></div>
           <div class="acct-sec">
             <h4>شحن الرصيد</h4>
-            <p class="modal-note" id="bankakNote"></p>
+            <div class="pay-card" id="payCard" hidden>
+              <div class="pc-head"><span class="pc-badge">🏦</span><b class="pc-name" id="pcName"></b></div>
+              <div class="pc-number-row">
+                <b class="pc-number" id="pcNumber" dir="ltr"></b>
+                <button type="button" class="pc-copy" id="pcCopy">📋 نسخ</button>
+              </div>
+              <div class="pc-holder" id="pcHolderWrap" hidden>باسم: <b id="pcHolder"></b></div>
+              <small class="pc-hint" id="bankakNote"></small>
+            </div>
             <p class="topup-warn" id="topupWarn" hidden></p>
             <div id="tpMethods" class="tp-methods"></div>
             <div class="topup-row">
@@ -239,6 +247,6 @@
     </div>
   </div>
 
-  <script src="js/app.js?v=20261210f"></script>
+  <script src="js/app.js?v=20261210g"></script>
 </body>
 </html>

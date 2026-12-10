@@ -493,3 +493,18 @@ body.light .variant.out .v-stock{color:#DC2626;background:rgba(220,38,38,.08)}
 .txn-amt.pos{color:#16A34A}
 .txn-amt.neg{color:#DC2626}
 .acct-head{padding-inline-start:52px}
+/* ---------- payment method card ---------- */
+.pay-card{margin:10px 0;padding:15px;border-radius:16px;border:1.5px solid var(--gold-line);background:linear-gradient(160deg,rgba(124,58,237,.07),rgba(236,72,153,.05));box-shadow:var(--shadow)}
+.pc-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.pc-badge{font-size:19px}
+.pc-name{font-size:15px;font-weight:900}
+.pc-number-row{display:flex;align-items:center;gap:10px}
+.pc-number{flex:1;font-size:24px;font-weight:900;letter-spacing:2px;color:var(--accent);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;text-align:center}
+.pc-copy{flex:none;padding:9px 14px;border-radius:12px;background:var(--accent);color:#fff;font-weight:800;font-size:13px;box-shadow:0 6px 16px -6px rgba(124,58,237,.5)}
+.pc-holder{margin-top:9px;font-size:14px;font-weight:700}
+.pc-holder b{color:var(--accent)}
+.pc-hint{display:block;margin-top:9px;color:var(--muted);font-size:12px;line-height:1.7}
+/* receipt box more prominent */
+.receipt-box{background:linear-gradient(160deg,rgba(124,58,237,.08),rgba(236,72,153,.06));border-width:2.5px;padding:20px 14px}
+.receipt-box .rb-icon{font-size:38px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.15))}
+.receipt-box b{font-size:15.5px}
