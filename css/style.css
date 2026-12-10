@@ -455,3 +455,7 @@ body.light .variant.out .v-stock{color:#DC2626;background:rgba(220,38,38,.08)}
 .sec-head{flex-wrap:wrap}
 .sec-sub{flex-basis:100%;text-align:center}
 .topup-warn{background:rgba(245,185,63,.12);border:1px solid var(--gold-line);color:var(--gold);border-radius:12px;padding:8px 12px;font-size:12.5px;font-weight:700;margin:0 0 6px}
+.topup-done{text-align:center;padding:18px 10px;background:var(--card-2);border:1px solid var(--line);border-radius:16px;margin-top:10px}
+.topup-done .td-icon{font-size:34px;margin-bottom:6px}
+.topup-done b{display:block;font-size:16px;margin-bottom:6px}
+.topup-done p{color:var(--muted);font-size:13px;line-height:1.7;margin-bottom:10px}

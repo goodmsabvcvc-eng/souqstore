@@ -392,6 +392,7 @@
   }
 
   function openAcct() {
+    var td = $("#topupDone"); if (td) td.hidden = true;
     $("#acctAuth").hidden = !!acct;
     $("#acctView").hidden = !acct;
     $("#acctModal").hidden = false;
@@ -495,6 +496,9 @@
       if (res.ok) {
         msg.textContent = "تم تسجيل طلبك ✓ يُضاف رصيدك بعد تأكيد التحويل.";
         $("#topupAmount").value = ""; $("#tpTxn").value = "";
+        var eta = (state.config.store.topupEta || "").trim();
+        $("#topupDoneEta").textContent = "طلبك قيد المراجعة — " + (eta ? "بيتم شحن رصيدك خلال " + eta + " بإذن الله." : "بيتم شحن رصيدك بعد تأكيد التحويل.");
+        $("#topupDone").hidden = false;
         $("#tpReceipt").value = ""; $("#tpPreview").hidden = true; receiptData = null;
         refreshAccount();
       } else {
@@ -633,6 +637,7 @@
     $("#authSwitch").addEventListener("click", function () { setAuthMode(authMode === "login" ? "signup" : "login"); });
     $("#acctLogout").addEventListener("click", logout);
     $("#topupGo").addEventListener("click", topupGo);
+    $("#topupDoneOk").addEventListener("click", function () { $("#topupDone").hidden = true; });
     $("#trGo").addEventListener("click", function () {
       var to = $("#trTo").value.replace(/[^0-9]/g, "");
       var amount = parseFloat($("#trAmount").value);
