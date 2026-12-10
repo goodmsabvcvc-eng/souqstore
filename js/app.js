@@ -77,9 +77,11 @@
     $("#drawerBrand").textContent = s.name;
     $("#footNote").textContent = "جميع الحقوق محفوظة © " + s.name;
     var wa = waLink("السلام عليكم، عندي استفسار عن " + s.name);
-    $("#drawerWa").href = wa; $("#footWa").href = wa;
+    var fw = document.getElementById("footWa"); if (fw) fw.href = wa;
     var sup = (s.support || "").replace(/[^0-9]/g, "");
-    ["drawerSupport", "footSupport"].forEach(function (id) {
+    var dSup = document.getElementById("dSupport");
+    if (dSup) dSup.href = sup ? "https://wa.me/" + sup + "?text=" + encodeURIComponent("السلام عليكم، أحتاج مساعدة خدمة العملاء في " + s.name) : wa;
+    ["footSupport"].forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
       el.hidden = !sup;
@@ -88,14 +90,15 @@
     var fg = document.getElementById("authForgot");
     if (fg) {
       var fgBase = sup ? "https://wa.me/" + sup : wa.split("?")[0];
-      fg.href = fgBase + "?text=" + encodeURIComponent("السلام عليكم، نسيت الرقم السري لحسابي في " + s.name + ". رقم هاتفي المسجل هو: ");
+      fg.href = fgBase + "?text=" + encodeURIComponent("السلام عليكم، نسيت كلمة المرور لحسابي في " + s.name + ". بيانات حسابي (الإيميل أو رقم الهاتف): ");
     }
   }
 
   function updateAuthUI() {
-    var lin = document.getElementById("drawerLogin"), lout = document.getElementById("drawerLogout");
-    if (lin) lin.hidden = !!acct;
-    if (lout) lout.hidden = !acct;
+    var dAuth = document.getElementById("dAuthBtn");
+    if (dAuth) dAuth.textContent = acct ? "تسجيل الخروج" : "تسجيل الدخول";
+    var hr = document.getElementById("headRegister");
+    if (hr) hr.hidden = !!acct;
   }
 
   /* ---------- sections + grid ---------- */
@@ -171,9 +174,10 @@
     var bs = $("#bestSec");
     if (bs) bs.hidden = !!state.search || !$("#bestRow").children.length;
     var d = "";
-    if (autos.length) d += '<button data-sec="sec-auto">' + ic("bolt") + ' التسليم الفوري</button>';
-    if (manuals.length) d += '<button data-sec="sec-manual">' + ic("chat") + ' الطلب عبر واتساب</button>';
-    $("#drawerCats").innerHTML = d;
+    ((state.config && state.config.categories) || []).forEach(function (c) {
+      d += '<button type="button" data-cat="' + esc(c.id) + '">' + esc(c.name) + "</button>";
+    });
+    $("#dGamesSub").innerHTML = d;
     observeCards();
   }
 
@@ -556,6 +560,14 @@
         + '<div class="txn-mid"><b>' + esc(t.note) + "</b><small>" + (t.at || "").slice(0, 10) + "</small></div>"
         + '<span class="txn-amt ' + (pos ? "pos" : "neg") + '">' + (pos ? "+" : "−") + " $" + Math.abs(t.amount) + "</span></div>";
     }).join("") : '<p class="modal-note">لا معاملات بعد.</p>';
+    var prof = $("#profileList");
+    if (prof) {
+      var pr = '<div class="mini-item"><b>' + esc(acctData.name) + "</b><small>الاسم</small></div>";
+      if (acctData.email) pr += '<div class="mini-item"><b class="ltr">' + esc(acctData.email) + "</b><small>الإيميل</small></div>";
+      if (acctData.phone) pr += '<div class="mini-item"><b class="ltr">' + esc(acctData.phone) + "</b><small>رقم الهاتف</small></div>";
+      if (acctData.acctNo) pr += '<div class="mini-item"><b>' + esc(acctData.acctNo) + "</b><small>رقم الحساب</small></div>";
+      prof.innerHTML = pr;
+    }
     renderHomeWallet();
   }
 
@@ -566,6 +578,7 @@
     var pw = $("#panelWallet"); if (pw) pw.hidden = goto !== "wallet";
     var pp = $("#panelPurchases"); if (pp) pp.hidden = goto !== "purchases";
     var pt = $("#panelTxns"); if (pt) pt.hidden = goto !== "txns";
+    var ppr = $("#panelProfile"); if (ppr) ppr.hidden = goto !== "profile";
     $("#acctAuth").hidden = !!acct;
     $("#acctView").hidden = !acct;
     $("#acctModal").hidden = false;
@@ -853,16 +866,47 @@
     gsi.src = "https://accounts.google.com/gsi/client"; gsi.async = true; gsi.defer = true;
     gsi.onload = function () { initGoogle(); };
     document.head.appendChild(gsi);
-    $("#drawerLogin").addEventListener("click", function () { closeAll(); openAcct(); });
-    $("#drawerLogout").addEventListener("click", function () { closeAll(); logout(); });
     $("#drawerOverlay").addEventListener("click", closeAll);
-    $("#drawerCats").addEventListener("click", function (e) {
-      var b = e.target.closest("[data-sec]");
+    var dAcctBtn = $("#dAcctBtn"), dAcctSub = $("#dAcctSub");
+    if (dAcctBtn) dAcctBtn.addEventListener("click", function () {
+      var open = dAcctSub.hidden;
+      dAcctSub.hidden = !open;
+      dAcctBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      dAcctBtn.classList.toggle("open", open);
+    });
+    if (dAcctSub) dAcctSub.addEventListener("click", function (e) {
+      var b = e.target.closest("button");
+      if (!b) return;
+      if (b.id === "dAuthBtn") {
+        closeAll();
+        if (acct) logout(); else openAcct();
+        return;
+      }
+      var g = b.getAttribute("data-goto");
+      if (g) { closeAll(); openAcct(g); }
+    });
+    var dGamesBtn = $("#dGamesBtn"), dGamesSub = $("#dGamesSub");
+    if (dGamesBtn) dGamesBtn.addEventListener("click", function () {
+      var open = dGamesSub.hidden;
+      dGamesSub.hidden = !open;
+      dGamesBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      dGamesBtn.classList.toggle("open", open);
+    });
+    if (dGamesSub) dGamesSub.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-cat]");
       if (!b) return;
       closeAll();
-      var el = document.getElementById(b.getAttribute("data-sec"));
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      goHome();
+      var el = document.getElementById("cat-" + b.getAttribute("data-cat"));
+      if (el) setTimeout(function () { el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
     });
+    var mm = $("#modalMenu");
+    if (mm) mm.addEventListener("click", function () {
+      closeModal();
+      $("#drawer").hidden = false; $("#drawerOverlay").hidden = false;
+    });
+    var hrBtn = $("#headRegister");
+    if (hrBtn) hrBtn.addEventListener("click", function () { setAuthMode("signup"); openAcct(); });
 
     $("#cartBtn").addEventListener("click", openCart);
     $("#cartClose").addEventListener("click", closeAll);

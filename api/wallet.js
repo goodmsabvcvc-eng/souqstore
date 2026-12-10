@@ -92,8 +92,11 @@ function authAccount(data, body) {
   const phone = body.phone.replace(/[^0-9]/g, "");
   if (!phone) return null;
   const a = findAccount(data, phone);
-  if (!a || a.pinHash !== pinHash(phone, body.pin)) return null;
-  return a;
+  if (!a) return null;
+  if (a.pinHash === pinHash(phone, body.pin)) return a;
+  // email-identity account that also has a phone number: salt is the email
+  if (a.email && a.pinHash === pinHash("e|" + a.email, body.pin)) return a;
+  return null;
 }
 
 function agentHash(name, pass) {
@@ -144,6 +147,25 @@ export default async function handler(req, res) {
       const phone = String(body.phone || "").replace(/[^0-9]/g, "");
       const pin = String(body.pin || "");
       const name = String(body.name || "").trim().slice(0, 60);
+      const email = String(body.email || "").trim().toLowerCase().slice(0, 120);
+      if (email) {
+        // email-identity account: password 4-40 chars, phone optional
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || pin.length < 4 || pin.length > 40 || !name) {
+          res.status(400).json({ ok: false, error: "fields" }); return;
+        }
+        if (phone && (phone.length < 9 || phone.length > 15)) {
+          res.status(400).json({ ok: false, error: "fields" }); return;
+        }
+        const r = await transact("signup " + email, function (data) {
+          if (data.accounts.some(function (x) { return x.email === email; })) return { abort: true, status: 409, payload: { ok: false, error: "exists" } };
+          if (phone && findAccount(data, phone)) return { abort: true, status: 409, payload: { ok: false, error: "exists_phone" } };
+          data.acctSeq = data.acctSeq || 100000;
+          data.accounts.push({ phone: phone, email: email, pinHash: pinHash("e|" + email, pin), name: name, acctNo: String(++data.acctSeq), balance: 0, transactions: [], at: new Date().toISOString() });
+        });
+        if (r.abort) { res.status(r.status).json(r.payload); return; }
+        res.status(200).json({ ok: true });
+        return;
+      }
       if (phone.length < 9 || phone.length > 15 || !/^[0-9]{4,8}$/.test(pin) || !name) {
         res.status(400).json({ ok: false, error: "fields" }); return;
       }
@@ -171,6 +193,12 @@ export default async function handler(req, res) {
 
     if (action === "login") {
       await ensureAcctNos();
+      // single "email or phone" field
+      if (typeof body.login === "string" && body.login.trim()) {
+        const l = body.login.trim();
+        if (l.indexOf("@") > -1) { body.email = l; delete body.phone; }
+        else { body.phone = l; delete body.email; }
+      }
       const { data } = await readData();
       const a = authAccount(data, body);
       if (!a) { res.status(401).json({ ok: false, error: "auth" }); return; }
@@ -453,7 +481,7 @@ export default async function handler(req, res) {
       const r = await transact("reset pin", function (data) {
         const a = findAccountAny(data, body.phone || body.acct);
         if (!a) return { abort: true, status: 404, payload: { ok: false, error: "account" } };
-        a.pinHash = pinHash(a.phone, pin);
+        a.pinHash = pinHash(a.email ? "e|" + a.email : a.phone, pin);
         return {};
       });
       if (r.abort) { res.status(r.status).json(r.payload); return; }

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261210p">
+  <link rel="stylesheet" href="css/style.css?v=20261210q">
 </head>
 <body>
 
@@ -18,6 +18,7 @@
         <button id="cartBtn" class="head-ic" aria-label="السلة">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2.2l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.2L20.5 7H6"/></svg><span id="cartCount" class="cart-badge" hidden>0</span>
         </button>
+        <button id="headRegister" class="head-register" type="button">تسجيل</button>
         <button id="headWallet" class="head-wallet" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="13.5" r="1.1" fill="currentColor" stroke="none"/></svg> <b id="headBal"></b></button>
         <button id="acctBtn" class="head-ic" aria-label="حسابي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></button>
         <button id="themeBtn" class="head-ic" aria-label="المظهر"></button>
@@ -43,12 +44,23 @@
       <span id="drawerBrand">اولاد فوزي استور</span>
       <button id="drawerClose" class="drawer-close" aria-label="إغلاق">✕</button>
     </div>
-    <div id="drawerCats" class="drawer-cats"></div>
-    <a id="drawerHome" class="drawer-wa drawer-home" href="#">الرئيسية</a>
-    <a id="drawerWa" class="drawer-wa" href="#" target="_blank" rel="noopener">تواصل واتساب</a>
-    <a id="drawerSupport" class="drawer-wa" href="#" target="_blank" rel="noopener" hidden>الدعم الفني</a>
-    <button id="drawerLogin" class="drawer-wa drawer-auth" type="button">تسجيل الدخول</button>
-    <button id="drawerLogout" class="drawer-wa drawer-auth" type="button" hidden>تسجيل الخروج</button>
+    <div class="drawer-list">
+      <button id="drawerHome" class="d-row" type="button">الرئيسية</button>
+      <button id="dAcctBtn" class="d-row d-exp" type="button" aria-expanded="false">حسابي<span class="d-arrow"></span></button>
+      <div id="dAcctSub" class="d-sub" hidden>
+        <button type="button" data-goto="wallet">المحفظة</button>
+        <button type="button" data-goto="purchases">مشترياتي</button>
+        <button type="button" data-goto="profile">بيانات الحساب</button>
+        <button type="button" id="dAuthBtn">تسجيل الدخول</button>
+      </div>
+      <a class="d-row" href="about.html">عن المتجر</a>
+      <a class="d-row" href="usage.html">طريقة استخدام الموقع</a>
+      <a class="d-row" href="agents.html">وكلاءنا</a>
+      <a class="d-row" id="dSupport" href="#" target="_blank" rel="noopener">خدمة العملاء</a>
+      <a class="d-row" href="app.html">تحميل التطبيق</a>
+      <button id="dGamesBtn" class="d-row d-exp" type="button" aria-expanded="false">ألعابنا<span class="d-arrow"></span></button>
+      <div id="dGamesSub" class="d-sub" hidden></div>
+    </div>
   </nav>
   <div id="drawerOverlay" class="drawer-overlay" hidden></div>
 
@@ -114,6 +126,7 @@
 
   <div id="modal" class="modal" hidden>
     <div class="modal-card">
+      <button id="modalMenu" class="modal-close modal-menu" aria-label="القائمة">☰</button>
       <button id="modalHome" class="modal-close modal-home" aria-label="الرئيسية"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></button>
       <button id="modalClose" class="modal-close" aria-label="إغلاق">✕</button>
       <div class="modal-tile" id="mTile"></div>
@@ -171,10 +184,20 @@
           <label class="f-label" for="aName">الاسم</label>
           <input id="aName" class="id-input" type="text" placeholder="اسمك الكامل">
         </div>
-        <label class="f-label" for="aPhone">رقم الهاتف</label>
-        <input id="aPhone" class="id-input" type="tel" inputmode="numeric" dir="ltr" placeholder="09xxxxxxxx">
-        <label class="f-label" for="aPin">الرقم السري (4 أرقام فأكثر)</label>
-        <input id="aPin" class="id-input" type="password" inputmode="numeric" dir="ltr" placeholder="••••">
+        <div id="rowLoginId">
+          <label class="f-label" for="aLogin">الإيميل أو رقم الهاتف</label>
+          <input id="aLogin" class="id-input" type="text" dir="ltr" placeholder="example@mail.com أو 09xxxxxxxx">
+        </div>
+        <div id="rowEmail" hidden>
+          <label class="f-label" for="aEmail">الإيميل</label>
+          <input id="aEmail" class="id-input" type="email" dir="ltr" placeholder="example@mail.com">
+        </div>
+        <div id="rowPhone" hidden>
+          <label class="f-label" for="aPhone">رقم الهاتف (اختياري)</label>
+          <input id="aPhone" class="id-input" type="tel" inputmode="numeric" dir="ltr" placeholder="09xxxxxxxx">
+        </div>
+        <label class="f-label" for="aPin" id="aPinLabel">كلمة المرور / الرقم السري</label>
+        <input id="aPin" class="id-input" type="password" dir="ltr" placeholder="••••">
         <p class="admin-error" id="authError" hidden></p>
         <button id="authGo" class="order-btn">دخول</button>
         <div id="googleWrap" class="google-wrap" hidden>
@@ -183,7 +206,7 @@
           <small class="auth-hint">ادخل أو سجل مباشرة بحساب قوقل — بدون رقم سري</small>
         </div>
         <button id="authSwitch" class="switch-btn">ليس لديك حساب؟ سجل الآن</button>
-        <a id="authForgot" class="switch-btn auth-forgot" href="#" target="_blank" rel="noopener">نسيت الرقم السري؟ تواصل معنا واتساب</a>
+        <a id="authForgot" class="switch-btn auth-forgot" href="#" target="_blank" rel="noopener">نسيت كلمة المرور؟ تواصل معنا واتساب</a>
       </div>
 
       <div id="acctView" hidden>
@@ -267,6 +290,13 @@
           </div>
         </div>
 
+        <div class="acct-panel" id="panelProfile" hidden>
+          <div class="acct-sec">
+            <h4>بيانات الحساب</h4>
+            <div id="profileList" class="mini-list"></div>
+          </div>
+        </div>
+
         <button id="acctLogout" class="switch-btn">تسجيل الخروج</button>
         <button id="acctHome" class="switch-btn"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg> العودة للرئيسية</button>
       </div>
@@ -286,6 +316,6 @@
     </div>
   </div>
 
-  <script src="js/app.js?v=20261210p"></script>
+  <script src="js/app.js?v=20261210q"></script>
 </body>
 </html>

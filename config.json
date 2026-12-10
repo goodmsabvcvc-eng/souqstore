@@ -359,5 +359,8 @@
         "image": "assets/hero-3.jpg"
       }
     ]
+  },
+  "integrations": {
+    "googleClientId": "982400980693-ei6c7hejpvno8vj4a7qv9tbdhekh4l9k.apps.googleusercontent.com"
   }
 }
