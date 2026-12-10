@@ -6,8 +6,8 @@
     "announce": "شحن فوري على مدار الساعة",
     "bankak": "3440378",
     "support": "249113129256",
-    "topupWarning": "تحذير  ⚠️ اي عملية احتيال يعرض حسابك للحظر",
-    "topupEta": "خلاص 24 ساعة"
+    "topupWarning": "تحذير  ⚠️ اي عملية احتيال يعرض حسابك للحظر. اي عمليه دفع يجيب يتم خلال ال24 ساعه عدم ارسل إشعار اليوم الثاني",
+    "topupEta": "خلال 24 ساعة"
   },
   "currencies": {
     "rate": 11000,
@@ -36,10 +36,6 @@
       "id": "cat5-mxhg01o1",
       "name": "سداد فاتورة استارلينك",
       "image": "assets/p-cat-cat5-mxhg01o1-mxhht48j.jpg"
-    },
-    {
-      "id": "cat6-mxhi3k1c",
-      "name": "قسم جديد"
     }
   ],
   "products": [
@@ -301,8 +297,33 @@
       "category": "topup",
       "available": true,
       "note": "",
-      "variants": [],
-      "image": "",
+      "variants": [
+        {
+          "name": "دولار",
+          "price": 83.3
+        },
+        {
+          "name": "بيزو",
+          "price": 140000
+        },
+        {
+          "name": "دولار",
+          "price": 100
+        },
+        {
+          "name": "بيزو",
+          "price": 120000
+        },
+        {
+          "name": "يور",
+          "price": 89
+        },
+        {
+          "name": "يور",
+          "price": 95
+        }
+      ],
+      "image": "assets/p-pmxhg0ulf-mxhsplbg.jpg",
       "inputLabel": "",
       "delivery": "manual"
     }
