@@ -153,8 +153,11 @@
     var html = "";
     (p.variants || []).forEach(function (v, i) {
       var stock = variantStock(p, v);
+      var ep = effPrice(v);
       html += '<button class="variant chip' + (i === state.variant ? " sel" : "") + (stock === 0 ? " out" : "") + '" data-i="' + i + '">'
-        + '<span class="v-ic">' + esc(p.icon || "🛍️") + "</span><span>" + esc(v.name) + "</span></button>";
+        + '<span class="v-line1"><span class="v-ic">' + esc(p.icon || "🛍️") + "</span> " + esc(v.name) + "</span>"
+        + (stock !== null ? '<span class="v-stock">' + (stock > 0 ? "متبقي " + stock : "نفد") + "</span>" : "")
+        + '<span class="v-price2">' + fmtMain(ep) + (onSale(v) ? ' <s>' + fmtMain(v.price) + "</s>" : "") + "</span></button>";
     });
     $("#mVariants").innerHTML = html;
     var v = (p.variants || [])[state.variant];
@@ -168,7 +171,8 @@
       var stockEl = $("#mStock");
       if (p.delivery === "auto" && stock !== null) {
         stockEl.hidden = false;
-        stockEl.textContent = stock > 0 ? "حالة التوفر: متوفر في المخزون (" + stock + ")" : "حالة التوفر: نفد مؤقتا";
+        stockEl.textContent = (stock > 0 ? "حالة التوفر: متوفر في المخزون (" + stock + ")" : "حالة التوفر: نفد مؤقتا")
+          + (acctData ? " · رصيدك: $" + acctData.balance : "");
         stockEl.className = "m-stock " + (stock > 0 ? "in" : "out");
       } else {
         stockEl.hidden = true;
@@ -333,6 +337,15 @@
     $("#acctBalanceAlt").textContent = alt;
     renderPayMethods();
 
+    var txAll = acctData.transactions || [];
+    var dep = 0, spent = 0;
+    txAll.forEach(function (t) { if (t.amount >= 0) dep += t.amount; else spent -= t.amount; });
+    $("#wStats").innerHTML = txAll.length
+      ? '<div class="w-stat"><small>إجمالي الإيداعات</small><b>$' + Math.round(dep * 100) / 100 + '</b></div>'
+        + '<div class="w-stat"><small>المشتريات والمدفوعات</small><b>$' + Math.round(spent * 100) / 100 + '</b></div>'
+        + '<div class="w-stat"><small>عدد العمليات</small><b>' + txAll.length + '</b></div>'
+      : "";
+    $("#transferSec").hidden = !acctData.canTransfer;
     var ph = acctData.purchases || [];
     $("#purchasesList").innerHTML = ph.length ? ph.map(function (p) {
       return '<div class="mini-item"><b>' + esc(p.product) + " — " + esc(p.variant) + "</b>"
@@ -590,6 +603,29 @@
     $("#authSwitch").addEventListener("click", function () { setAuthMode(authMode === "login" ? "signup" : "login"); });
     $("#acctLogout").addEventListener("click", logout);
     $("#topupGo").addEventListener("click", topupGo);
+    $("#trGo").addEventListener("click", function () {
+      var to = $("#trTo").value.replace(/[^0-9]/g, "");
+      var amount = parseFloat($("#trAmount").value);
+      var msg = $("#trMsg");
+      msg.hidden = true;
+      if (!to || !(amount > 0)) { msg.textContent = "اكتب رقم هاتف المستلم والمبلغ."; msg.hidden = false; return; }
+      var btn = $("#trGo");
+      btn.disabled = true; btn.textContent = "جارٍ الإرسال…";
+      walletCall("transfer", { phone: acct.phone, pin: acct.pin, to: to, amount: amount }).then(function (res) {
+        btn.disabled = false; btn.textContent = "إرسال التحويل";
+        if (res.ok) {
+          msg.textContent = "تم التحويل إلى " + (res.toName || to) + " ✓";
+          $("#trTo").value = ""; $("#trAmount").value = "";
+          refreshAccount();
+        } else {
+          msg.textContent = res.error === "recipient" ? "الرقم غير مسجل في المتجر." : res.error === "balance" ? "رصيدك غير كافٍ لهذا التحويل." : res.error === "denied" ? "صلاحية التحويل غير مفعلة لحسابك — تواصل مع المتجر." : "تعذر التحويل، حاول مجددا.";
+        }
+        msg.hidden = false;
+      }).catch(function () {
+        btn.disabled = false; btn.textContent = "إرسال التحويل";
+        msg.textContent = "فشل الاتصال."; msg.hidden = false;
+      });
+    });
     $("#tpMethods").addEventListener("click", function (e) {
       var b = e.target.closest(".tp-chip");
       if (!b) return;

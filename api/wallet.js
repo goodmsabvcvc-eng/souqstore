@@ -77,6 +77,7 @@ function publicAccount(a, data) {
     name: a.name,
     phone: a.phone,
     balance: a.balance,
+    canTransfer: !!a.canTransfer,
     topups: data.topups.filter(function (t) { return t.phone === a.phone; }).map(function (t) {
       return { id: t.id, amount: t.amount, currency: t.currency, usd: t.usd, status: t.status, at: t.at };
     }).reverse(),
@@ -199,13 +200,38 @@ export default async function handler(req, res) {
       return;
     }
 
+    if (action === "transfer") {
+      const amount = Math.round(Number(body.amount) * 100) / 100;
+      const to = String(body.to || "").replace(/[^0-9]/g, "");
+      if (!(amount > 0) || amount > 10000 || !to) { res.status(400).json({ ok: false, error: "fields" }); return; }
+      const r = await transact("transfer", function (data) {
+        const a = authAccount(data, body);
+        if (!a) return { abort: true, status: 401, payload: { ok: false, error: "auth" } };
+        if (!a.canTransfer) return { abort: true, status: 403, payload: { ok: false, error: "denied" } };
+        const b = findAccount(data, to);
+        if (!b || b.phone === a.phone) return { abort: true, status: 404, payload: { ok: false, error: "recipient" } };
+        if (a.balance < amount) return { abort: true, status: 400, payload: { ok: false, error: "balance" } };
+        const at = new Date().toISOString();
+        a.balance = Math.round((a.balance - amount) * 100) / 100;
+        b.balance = Math.round((b.balance + amount) * 100) / 100;
+        a.transactions = a.transactions || [];
+        b.transactions = b.transactions || [];
+        a.transactions.push({ type: "transfer_out", amount: -amount, note: "تحويل رصيد إلى " + b.name + " (" + b.phone + ")", at: at });
+        b.transactions.push({ type: "transfer_in", amount: amount, note: "تحويل رصيد من " + a.name + " (" + a.phone + ")", at: at });
+        return { balance: a.balance, toName: b.name };
+      });
+      if (r.abort) { res.status(r.status).json(r.payload); return; }
+      res.status(200).json({ ok: true, balance: r.balance, toName: r.toName });
+      return;
+    }
+
     /* ---------- admin ---------- */
     if (body.password !== ADMIN_PASSWORD) { res.status(401).json({ ok: false, error: "auth" }); return; }
 
     if (action === "admin_state") {
       const { data } = await readData();
       const accounts = data.accounts.map(function (x) {
-        return { name: x.name, phone: x.phone, balance: x.balance, at: x.at || "", transactions: (x.transactions || []).slice(-30).reverse() };
+        return { name: x.name, phone: x.phone, balance: x.balance, at: x.at || "", canTransfer: !!x.canTransfer, transactions: (x.transactions || []).slice(-30).reverse() };
       });
       const stock = {};
       let stockCodes = 0;
@@ -248,6 +274,18 @@ export default async function handler(req, res) {
       if (!rr.ok) { res.status(502).json({ ok: false, error: "receipt" }); return; }
       const rj = await rr.json();
       res.status(200).json({ ok: true, image: "data:image/jpeg;base64," + String(rj.content || "").replace(/\n/g, "") });
+      return;
+    }
+
+    if (action === "admin_transfer_toggle") {
+      const r = await transact("transfer toggle", function (data) {
+        const a = findAccount(data, String(body.phone || "").replace(/[^0-9]/g, ""));
+        if (!a) return { abort: true, status: 404, payload: { ok: false, error: "account" } };
+        a.canTransfer = !!body.allow;
+        return { canTransfer: a.canTransfer };
+      });
+      if (r.abort) { res.status(r.status).json(r.payload); return; }
+      res.status(200).json({ ok: true, canTransfer: r.canTransfer });
       return;
     }
 

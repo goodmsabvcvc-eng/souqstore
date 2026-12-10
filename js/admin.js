@@ -239,6 +239,7 @@
     var buys = (w.purchases || []).filter(function (p) { return p.phone === phone; });
     var html = '<div class="ad-head"><b>' + escHtml(a.name) + "</b> <small>" + escHtml(a.phone) + "</small>"
       + '<span class="t-usd">$' + escHtml(a.balance) + "</span>"
+      + '<button class="mini-btn' + (a.canTransfer ? " danger" : "") + '" id="adTransfer">' + (a.canTransfer ? "إيقاف صلاحية التحويل" : "منح صلاحية التحويل 🔁") + "</button>"
       + '<button class="mini-btn ghost" id="adClose">إغلاق</button></div>';
     html += '<h3 class="ad-h">المعاملات</h3>';
     html += (a.transactions && a.transactions.length) ? a.transactions.map(function (t) {
@@ -257,6 +258,17 @@
     box.hidden = false;
     box.scrollIntoView({ block: "start", behavior: "smooth" });
     $("#adClose").addEventListener("click", function () { box.hidden = true; });
+    $("#adTransfer").addEventListener("click", function () {
+      walletAdmin("admin_transfer_toggle", { phone: phone, allow: !a.canTransfer }).then(function (res) {
+        if (!res.ok) return;
+        walletAdmin("admin_state").then(function (st) {
+          if (!st.ok) return;
+          window._wallet = st;
+          renderAccounts(st.accounts || []);
+          showAccountDetail(phone);
+        });
+      });
+    });
   }
 
   function escHtml(s) { return String(s == null ? "" : s).replace(/[&<>]/g, function (m) { return m === "&" ? "&amp;" : m === "<" ? "&lt;" : "&gt;"; }); }
@@ -289,7 +301,7 @@
   function renderAccounts(accounts) {
     if (!accounts.length) { $("#accountsList").innerHTML = '<p class="admin-hint">لا حسابات بعد.</p>'; return; }
     $("#accountsList").innerHTML = accounts.map(function (a) {
-      return '<div class="topup-row-item acct-row" data-phone="' + escHtml(a.phone) + '"><div><b>' + escHtml(a.name) + "</b> <small>" + escHtml(a.phone) + "</small></div><span class=\"t-usd\">$" + escHtml(a.balance) + "</span></div>";
+      return '<div class="topup-row-item acct-row" data-phone="' + escHtml(a.phone) + '"><div><b>' + escHtml(a.name) + "</b> <small>" + escHtml(a.phone) + (a.canTransfer ? ' · 🔁' : "") + "</small></div><span class=\"t-usd\">$" + escHtml(a.balance) + "</span></div>";
     }).join("");
   }
 
