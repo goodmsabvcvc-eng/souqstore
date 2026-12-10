@@ -13,13 +13,7 @@
     "rate": 11000,
     "usdLabel": "دولار $",
     "sdgLabel": "جنيه سوداني",
-    "list": [
-      {
-        "code": "AED",
-        "name": "درهم إماراتي",
-        "rate": 3.67
-      }
-    ]
+    "list": []
   },
   "categories": [
     {
