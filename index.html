@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261210g">
+  <link rel="stylesheet" href="css/style.css?v=20261210h">
 </head>
 <body>
 
@@ -18,12 +18,13 @@
         <button id="cartBtn" class="head-ic" aria-label="السلة">
           🛒<span id="cartCount" class="cart-badge" hidden>0</span>
         </button>
+        <button id="headWallet" class="head-wallet" hidden>🪙 <b id="headBal"></b></button>
         <button id="acctBtn" class="head-ic" aria-label="حسابي">👤</button>
         <button id="themeBtn" class="head-ic" aria-label="المظهر">☀️</button>
       </div>
       <a class="brand" href="#" id="brandHome" title="الرئيسية">
         <span class="brand-badge" id="brandBadge">ا</span>
-        <span class="brand-name" id="brandName">اولاد فوزي استور</span>
+        <span class="brand-txt"><span class="brand-name" id="brandName">اولاد فوزي استور</span><small class="brand-tag" id="brandTag"></small></span>
       </a>
       <button id="menuBtn" class="head-ic" aria-label="القائمة">☰</button>
     </div>
@@ -52,29 +53,62 @@
   <section class="hero wrap">
     <div class="slider" id="slider">
       <div class="slide slide-1">
-        <b>شحن فوري لكل ألعابك</b>
-        <span>ببجي، فري فاير، eFootball وأكثر — بالآيدي بدون تسجيل دخول</span>
+        <b>كل خدماتك الرقمية في مكان واحد</b>
+        <span>شحن ألعاب • بطاقات رقمية • اشتراكات • خدمات إلكترونية</span>
+        <a class="hero-cta" href="#sections">ابدأ الآن ‹</a>
       </div>
       <div class="slide slide-2">
-        <b>ادفع بالدولار أو الجنيه</b>
-        <span>أسعار واضحة بالعملتين، وتحويل تلقائي بسعر اليوم</span>
+        <b>شحن فوري لكل ألعابك</b>
+        <span>ببجي، فري فاير، eFootball وأكثر — بالآيدي بدون تسجيل دخول</span>
+        <a class="hero-cta" href="#sections">تسوق الآن ‹</a>
       </div>
       <div class="slide slide-3">
-        <b>بطاقات واشتراكات رسمية</b>
-        <span>آيتونز، بلايستيشن، نتفليكس وأكثر — تصلك فورا</span>
+        <b>ادفع بالدولار أو الجنيه</b>
+        <span>أسعار واضحة بالعملتين، وتحويل تلقائي بسعر اليوم</span>
+        <a class="hero-cta" href="#sections">ابدأ الآن ‹</a>
       </div>
     </div>
     <div class="dots" id="dots"></div>
   </section>
 
-  <section class="feats wrap">
-    <div class="feat-box"><span class="feat-ic">⚡</span><div><b>شحن فوري</b><small>طلبك يوصل في دقائق</small></div></div>
-    <div class="feat-box"><span class="feat-ic">💱</span><div><b>دولار وجنيه</b><small>ادفع بالعملة اللي تناسبك</small></div></div>
-    <div class="feat-box"><span class="feat-ic">🛡️</span><div><b>متجر موثوق</b><small>دعم فني على مدار الأسبوع</small></div></div>
+  <section class="cats wrap" id="catCards" aria-label="الأقسام"></section>
+
+  <section class="best wrap" id="bestSec" hidden>
+    <div class="sec-head"><span class="sec-title">🔥 الأكثر مبيعاً</span></div>
+    <div class="best-row" id="bestRow"></div>
+  </section>
+
+  <section class="wrap hw-sec">
+    <div class="hw-card" id="hwIn" hidden>
+      <div class="hw-info">
+        <span class="hw-label">👛 محفظتك الآن</span>
+        <b class="hw-bal" id="hwBal">…</b>
+        <span class="hw-alt" id="hwAlt"></span>
+      </div>
+      <div class="hw-actions">
+        <button id="hwTopup" class="hw-gold" type="button">⇪ إضافة رصيد</button>
+        <button id="hwTxns" class="hw-ghost" type="button">🕓 سجل العمليات</button>
+      </div>
+    </div>
+    <div class="hw-card" id="hwOut" hidden>
+      <div class="hw-info">
+        <span class="hw-label">👛 محفظتك</span>
+        <p class="hw-note">سجل الدخول لعرض رصيدك، شحن محفظتك، والشراء الفوري منها.</p>
+      </div>
+      <div class="hw-actions">
+        <button id="hwLogin" class="hw-gold" type="button">تسجيل الدخول</button>
+      </div>
+    </div>
   </section>
 
   <main class="wrap" id="sections"></main>
   <p id="emptyMsg" class="empty wrap" hidden>لا توجد منتجات مطابقة لبحثك.</p>
+
+  <section class="feats wrap">
+    <div class="feat-box"><span class="feat-ic">🛡️</span><div><b>دفع آمن ومضمون</b><small>حماية كاملة لكل عملية 100%</small></div></div>
+    <div class="feat-box"><span class="feat-ic">⚡</span><div><b>تسليم فوري ومضمون</b><small>طلبك يوصل في دقائق</small></div></div>
+    <div class="feat-box"><span class="feat-ic">🎧</span><div><b>دعم محلي متميز</b><small>معك في أي وقت عبر واتساب</small></div></div>
+  </section>
 
   <footer class="site-foot">
     <div class="wrap">
@@ -83,6 +117,14 @@
       <p class="foot-note" id="footNote">جميع الحقوق محفوظة © اولاد فوزي استور</p>
     </div>
   </footer>
+
+  <nav class="bnav" id="bnav" aria-label="التنقل السفلي">
+    <button class="bn-item on" id="bnHome" type="button"><i>🏠</i><span>الرئيسية</span></button>
+    <button class="bn-item" id="bnCats" type="button"><i>🗂️</i><span>الأقسام</span></button>
+    <button class="bn-item" id="bnOrders" type="button"><i>📋</i><span>طلباتي</span></button>
+    <button class="bn-item" id="bnWallet" type="button"><i>👛</i><span>المحفظة</span></button>
+    <button class="bn-item" id="bnAcct" type="button"><i>👤</i><span>حسابي</span></button>
+  </nav>
 
   <div id="modal" class="modal" hidden>
     <div class="modal-card">
@@ -196,7 +238,7 @@
             </label>
             <input id="tpReceipt" type="file" accept="image/*" hidden>
             <img id="tpPreview" class="receipt-preview" alt="" hidden>
-            <button id="topupGo" class="add-btn">تسجيل طلب الشحن</button>
+            <button id="topupGo" class="add-btn">رفع الطلب</button>
             <p class="modal-note" id="topupMsg" hidden></p>
             <div class="topup-done" id="topupDone" hidden>
               <div class="td-icon">✅</div>
@@ -247,6 +289,6 @@
     </div>
   </div>
 
-  <script src="js/app.js?v=20261210g"></script>
+  <script src="js/app.js?v=20261210h"></script>
 </body>
 </html>

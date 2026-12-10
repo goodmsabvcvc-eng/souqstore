@@ -49,6 +49,7 @@
     var s = state.config.store;
     document.title = s.name + " — " + s.slogan;
     $("#brandName").textContent = s.name;
+    var bt = $("#brandTag"); if (bt) bt.textContent = s.slogan || "";
     $("#brandBadge").textContent = s.name.trim().charAt(0);
     $("#drawerBrand").textContent = s.name;
     $("#footNote").textContent = "جميع الحقوق محفوظة © " + s.name;
@@ -114,7 +115,7 @@
       (cfg.categories || []).forEach(function (c) {
         var catItems = items.filter(function (p) { return p.category === c.id; });
         if (!catItems.length) return;
-        out += '<div class="sub-head">' + esc(c.name) + "</div>" + '<div class="grid">' + catItems.map(cardHtml).join("") + "</div>";
+        out += '<div class="cat-block" id="cat-' + esc(c.id) + '"><div class="sub-head">' + esc(c.name) + "</div>" + '<div class="grid">' + catItems.map(cardHtml).join("") + "</div></div>";
       });
       var loose = items.filter(function (p) { return !(cfg.categories || []).some(function (c) { return c.id === p.category; }); });
       if (loose.length) out += '<div class="grid">' + loose.map(cardHtml).join("") + "</div>";
@@ -135,11 +136,85 @@
     }
     $("#sections").innerHTML = html;
     $("#emptyMsg").hidden = anyVisible;
+    var bs = $("#bestSec");
+    if (bs) bs.hidden = !!state.search || !$("#bestRow").children.length;
     var d = "";
     if (autos.length) d += '<button data-sec="sec-auto">⚡ التسليم الفوري</button>';
     if (manuals.length) d += '<button data-sec="sec-manual">📲 الطلب عبر واتساب</button>';
     $("#drawerCats").innerHTML = d;
     observeCards();
+  }
+
+  /* ---------- home: category cards + best sellers + wallet card ---------- */
+  var CAT_META = {
+    topup: { ic: "🎮", sub: "الألعاب المفضلة" },
+    giftcards: { ic: "🎁", sub: "آيتونز وجوجل بلاي وأكثر" },
+    subs: { ic: "👑", sub: "اشتراكات مميزة" },
+    account: { ic: "👤", sub: "شحن لحسابك مباشرة" }
+  };
+  function renderCatCards() {
+    var box = $("#catCards");
+    if (!box) return;
+    var cats = (state.config.categories || []).filter(function (c) {
+      return (state.config.products || []).some(function (p) { return p.category === c.id; });
+    });
+    box.innerHTML = cats.map(function (c, i) {
+      var m = CAT_META[c.id] || { ic: "🛍️", sub: "" };
+      return '<button class="cat-card' + (i === 0 ? " gold" : "") + '" data-cat="' + esc(c.id) + '">'
+        + '<span class="cc-ic">' + m.ic + "</span>"
+        + "<b>" + esc(c.name) + "</b>"
+        + (m.sub ? "<small>" + m.sub + "</small>" : "")
+        + "</button>";
+    }).join("");
+  }
+  function renderBest() {
+    var sec = $("#bestSec"), row = $("#bestRow");
+    if (!sec || !row) return;
+    var cfg = state.config;
+    var prods = (cfg.products || []).filter(function (p) { return p.available !== false; });
+    var best = prods.filter(function (p) { return p.featured; });
+    if (!best.length) {
+      (cfg.categories || []).forEach(function (c) {
+        var f = prods.find(function (p) { return p.category === c.id; });
+        if (f && best.indexOf(f) === -1) best.push(f);
+      });
+    }
+    best = best.slice(0, 5);
+    row.innerHTML = best.map(function (p) {
+      var mp = minPrice(p);
+      return '<div class="card best-card in" data-id="' + esc(p.id) + '">'
+        + (p.image
+          ? '<div class="tile tile-img"><img src="' + esc(imgUrl(p.image)) + '" alt="' + esc(p.name) + '" loading="lazy"></div>'
+          : '<div class="tile ' + tileClass(p) + '"><span class="ic">' + esc(p.icon || "🛍️") + "</span><b>" + esc(p.tile || "") + "</b></div>")
+        + '<div class="card-name">' + esc(p.name) + "</div>"
+        + (mp != null ? '<div class="card-price"><span class="p-main">' + fmtMain(mp) + '</span><span class="p-alt">' + fmtAlt(mp) + "</span></div>" : "")
+        + '<span class="bc-avail">✓ متوفر الآن</span>'
+        + '<div class="card-cta">🛒 أضف للسلة</div>'
+        + "</div>";
+    }).join("");
+    sec.hidden = !!state.search || !best.length;
+  }
+  function renderHomeWallet() {
+    var inEl = $("#hwIn"), outEl = $("#hwOut");
+    if (!inEl || !outEl) return;
+    var hw = $("#headWallet");
+    if (!state.config) { inEl.hidden = true; outEl.hidden = true; if (hw) hw.hidden = true; return; }
+    if (acct && acctData) {
+      inEl.hidden = false; outEl.hidden = true;
+      var rate = state.config.currencies.rate, usd = acctData.balance;
+      var main = state.cur === "usd" ? "$" + usd : Math.round(usd * rate).toLocaleString("en-US") + " ج.س";
+      var alt = state.cur === "usd" ? Math.round(usd * rate).toLocaleString("en-US") + " ج.س" : "$" + usd;
+      $("#hwBal").textContent = main;
+      $("#hwAlt").textContent = "= " + alt;
+      if (hw) { hw.hidden = false; $("#headBal").textContent = state.cur === "usd" ? "$" + usd : Math.round(usd * rate).toLocaleString("en-US"); }
+    } else if (acct) {
+      inEl.hidden = false; outEl.hidden = true;
+      $("#hwBal").textContent = "…"; $("#hwAlt").textContent = "";
+      if (hw) hw.hidden = true;
+    } else {
+      inEl.hidden = true; outEl.hidden = false;
+      if (hw) hw.hidden = true;
+    }
   }
 
   /* ---------- product modal ---------- */
@@ -285,6 +360,7 @@
     renderSections();
     if (state.product) renderVariants();
     renderCart();
+    if (acctData) renderAccount(); else renderHomeWallet();
   }
 
   /* ---------- slider ---------- */
@@ -312,6 +388,9 @@
     state.config = cfg;
     applyBranding();
     renderSections();
+    renderCatCards();
+    renderBest();
+    renderHomeWallet();
     renderCartBadge();
   }
 
@@ -404,14 +483,16 @@
         + '<div class="txn-mid"><b>' + esc(t.note) + "</b><small>" + (t.at || "").slice(0, 10) + "</small></div>"
         + '<span class="txn-amt ' + (pos ? "pos" : "neg") + '">' + (pos ? "+" : "−") + " $" + Math.abs(t.amount) + "</span></div>";
     }).join("") : '<p class="modal-note">لا معاملات بعد.</p>';
+    renderHomeWallet();
   }
 
-  function openAcct() {
+  function openAcct(goto) {
+    goto = goto || "wallet";
     var td = $("#topupDone"); if (td) td.hidden = true;
-    document.querySelectorAll(".wallet-actions button").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-goto") === "wallet"); });
-    var pw = $("#panelWallet"); if (pw) pw.hidden = false;
-    var pp = $("#panelPurchases"); if (pp) pp.hidden = true;
-    var pt = $("#panelTxns"); if (pt) pt.hidden = true;
+    document.querySelectorAll(".wallet-actions button").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-goto") === goto); });
+    var pw = $("#panelWallet"); if (pw) pw.hidden = goto !== "wallet";
+    var pp = $("#panelPurchases"); if (pp) pp.hidden = goto !== "purchases";
+    var pt = $("#panelTxns"); if (pt) pt.hidden = goto !== "txns";
     $("#acctAuth").hidden = !!acct;
     $("#acctView").hidden = !acct;
     $("#acctModal").hidden = false;
@@ -424,6 +505,7 @@
     acct = null; acctData = null;
     localStorage.removeItem("souq_acct");
     updateBuyBtn();
+    renderHomeWallet();
     closeAcct();
   }
 
@@ -511,7 +593,7 @@
       if (dataUri) payload.receipt = dataUri;
       return walletCall("topup_request", payload);
     }).then(function (res) {
-      btn.disabled = false; btn.textContent = "تسجيل طلب الشحن";
+      btn.disabled = false; btn.textContent = "رفع الطلب";
       if (res.ok) {
         msg.textContent = "تم تسجيل طلبك ✓ يُضاف رصيدك بعد تأكيد التحويل.";
         $("#topupAmount").value = ""; $("#tpTxn").value = "";
@@ -529,7 +611,7 @@
       }
       msg.hidden = false;
     }).catch(function (e) {
-      btn.disabled = false; btn.textContent = "تسجيل طلب الشحن";
+      btn.disabled = false; btn.textContent = "رفع الطلب";
       msg.textContent = e && e.message === "too-big" ? "الصورة كبيرة جدا، خذ لقطة أوضح وأصغر." : "فشل الاتصال.";
       msg.hidden = false;
     });
@@ -740,6 +822,43 @@
     });
     setAuthMode("login");
     if (acct) refreshAccount();
+    renderHomeWallet();
+
+    /* ---------- phase-1 home interactions ---------- */
+    $$(".hero-cta").forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        e.preventDefault();
+        var el = document.getElementById("bestSec");
+        if (el && !el.hidden) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        else window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+    $("#catCards").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-cat]");
+      if (!b) return;
+      state.search = ""; $("#searchInput").value = "";
+      renderSections();
+      var el = document.getElementById("cat-" + b.getAttribute("data-cat"));
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    $("#bestRow").addEventListener("click", function (e) {
+      var c = e.target.closest("[data-id]");
+      if (!c || !state.config) return;
+      var p = (state.config.products || []).find(function (x) { return x.id === c.getAttribute("data-id"); });
+      if (p && p.available !== false) openModal(p);
+    });
+    $("#hwTopup").addEventListener("click", function () { openAcct("wallet"); });
+    $("#hwTxns").addEventListener("click", function () { openAcct("txns"); });
+    $("#hwLogin").addEventListener("click", function () { openAcct("wallet"); });
+    $("#headWallet").addEventListener("click", function () { openAcct("wallet"); });
+    function bnActivate(id) {
+      $$("#bnav .bn-item").forEach(function (x) { x.classList.toggle("on", x.id === id); });
+    }
+    $("#bnHome").addEventListener("click", function () { bnActivate("bnHome"); goHome(); });
+    $("#bnCats").addEventListener("click", function () { bnActivate("bnCats"); closeAll(); $("#drawer").hidden = false; $("#drawerOverlay").hidden = false; });
+    $("#bnOrders").addEventListener("click", function () { bnActivate("bnOrders"); openAcct("purchases"); });
+    $("#bnWallet").addEventListener("click", function () { bnActivate("bnWallet"); openAcct("wallet"); });
+    $("#bnAcct").addEventListener("click", function () { bnActivate("bnAcct"); openAcct("wallet"); });
     $("#cartItems").addEventListener("click", function (e) {
       var b = e.target.closest(".ci-del");
       if (!b) return;
