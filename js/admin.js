@@ -60,7 +60,7 @@
   }
 
   function variantsText(p) {
-    return (p.variants || []).map(function (v) { return v.name + " | " + v.price; }).join("\n");
+    return (p.variants || []).map(function (v) { return v.name + " | " + v.price + (typeof v.sale === "number" && v.sale > 0 ? " | " + v.sale : ""); }).join("\n");
   }
 
   function renderProducts() {
@@ -121,7 +121,10 @@
         if (parts.length < 2 || !parts[0].trim()) return null;
         var price = parseFloat(parts[1]);
         if (!isFinite(price)) return null;
-        return { name: parts[0].trim(), price: price };
+        var out = { name: parts[0].trim(), price: price };
+        var sale = parseFloat(parts[2]);
+        if (isFinite(sale) && sale > 0 && sale < price) out.sale = sale;
+        return out;
       }).filter(Boolean);
     });
     return cfg;

@@ -400,3 +400,9 @@ body.light .switch-btn{color:#6D28D9;border-color:#6D28D9}
 .acct-panel{animation:fadeIn .18s ease}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 .drawer-home{margin-bottom:.5rem}
+
+/* sale pricing */
+.p-old{color:var(--muted);font-weight:400;font-size:.85em;margin-inline-start:.3rem}
+.v-old{color:var(--muted);font-weight:400;font-size:.8em}
+.badge-sale{position:absolute;top:.5rem;inset-inline-start:.5rem;background:#dc2626;color:#fff;font-size:.7rem;font-weight:700;padding:.15rem .55rem;border-radius:999px;z-index:2}
+.card{position:relative}

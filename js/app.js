@@ -21,11 +21,19 @@
   }
   function fmtMain(price) { var p = priceParts(price); return state.cur === "usd" ? p.usd : p.sdg; }
   function fmtAlt(price) { var p = priceParts(price); return state.cur === "usd" ? p.sdg : p.usd; }
+  function effPrice(v) { return (v && typeof v.sale === "number" && v.sale > 0 && v.sale < v.price) ? v.sale : (v ? v.price : 0); }
+  function onSale(v) { return v && typeof v.sale === "number" && v.sale > 0 && v.sale < v.price; }
   function minPrice(p) {
     if (!p.variants || !p.variants.length) return null;
     var m = Infinity;
-    p.variants.forEach(function (v) { if (typeof v.price === "number" && v.price < m) m = v.price; });
+    p.variants.forEach(function (v) { var e = effPrice(v); if (e < m) m = e; });
     return m === Infinity ? null : m;
+  }
+  function minOrig(p) {
+    if (!p.variants || !p.variants.length) return null;
+    var best = null, m = Infinity;
+    p.variants.forEach(function (v) { var e = effPrice(v); if (e < m) { m = e; best = v; } });
+    return best && onSale(best) ? best.price : null;
   }
 
   /* ---------- whatsapp ---------- */
@@ -67,12 +75,14 @@
 
   function cardHtml(p) {
     var mp = minPrice(p);
+    var mo = minOrig(p);
     return '<div class="card' + (p.available === false ? " soon" : "") + '" data-id="' + esc(p.id) + '">'
       + '<div class="tile ' + tileClass(p) + '"><span class="ic">' + esc(p.icon || "🛍️") + "</span><b>" + esc(p.tile || "") + "</b></div>"
       + '<div class="card-name">' + esc(p.name) + "</div>"
       + (mp != null
-        ? '<div class="card-price"><span class="p-main">' + fmtMain(mp) + '</span><span class="p-alt">' + fmtAlt(mp) + "</span></div>"
+        ? '<div class="card-price"><span class="p-main">' + fmtMain(mp) + '</span>' + (mo ? '<s class="p-old">' + fmtMain(mo) + "</s>" : "") + '<span class="p-alt">' + fmtAlt(mp) + "</span></div>"
         : "")
+      + (mo ? '<span class="badge-sale">خصم ' + Math.round((1 - mp / mo) * 100) + "%</span>" : "")
       + (p.available === false ? '<span class="badge-soon">قريبا</span>' : '<div class="card-cta">اطلب الآن</div>')
       + (p.delivery === "auto" ? '<span class="badge-auto">⚡ تسليم فوري</span>' : '<span class="badge-manual">📲 عبر واتساب</span>')
       + "</div>";
@@ -126,8 +136,9 @@
     var p = state.product;
     var html = "";
     (p.variants || []).forEach(function (v, i) {
+      var ep = effPrice(v);
       html += '<button class="variant' + (i === state.variant ? " sel" : "") + '" data-i="' + i + '">'
-        + "<span>" + esc(v.name) + '</span><span class="v-price">' + fmtMain(v.price) + '</span><span class="v-alt">' + fmtAlt(v.price) + "</span></button>";
+        + "<span>" + esc(v.name) + '</span><span class="v-price">' + fmtMain(ep) + (onSale(v) ? ' <s class="v-old">' + fmtMain(v.price) + "</s>" : "") + '</span><span class="v-alt">' + fmtAlt(ep) + "</span></button>";
     });
     $("#mVariants").innerHTML = html;
     updateOrder();
@@ -136,7 +147,7 @@
   function curName() { return state.cur === "usd" ? "دولار" : "جنيه سوداني"; }
   function orderText(p, v, idVal) {
     var msg = "السلام عليكم، أريد طلب:\n" + p.name;
-    if (v) msg += "\nالباقة: " + v.name + "\nالسعر: " + fmtMain(v.price) + " (" + curName() + ")";
+    if (v) msg += "\nالباقة: " + v.name + "\nالسعر: " + fmtMain(effPrice(v)) + " (" + curName() + ")";
     if (idVal) msg += "\n" + (p.inputLabel || "المعرف") + ": " + idVal;
     return msg;
   }
@@ -161,7 +172,7 @@
     if (!v) return;
     var idVal = $("#mInput").value.trim();
     if (p.inputLabel && !idVal) { $("#mInput").focus(); return; }
-    state.cart.push({ pid: p.id, name: p.name, icon: p.icon, vname: v.name, price: v.price, ref: idVal });
+    state.cart.push({ pid: p.id, name: p.name, icon: p.icon, vname: v.name, price: effPrice(v), ref: idVal });
     saveCart(); renderCart();
     closeModal(); toast("أضيف إلى السلة ✓");
   }
@@ -410,9 +421,9 @@
     if (!acct || !v || !auto) { btn.hidden = true; return; }
     btn.hidden = false;
     var bal = acctData ? acctData.balance : 0;
-    if (bal >= v.price) {
+    if (bal >= effPrice(v)) {
       btn.disabled = false;
-      btn.textContent = "شراء فوري من رصيدك — " + fmtMain(v.price);
+      btn.textContent = "شراء فوري من رصيدك — " + fmtMain(effPrice(v));
     } else {
       btn.disabled = true;
       btn.textContent = "رصيدك غير كافٍ للشراء الفوري — اشحن رصيدك";

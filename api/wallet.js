@@ -164,7 +164,7 @@ export default async function handler(req, res) {
       const vi = parseInt(body.variant, 10);
       const v = (p.variants || [])[vi];
       if (!v) { res.status(404).json({ ok: false, error: "variant" }); return; }
-      const price = Math.round(v.price * 100) / 100;
+      const price = Math.round(((typeof v.sale === "number" && v.sale > 0 && v.sale < v.price) ? v.sale : v.price) * 100) / 100;
       const r = await transact("buy", function (data) {
         const a = authAccount(data, body);
         if (!a) return { abort: true, status: 401, payload: { ok: false, error: "auth" } };
