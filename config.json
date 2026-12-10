@@ -321,16 +321,16 @@
     {
       "id": "فوري",
       "name": "فوري",
-      "number": "",
-      "holder": "",
-      "enabled": false
+      "number": "8655",
+      "holder": "اواب",
+      "enabled": true
     },
     {
       "id": "كاشي",
       "name": "كاشي",
-      "number": "",
-      "holder": "",
-      "enabled": false
+      "number": "877",
+      "holder": "اواب",
+      "enabled": true
     },
     {
       "id": "أوكاش",
