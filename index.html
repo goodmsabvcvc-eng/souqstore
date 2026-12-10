@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261210i">
+  <link rel="stylesheet" href="css/style.css?v=20261210j">
 </head>
 <body>
 
@@ -16,11 +16,11 @@
     <div class="wrap head-in">
       <div class="head-side">
         <button id="cartBtn" class="head-ic" aria-label="السلة">
-          🛒<span id="cartCount" class="cart-badge" hidden>0</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2.2l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.2L20.5 7H6"/></svg><span id="cartCount" class="cart-badge" hidden>0</span>
         </button>
-        <button id="headWallet" class="head-wallet" hidden>🪙 <b id="headBal"></b></button>
-        <button id="acctBtn" class="head-ic" aria-label="حسابي">👤</button>
-        <button id="themeBtn" class="head-ic" aria-label="المظهر">☀️</button>
+        <button id="headWallet" class="head-wallet" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="13.5" r="1.1" fill="currentColor" stroke="none"/></svg> <b id="headBal"></b></button>
+        <button id="acctBtn" class="head-ic" aria-label="حسابي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></button>
+        <button id="themeBtn" class="head-ic" aria-label="المظهر"></button>
       </div>
       <a class="brand" href="#" id="brandHome" title="الرئيسية">
         <span class="brand-badge" id="brandBadge">ا</span>
@@ -29,7 +29,7 @@
       <button id="menuBtn" class="head-ic" aria-label="القائمة">☰</button>
     </div>
     <div class="wrap search-row">
-      <span class="search-ic">🔍</span>
+      <span class="search-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
       <input id="searchInput" class="search-input" type="search" placeholder="ابحث عن منتج…">
       <div class="cur-toggle" role="group" aria-label="العملة">
         <button id="curUsd" class="cur-btn active" type="button">$ دولار</button>
@@ -44,55 +44,39 @@
       <button id="drawerClose" class="drawer-close" aria-label="إغلاق">✕</button>
     </div>
     <div id="drawerCats" class="drawer-cats"></div>
-    <a id="drawerHome" class="drawer-wa drawer-home" href="#">🏠 الرئيسية</a>
+    <a id="drawerHome" class="drawer-wa drawer-home" href="#">الرئيسية</a>
     <a id="drawerWa" class="drawer-wa" href="#" target="_blank" rel="noopener">تواصل واتساب</a>
-    <a id="drawerSupport" class="drawer-wa" href="#" target="_blank" rel="noopener" hidden>🛠️ الدعم الفني</a>
+    <a id="drawerSupport" class="drawer-wa" href="#" target="_blank" rel="noopener" hidden>الدعم الفني</a>
   </nav>
   <div id="drawerOverlay" class="drawer-overlay" hidden></div>
 
   <section class="hero wrap">
-    <div class="slider" id="slider">
-      <div class="slide slide-1">
-        <b>كل خدماتك الرقمية في مكان واحد</b>
-        <span>شحن ألعاب • بطاقات رقمية • اشتراكات • خدمات إلكترونية</span>
-        <a class="hero-cta" href="#sections">ابدأ الآن ‹</a>
-      </div>
-      <div class="slide slide-2">
-        <b>شحن فوري لكل ألعابك</b>
-        <span>ببجي، فري فاير، eFootball وأكثر — بالآيدي بدون تسجيل دخول</span>
-        <a class="hero-cta" href="#sections">تسوق الآن ‹</a>
-      </div>
-      <div class="slide slide-3">
-        <b>ادفع بالدولار أو الجنيه</b>
-        <span>أسعار واضحة بالعملتين، وتحويل تلقائي بسعر اليوم</span>
-        <a class="hero-cta" href="#sections">ابدأ الآن ‹</a>
-      </div>
-    </div>
+    <div class="slider" id="slider"></div>
     <div class="dots" id="dots"></div>
   </section>
 
   <section class="cats wrap" id="catCards" aria-label="الأقسام"></section>
 
   <section class="best wrap" id="bestSec" hidden>
-    <div class="sec-head"><span class="sec-title">🔥 الأكثر مبيعاً</span></div>
+    <div class="sec-head"><span class="sec-title"><svg class="si" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.8 3.2-.6 5-2.3 6.6C8 10.2 7 11.9 7 14a5 5 0 0 0 10 0c0-1.2-.4-2.3-1-3.2-.5 1-1.2 1.7-2.2 2.2.4-2.7-.6-5.4-2.3-7.4C11.9 4.9 11.9 3.5 12 2z"/></svg> الأكثر مبيعاً</span></div>
     <div class="best-row" id="bestRow"></div>
   </section>
 
   <section class="wrap hw-sec">
     <div class="hw-card" id="hwIn" hidden>
       <div class="hw-info">
-        <span class="hw-label">👛 محفظتك الآن</span>
+        <span class="hw-label">محفظتك الآن</span>
         <b class="hw-bal" id="hwBal">…</b>
         <span class="hw-alt" id="hwAlt"></span>
       </div>
       <div class="hw-actions">
-        <button id="hwTopup" class="hw-gold" type="button">⇪ إضافة رصيد</button>
-        <button id="hwTxns" class="hw-ghost" type="button">🕓 سجل العمليات</button>
+        <button id="hwTopup" class="hw-gold" type="button"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> إضافة رصيد</button>
+        <button id="hwTxns" class="hw-ghost" type="button"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg> سجل العمليات</button>
       </div>
     </div>
     <div class="hw-card" id="hwOut" hidden>
       <div class="hw-info">
-        <span class="hw-label">👛 محفظتك</span>
+        <span class="hw-label">محفظتك</span>
         <p class="hw-note">سجل الدخول لعرض رصيدك، شحن محفظتك، والشراء الفوري منها.</p>
       </div>
       <div class="hw-actions">
@@ -105,32 +89,32 @@
   <p id="emptyMsg" class="empty wrap" hidden>لا توجد منتجات مطابقة لبحثك.</p>
 
   <section class="feats wrap">
-    <div class="feat-box"><span class="feat-ic">🛡️</span><div><b>دفع آمن ومضمون</b><small>حماية كاملة لكل عملية 100%</small></div></div>
-    <div class="feat-box"><span class="feat-ic">⚡</span><div><b>تسليم فوري ومضمون</b><small>طلبك يوصل في دقائق</small></div></div>
-    <div class="feat-box"><span class="feat-ic">🎧</span><div><b>دعم محلي متميز</b><small>معك في أي وقت عبر واتساب</small></div></div>
+    <div class="feat-box"><span class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 5.8v5.4c0 4.3 2.9 7.3 7 8.8 4.1-1.5 7-4.5 7-8.8V5.8z"/><path d="m9.3 11.8 2 2 3.6-3.8"/></svg></span><div><b>دفع آمن ومضمون</b><small>حماية كاملة لكل عملية 100%</small></div></div>
+    <div class="feat-box"><span class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H13z"/></svg></span><div><b>تسليم فوري ومضمون</b><small>طلبك يوصل في دقائق</small></div></div>
+    <div class="feat-box"><span class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4.5" height="6.5" rx="2"/><rect x="17" y="13" width="4.5" height="6.5" rx="2"/><path d="M19 19.5a3 3 0 0 1-3 2.5h-2.5"/></svg></span><div><b>دعم محلي متميز</b><small>معك في أي وقت عبر واتساب</small></div></div>
   </section>
 
   <footer class="site-foot">
     <div class="wrap">
       <a id="footWa" class="foot-wa" href="#" target="_blank" rel="noopener">تواصل معنا واتساب</a>
-      <a id="footSupport" class="foot-wa" href="#" target="_blank" rel="noopener" hidden>🛠️ الدعم الفني</a>
+      <a id="footSupport" class="foot-wa" href="#" target="_blank" rel="noopener" hidden>الدعم الفني</a>
       <p class="foot-note" id="footNote">جميع الحقوق محفوظة © اولاد فوزي استور</p>
     </div>
   </footer>
 
   <nav class="bnav" id="bnav" aria-label="التنقل السفلي">
-    <button class="bn-item on" id="bnHome" type="button"><i>🏠</i><span>الرئيسية</span></button>
-    <button class="bn-item" id="bnCats" type="button"><i>🗂️</i><span>الأقسام</span></button>
-    <button class="bn-item" id="bnOrders" type="button"><i>📋</i><span>طلباتي</span></button>
-    <button class="bn-item" id="bnWallet" type="button"><i>👛</i><span>المحفظة</span></button>
-    <button class="bn-item" id="bnAcct" type="button"><i>👤</i><span>حسابي</span></button>
+    <button class="bn-item on" id="bnHome" type="button"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 10.5 8.5-7 8.5 7"/><path d="M5.5 9.5V20a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9.5"/></svg></i><span>الرئيسية</span></button>
+    <button class="bn-item" id="bnCats" type="button"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></i><span>الأقسام</span></button>
+    <button class="bn-item" id="bnOrders" type="button"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8.5h6M9 12.5h6M9 16.5h3.5"/></svg></i><span>طلباتي</span></button>
+    <button class="bn-item" id="bnWallet" type="button"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="13.5" r="1.1" fill="currentColor" stroke="none"/></svg></i><span>المحفظة</span></button>
+    <button class="bn-item" id="bnAcct" type="button"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></i><span>حسابي</span></button>
   </nav>
 
   <div id="modal" class="modal" hidden>
     <div class="modal-card">
-      <button id="modalHome" class="modal-close modal-home" aria-label="الرئيسية">🏠</button>
+      <button id="modalHome" class="modal-close modal-home" aria-label="الرئيسية"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></button>
       <button id="modalClose" class="modal-close" aria-label="إغلاق">✕</button>
-      <div class="modal-tile" id="mTile"><span id="mIcon">🎮</span><b id="mTileTxt">PUBG</b></div>
+      <div class="modal-tile" id="mTile"></div>
       <h3 id="mName"></h3>
       <p id="mFulfill" class="fulfill-badge"></p>
       <div id="mVariants" class="variants"></div>
@@ -157,7 +141,7 @@
   <div id="cartDrawer" class="cart-drawer" hidden>
     <div class="cart-head">
       <strong>سلة المشتريات</strong>
-      <button id="cartHome" class="drawer-close modal-home" aria-label="الرئيسية">🏠</button>
+      <button id="cartHome" class="drawer-close modal-home" aria-label="الرئيسية"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></button>
       <button id="cartClose" class="drawer-close" aria-label="إغلاق">✕</button>
     </div>
     <div id="cartItems" class="cart-items"></div>
@@ -167,11 +151,11 @@
     </div>
   </div>
 
-  <div id="toast" class="toast" hidden>أضيف إلى السلة ✓</div>
+  <div id="toast" class="toast" hidden>أضيف إلى السلة</div>
 
   <div id="acctModal" class="modal" hidden>
     <div class="modal-card acct-card">
-      <button id="acctHome2" class="modal-close modal-home" aria-label="الرئيسية">🏠</button>
+      <button id="acctHome2" class="modal-close modal-home" aria-label="الرئيسية"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></button>
       <button id="acctClose" class="modal-close" aria-label="إغلاق">✕</button>
 
       <div id="acctAuth">
@@ -192,19 +176,19 @@
 
       <div id="acctView" hidden>
         <div class="acct-head">
-          <h3>المحفظة 👛</h3>
+          <h3>المحفظة</h3>
           <span class="acct-user" id="acctName"></span>
         </div>
         <div class="wallet-hero">
           <span class="wh-label">رصيد محفظتك</span>
           <b id="acctBalance"></b>
-          <span class="wh-chip">🪙 <small id="acctBalanceAlt"></small></span>
+          <span class="wh-chip"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M15 9.5c-.7-1-1.8-1.5-3-1.5-1.7 0-3 .9-3 2.3 0 3.2 6 1.4 6 4.4 0 1.4-1.3 2.3-3 2.3-1.2 0-2.3-.5-3-1.5"/></svg> <small id="acctBalanceAlt"></small></span>
         </div>
 
         <div class="wallet-actions">
-          <button type="button" data-goto="txns"><i>🧾</i><span>سجل العمليات</span></button>
-          <button type="button" data-goto="wallet" class="on"><i>💳</i><span>شحن الرصيد</span></button>
-          <button type="button" data-goto="purchases"><i>🎁</i><span>مشترياتي</span></button>
+          <button type="button" data-goto="txns"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h12v19l-2.4-1.6-2.4 1.6-2.4-1.6L9 21.5l-3 1.6z"/><path d="M9.5 8h5M9.5 12h5"/></svg></i><span>سجل العمليات</span></button>
+          <button type="button" data-goto="wallet" class="on"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="13.5" r="1.1" fill="currentColor" stroke="none"/></svg></i><span>شحن الرصيد</span></button>
+          <button type="button" data-goto="purchases"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="8" width="17" height="13" rx="2"/><path d="M12 8v13M3.5 12.5h17M12 8s-3.8-.2-4.6-2.2C6.8 4.4 8 3 9.5 3 11.4 3 12 5.5 12 8zm0 0s3.8-.2 4.6-2.2C17.2 4.4 16 3 14.5 3 12.6 3 12 5.5 12 8z"/></svg></i><span>مشترياتي</span></button>
         </div>
 
         <div class="acct-panel" id="panelWallet">
@@ -212,10 +196,10 @@
           <div class="acct-sec">
             <h4>شحن الرصيد</h4>
             <div class="pay-card" id="payCard" hidden>
-              <div class="pc-head"><span class="pc-badge">🏦</span><b class="pc-name" id="pcName"></b></div>
+              <div class="pc-head"><span class="pc-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5.5H3z"/><path d="M4.5 8.5v8M9.5 8.5v8M14.5 8.5v8M19.5 8.5v8"/><path d="M3 19.5h18"/></svg></span><b class="pc-name" id="pcName"></b></div>
               <div class="pc-number-row">
                 <b class="pc-number" id="pcNumber" dir="ltr"></b>
-                <button type="button" class="pc-copy" id="pcCopy">📋 نسخ</button>
+                <button type="button" class="pc-copy" id="pcCopy"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11.5" height="11.5" rx="2"/><path d="M15 9V5.5a2 2 0 0 0-2-2H5.5a2 2 0 0 0-2 2V13a2 2 0 0 0 2 2H9"/></svg> نسخ</button>
               </div>
               <div class="pc-holder" id="pcHolderWrap" hidden>باسم: <b id="pcHolder"></b></div>
               <small class="pc-hint" id="bankakNote"></small>
@@ -231,7 +215,7 @@
             </div>
             <input id="tpTxn" class="id-input topup-field" type="text" inputmode="numeric" dir="ltr" placeholder="رقم العملية (أو أرفق الإشعار — يكفي أحدهما)">
             <label class="receipt-box" id="tpReceiptBox" for="tpReceipt">
-              <span class="rb-icon">🧾</span>
+              <span class="rb-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h12v19l-2.4-1.6-2.4 1.6-2.4-1.6L9 21.5l-3 1.6z"/><path d="M9.5 8h5M9.5 12h5"/></svg></span>
               <b>إرفاق إشعار التحويل</b>
               <small>اضغط هنا لاختيار صورة الإشعار من هاتفك (اختياري إذا كتبت رقم العملية)</small>
               <span class="rb-file" id="tpFileName" hidden></span>
@@ -241,7 +225,7 @@
             <button id="topupGo" class="add-btn">رفع الطلب</button>
             <p class="modal-note" id="topupMsg" hidden></p>
             <div class="topup-done" id="topupDone" hidden>
-              <div class="td-icon">✅</div>
+              <div class="td-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m8 12.4 2.8 2.8L16.4 9"/></svg></div>
               <b>تم استلام طلبك</b>
               <p id="topupDoneEta">طلبك قيد المراجعة — بيتم شحن رصيدك بعد تأكيد التحويل.</p>
               <button class="mini-btn" id="topupDoneOk" type="button">حسنا</button>
@@ -271,16 +255,16 @@
         </div>
 
         <button id="acctLogout" class="switch-btn">تسجيل الخروج</button>
-        <button id="acctHome" class="switch-btn">🏠 العودة للرئيسية</button>
+        <button id="acctHome" class="switch-btn"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg> العودة للرئيسية</button>
       </div>
     </div>
   </div>
 
   <div id="codeModal" class="modal" hidden>
     <div class="modal-card">
-      <button id="codeHome" class="modal-close modal-home" aria-label="الرئيسية">🏠</button>
+      <button id="codeHome" class="modal-close modal-home" aria-label="الرئيسية"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></button>
       <button id="codeClose" class="modal-close" aria-label="إغلاق">✕</button>
-      <div class="code-success">✅</div>
+      <div class="code-success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m8 12.4 2.8 2.8L16.4 9"/></svg></div>
       <h3>تم الشراء بنجاح</h3>
       <p class="modal-note" id="codeProduct"></p>
       <div class="code-box" id="codeValue"></div>
@@ -289,6 +273,6 @@
     </div>
   </div>
 
-  <script src="js/app.js?v=20261210i"></script>
+  <script src="js/app.js?v=20261210j"></script>
 </body>
 </html>

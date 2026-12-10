@@ -10,7 +10,30 @@
   };
 
   function imgUrl(src) {
-    return /^assets\//.test(src) ? "/api/image?p=" + encodeURIComponent(src) : src;
+    return /^assets\/p-/.test(src) ? "/api/image?p=" + encodeURIComponent(src) : src;
+  }
+
+  /* ---------- line icons (no emojis) ---------- */
+  var ICONS = {
+    game: '<path d="M6 9h4M8 7v4M15 8h.01M17 10h.01M17.5 5h-11A4.5 4.5 0 0 0 2 9.5v5A4.5 4.5 0 0 0 6.5 19h11a4.5 4.5 0 0 0 4.5-4.5v-5A4.5 4.5 0 0 0 17.5 5Z"/>',
+    gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
+    crown: '<path d="m3 8 4 4 5-6 5 6 4-4-1.5 11h-15L3 8Z"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/>',
+    bag: '<path d="M6 7h12l1 13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L6 7Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>',
+    bolt: '<path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/>',
+    chat: '<path d="M21 12a8 8 0 0 1-11.6 7.2L4 21l1.8-5.4A8 8 0 1 1 21 12Z"/>',
+    cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.6 11.4a1.5 1.5 0 0 0 1.5 1.1h7.9a1.5 1.5 0 0 0 1.5-1.2L20 8H6"/>',
+    check: '<path d="m4 12.5 5 5L20 6.5"/>',
+    warn: '<path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4M12 17.2h.01"/>',
+    coin: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M15 9.5c-.7-1-1.8-1.5-3-1.5-1.7 0-3 .9-3 2.3 0 3.2 6 1.4 6 4.4 0 1.4-1.3 2.3-3 2.3-1.2 0-2.3-.5-3-1.5"/>',
+    sun: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5 5l1.8 1.8M17.2 17.2 19 19M19 5l-1.8 1.8M6.8 17.2 5 19"/>',
+    moon: '<path d="M20 13.5A8 8 0 1 1 10.5 4 6.5 6.5 0 0 0 20 13.5Z"/>',
+    flame: '<path d="M12 3s5 4.5 5 9.5a5 5 0 0 1-10 0c0-2 1-3.8 1-3.8s.5 1.3 1.8 1.8C9.5 8 12 3 12 3Z"/>',
+    card: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
+    receipt: '<path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21V3Z"/><path d="M9 8h6M9 12h6"/>'
+  };
+  function ic(name) {
+    return '<svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || ICONS.bag) + "</svg>";
   }
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]; }); }
@@ -89,16 +112,14 @@
     var mp = minPrice(p);
     var mo = minOrig(p);
     return '<div class="card' + (p.available === false ? " soon" : "") + '" data-id="' + esc(p.id) + '">'
-      + (p.image
-        ? '<div class="tile tile-img"><img src="' + esc(imgUrl(p.image)) + '" alt="' + esc(p.name) + '" loading="lazy"></div>'
-        : '<div class="tile ' + tileClass(p) + '"><span class="ic">' + esc(p.icon || "🛍️") + "</span><b>" + esc(p.tile || "") + "</b></div>")
+      + '<div class="tile tile-img"><img src="' + esc(prodImg(p)) + '" alt="' + esc(p.name) + '" loading="lazy"></div>'
       + '<div class="card-name">' + esc(p.name) + "</div>"
       + (mp != null
         ? '<div class="card-price"><span class="p-main">' + fmtMain(mp) + '</span>' + (mo ? '<s class="p-old">' + fmtMain(mo) + "</s>" : "") + '<span class="p-alt">' + fmtAlt(mp) + "</span></div>"
         : "")
       + (mo ? '<span class="badge-sale">خصم ' + Math.round((1 - mp / mo) * 100) + "%</span>" : "")
       + (p.available === false ? '<span class="badge-soon">قريبا</span>' : '<div class="card-cta">اطلب الآن</div>')
-      + (p.delivery === "auto" ? '<span class="badge-auto">⚡ تسليم فوري</span>' : '<span class="badge-manual">📲 عبر واتساب</span>')
+      + (p.delivery === "auto" ? '<span class="badge-auto">' + ic("bolt") + ' تسليم فوري</span>' : '<span class="badge-manual">' + ic("chat") + ' عبر واتساب</span>')
       + "</div>";
   }
 
@@ -125,13 +146,13 @@
     if (autos.length) {
       anyVisible = true;
       html += '<section class="sec" id="sec-auto">'
-        + '<div class="sec-head"><span class="sec-title">⚡ التسليم الفوري</span><small class="sec-sub">ادفع برصيدك والكود يصلك لحظيا في حسابك</small></div>'
+        + '<div class="sec-head"><span class="sec-title">' + ic("bolt") + ' التسليم الفوري</span><small class="sec-sub">ادفع برصيدك والكود يصلك لحظيا في حسابك</small></div>'
         + groupByCat(autos) + "</section>";
     }
     if (manuals.length) {
       anyVisible = true;
       html += '<section class="sec" id="sec-manual">'
-        + '<div class="sec-head"><span class="sec-title">📲 الطلب عبر واتساب</span><small class="sec-sub">اطلب وبيتم التنفيذ معك يدويا عبر واتساب</small></div>'
+        + '<div class="sec-head"><span class="sec-title">' + ic("chat") + ' الطلب عبر واتساب</span><small class="sec-sub">اطلب وبيتم التنفيذ معك يدويا عبر واتساب</small></div>'
         + groupByCat(manuals) + "</section>";
     }
     $("#sections").innerHTML = html;
@@ -139,19 +160,30 @@
     var bs = $("#bestSec");
     if (bs) bs.hidden = !!state.search || !$("#bestRow").children.length;
     var d = "";
-    if (autos.length) d += '<button data-sec="sec-auto">⚡ التسليم الفوري</button>';
-    if (manuals.length) d += '<button data-sec="sec-manual">📲 الطلب عبر واتساب</button>';
+    if (autos.length) d += '<button data-sec="sec-auto">' + ic("bolt") + ' التسليم الفوري</button>';
+    if (manuals.length) d += '<button data-sec="sec-manual">' + ic("chat") + ' الطلب عبر واتساب</button>';
     $("#drawerCats").innerHTML = d;
     observeCards();
   }
 
   /* ---------- home: category cards + best sellers + wallet card ---------- */
   var CAT_META = {
-    topup: { ic: "🎮", sub: "الألعاب المفضلة" },
-    giftcards: { ic: "🎁", sub: "آيتونز وجوجل بلاي وأكثر" },
-    subs: { ic: "👑", sub: "اشتراكات مميزة" },
-    account: { ic: "👤", sub: "شحن لحسابك مباشرة" }
+    topup: { svg: "game", sub: "الألعاب المفضلة", img: "assets/cat-topup.jpg" },
+    giftcards: { svg: "gift", sub: "آيتونز وجوجل بلاي وأكثر", img: "assets/cat-giftcards.jpg" },
+    subs: { svg: "crown", sub: "اشتراكات مميزة", img: "assets/cat-subs.jpg" },
+    account: { svg: "user", sub: "شحن لحسابك مباشرة", img: "assets/cat-account.jpg" },
+    _default: { svg: "bag", sub: "", img: "assets/cat-default.jpg" }
   };
+  function catMeta(id) { return CAT_META[id] || CAT_META._default; }
+  /* photo fallback chain: product image -> category cover -> default category photo */
+  function prodImg(p) {
+    if (p.image) return imgUrl(p.image);
+    var cats = (state.config && state.config.categories) || [];
+    for (var i = 0; i < cats.length; i++) {
+      if (cats[i].id === p.category && cats[i].image) return imgUrl(cats[i].image);
+    }
+    return catMeta(p.category).img;
+  }
   function renderCatCards() {
     var box = $("#catCards");
     if (!box) return;
@@ -159,12 +191,14 @@
       return (state.config.products || []).some(function (p) { return p.category === c.id; });
     });
     box.innerHTML = cats.map(function (c, i) {
-      var m = CAT_META[c.id] || { ic: "🛍️", sub: "" };
+      var m = catMeta(c.id);
       return '<button class="cat-card' + (i === 0 ? " gold" : "") + '" data-cat="' + esc(c.id) + '">'
-        + '<span class="cc-ic">' + m.ic + "</span>"
-        + "<b>" + esc(c.name) + "</b>"
+        + '<img class="cc-img" src="' + esc(c.image ? imgUrl(c.image) : m.img) + '" alt="' + esc(c.name) + '" loading="lazy">'
+        + '<span class="cc-shade"></span>'
+        + '<span class="cc-ic">' + ic(m.svg) + "</span>"
+        + '<span class="cc-txt"><b>' + esc(c.name) + "</b>"
         + (m.sub ? "<small>" + m.sub + "</small>" : "")
-        + "</button>";
+        + "</span></button>";
     }).join("");
   }
   function renderBest() {
@@ -183,13 +217,11 @@
     row.innerHTML = best.map(function (p) {
       var mp = minPrice(p);
       return '<div class="card best-card in" data-id="' + esc(p.id) + '">'
-        + (p.image
-          ? '<div class="tile tile-img"><img src="' + esc(imgUrl(p.image)) + '" alt="' + esc(p.name) + '" loading="lazy"></div>'
-          : '<div class="tile ' + tileClass(p) + '"><span class="ic">' + esc(p.icon || "🛍️") + "</span><b>" + esc(p.tile || "") + "</b></div>")
+        + '<div class="tile tile-img"><img src="' + esc(prodImg(p)) + '" alt="' + esc(p.name) + '" loading="lazy"></div>'
         + '<div class="card-name">' + esc(p.name) + "</div>"
         + (mp != null ? '<div class="card-price"><span class="p-main">' + fmtMain(mp) + '</span><span class="p-alt">' + fmtAlt(mp) + "</span></div>" : "")
-        + '<span class="bc-avail">✓ متوفر الآن</span>'
-        + '<div class="card-cta">🛒 أضف للسلة</div>'
+        + '<span class="bc-avail">' + ic("check") + ' متوفر الآن</span>'
+        + '<div class="card-cta">' + ic("cart") + ' أضف للسلة</div>'
         + "</div>";
     }).join("");
     sec.hidden = !!state.search || !best.length;
@@ -221,13 +253,8 @@
   function openModal(p) {
     state.product = p; state.variant = 0;
     var tile = $("#mTile");
-    if (p.image) {
-      tile.className = "modal-tile tile-img";
-      tile.innerHTML = '<img src="' + esc(imgUrl(p.image)) + '" alt="' + esc(p.name) + '">';
-    } else {
-      tile.className = "modal-tile " + tileClass(p);
-      tile.innerHTML = '<span id="mIcon">' + esc(p.icon || "🛍️") + '</span><b id="mTileTxt">' + esc(p.tile || "") + "</b>";
-    }
+    tile.className = "modal-tile tile-img";
+    tile.innerHTML = '<img src="' + esc(prodImg(p)) + '" alt="' + esc(p.name) + '">';
     $("#mName").textContent = p.name;
     $("#mDesc").textContent = p.note || "";
     $("#mDescWrap").hidden = !(p.note && p.note.trim());
@@ -264,7 +291,7 @@
       var stock = variantStock(p, v);
       var ep = effPrice(v);
       html += '<button class="variant chip' + (i === state.variant ? " sel" : "") + (stock === 0 ? " out" : "") + '" data-i="' + i + '">'
-        + '<span class="v-line1"><span class="v-ic">' + esc(p.icon || "🛍️") + "</span> " + esc(v.name) + "</span>"
+        + '<span class="v-line1">' + esc(v.name) + "</span>"
         + (stock !== null ? '<span class="v-stock">' + (stock > 0 ? "متبقي " + stock : "نفد") + "</span>" : "")
         + '<span class="v-price2">' + fmtMain(ep) + (onSale(v) ? ' <s>' + fmtMain(v.price) + "</s>" : "") + "</span></button>";
     });
@@ -320,13 +347,13 @@
     if (p.inputLabel && !idVal) { $("#mInput").focus(); return; }
     state.cart.push({ pid: p.id, name: p.name, icon: p.icon, vname: v.name, price: effPrice(v), ref: idVal });
     saveCart(); renderCart();
-    closeModal(); toast("أضيف إلى السلة ✓");
+    closeModal(); toast("أضيف إلى السلة");
   }
   function renderCart() {
     var html = "";
     if (!state.cart.length) html = '<p class="cart-empty">السلة فارغة حاليا.</p>';
     state.cart.forEach(function (it, i) {
-      html += '<div class="cart-item"><span class="ci-ic">' + esc(it.icon || "🛍️") + '</span>'
+      html += '<div class="cart-item"><span class="ci-ic">' + ic("bag") + '</span>'
         + '<div class="ci-info"><b>' + esc(it.name) + "</b><small>" + esc(it.vname) + (it.ref ? " — " + esc(it.ref) : "") + "</small></div>"
         + '<span class="ci-price">' + fmtMain(it.price) + '</span>'
         + '<button class="ci-del" data-i="' + i + '">✕</button></div>';
@@ -363,30 +390,59 @@
     if (acctData) renderAccount(); else renderHomeWallet();
   }
 
+  /* ---------- hero slider (admin-driven, photo slides) ---------- */
+  var DEFAULT_HERO = [
+    { title: "شحن ألعاب فوري", sub: "ببجي، فري فاير وأكثر — رصيدك يصلك لحظيا", cta: "تسوق الآن", image: "assets/hero-1.jpg" },
+    { title: "بطاقات هدايا رسمية", sub: "آيتونز، جوجل بلاي، بلايستيشن وأكثر", cta: "اكتشف البطاقات", image: "assets/hero-2.jpg" },
+    { title: "اشتراكاتك المفضلة", sub: "نتفليكس، شاهد، يوتيوب بريميوم وأكثر", cta: "تصفح الاشتراكات", image: "assets/hero-3.jpg" }
+  ];
+  function heroSlides() {
+    var h = state.config && state.config.hero;
+    var slides = h && Array.isArray(h.slides) ? h.slides.filter(function (s) { return s && (s.title || s.image); }) : [];
+    return slides.length ? slides : DEFAULT_HERO;
+  }
+  function renderHero() {
+    var box = $("#slider");
+    if (!box) return;
+    box.innerHTML = heroSlides().map(function (s, i) {
+      var img = s.image ? imgUrl(s.image) : DEFAULT_HERO[i % DEFAULT_HERO.length].image;
+      return '<div class="slide' + (i === 0 ? " on" : "") + '" style="background-image:url(\'' + esc(img) + '\')">'
+        + '<div class="slide-shade"></div>'
+        + '<div class="slide-content"><h2>' + esc(s.title || "") + "</h2>"
+        + (s.sub ? "<p>" + esc(s.sub) + "</p>" : "")
+        + '<a class="hero-cta" href="#">' + esc(s.cta || "تسوق الآن") + "</a></div></div>";
+    }).join("");
+    initSlider();
+  }
+
   /* ---------- slider ---------- */
   var slideI = 0, slideTimer = null;
+  function heroGo(i) {
+    var slides = $$("#slider .slide");
+    if (!slides.length) return;
+    slideI = ((i % slides.length) + slides.length) % slides.length;
+    slides.forEach(function (s, j) { s.classList.toggle("on", j === slideI); });
+    $$("#dots i").forEach(function (d, j) { d.classList.toggle("on", j === slideI); });
+  }
+  function heroAuto() {
+    if (slideTimer) clearInterval(slideTimer);
+    slideTimer = setInterval(function () { heroGo(slideI + 1); }, 4500);
+  }
   function initSlider() {
-    var slides = $$(".slide");
+    var slides = $$("#slider .slide");
     var dots = $("#dots");
+    if (!dots) return;
+    if (!slides.length) { dots.innerHTML = ""; return; }
     dots.innerHTML = slides.map(function (_, i) { return '<i data-i="' + i + '"></i>'; }).join("");
-    function go(i) {
-      slideI = i % slides.length;
-      slides.forEach(function (s, j) { s.classList.toggle("on", j === slideI); });
-      $$("#dots i").forEach(function (d, j) { d.classList.toggle("on", j === slideI); });
-    }
-    dots.addEventListener("click", function (e) {
-      var d = e.target.closest("i"); if (!d) return;
-      go(parseInt(d.getAttribute("data-i"), 10));
-      clearInterval(slideTimer); slideTimer = setInterval(function () { go(slideI + 1); }, 4500);
-    });
-    go(0);
-    slideTimer = setInterval(function () { go(slideI + 1); }, 4500);
+    heroGo(0);
+    heroAuto();
   }
 
   /* ---------- config ---------- */
   function applyConfig(cfg) {
     state.config = cfg;
     applyBranding();
+    renderHero();
     renderSections();
     renderCatCards();
     renderBest();
@@ -436,7 +492,7 @@
     var warn = (state.config.store.topupWarning || "").trim();
     var warnEl = $("#topupWarn");
     warnEl.hidden = !warn;
-    if (warn) warnEl.textContent = "⚠️ " + warn;
+    if (warn) { warnEl.innerHTML = ic("warn") + " <span></span>"; warnEl.querySelector("span").textContent = warn; }
     var m = ms[selMethod];
     var card = $("#payCard");
     card.hidden = !m;
@@ -474,12 +530,12 @@
       return '<div class="mini-item"><b>' + esc(p.product) + " — " + esc(p.variant) + "</b>"
         + '<span class="code-line">' + esc(p.code) + "</span>"
         + "<small>$" + p.price + " · " + (p.at || "").slice(0, 10) + "</small></div>";
-    }).join("") : '<p class="modal-note">لا مشتريات بعد. المنتجات ذات التسليم الفوري ⚡ تظهر أكوادها هنا.</p>';
+    }).join("") : '<p class="modal-note">لا مشتريات بعد. المنتجات ذات التسليم الفوري تظهر أكوادها هنا.</p>';
 
     var tx = acctData.transactions || [];
     $("#txnList").innerHTML = tx.length ? tx.map(function (t) {
       var pos = t.amount >= 0;
-      return '<div class="txn-row"><span class="txn-ic ' + (pos ? "in" : "out") + '">' + (pos ? "🪙" : "🛍️") + '</span>'
+      return '<div class="txn-row"><span class="txn-ic ' + (pos ? "in" : "out") + '">' + ic(pos ? "coin" : "bag") + '</span>'
         + '<div class="txn-mid"><b>' + esc(t.note) + "</b><small>" + (t.at || "").slice(0, 10) + "</small></div>"
         + '<span class="txn-amt ' + (pos ? "pos" : "neg") + '">' + (pos ? "+" : "−") + " $" + Math.abs(t.amount) + "</span></div>";
     }).join("") : '<p class="modal-note">لا معاملات بعد.</p>';
@@ -595,7 +651,7 @@
     }).then(function (res) {
       btn.disabled = false; btn.textContent = "رفع الطلب";
       if (res.ok) {
-        msg.textContent = "تم تسجيل طلبك ✓ يُضاف رصيدك بعد تأكيد التحويل.";
+        msg.textContent = "تم تسجيل طلبك. يُضاف رصيدك بعد تأكيد التحويل.";
         $("#topupAmount").value = ""; $("#tpTxn").value = "";
         var eta = (state.config.store.topupEta || "").trim();
         $("#topupDoneEta").textContent = "طلبك قيد المراجعة — " + (eta ? "بيتم شحن رصيدك خلال " + eta + " بإذن الله." : "بيتم شحن رصيدك بعد تأكيد التحويل.");
@@ -622,7 +678,7 @@
     if (!state.product) { btn.hidden = true; return; }
     var v = (state.product.variants || [])[state.variant];
     var auto = state.product.delivery === "auto";
-    $("#mFulfill").textContent = auto ? "⚡ تسليم فوري: يصلك الكود لحظيا في حسابك" : "📲 تسليم يدوي: يتم تنفيذ طلبك عبر واتساب";
+    $("#mFulfill").textContent = auto ? "تسليم فوري: يصلك الكود لحظيا في حسابك" : "تسليم يدوي: يتم تنفيذ طلبك عبر واتساب";
     $("#mFulfill").className = "fulfill-badge " + (auto ? "auto" : "manual");
     if (!v || !auto) { btn.hidden = true; return; }
     if (!acct) { btn.hidden = false; btn.disabled = false; btn.textContent = "سجل الدخول للشراء الفوري من رصيدك"; return; }
@@ -669,7 +725,7 @@
     document.body.classList.toggle("light", theme === "light");
     localStorage.setItem("theme", theme);
     var btn = $("#themeBtn");
-    if (btn) btn.textContent = theme === "light" ? "🌙" : "☀️";
+    if (btn) btn.innerHTML = theme === "light" ? ic("moon") : ic("sun");
   }
 
   document.addEventListener("DOMContentLoaded", function () {
@@ -677,7 +733,18 @@
     $("#themeBtn").addEventListener("click", function () {
       applyTheme(document.body.classList.contains("light") ? "dark" : "light");
     });
-    initSlider();
+    $("#dots").addEventListener("click", function (e) {
+      var d = e.target.closest("i"); if (!d) return;
+      heroGo(parseInt(d.getAttribute("data-i"), 10) || 0);
+      heroAuto();
+    });
+    $("#slider").addEventListener("click", function (e) {
+      var a = e.target.closest(".hero-cta"); if (!a) return;
+      e.preventDefault();
+      var el = document.getElementById("bestSec");
+      if (el && !el.hidden) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      else window.scrollTo({ top: 0, behavior: "smooth" });
+    });
 
     fetch("config.json").then(function (r) { return r.json(); }).then(function (local) {
       applyConfig(local);
@@ -748,7 +815,7 @@
     $("#pcCopy").addEventListener("click", function () {
       var n = $("#pcNumber").textContent.trim();
       if (!n || n === "—") return;
-      var done = function () { toast("تم نسخ رقم الحساب ✓"); };
+      var done = function () { toast("تم نسخ رقم الحساب"); };
       if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(n).then(done).catch(done); }
       else { var t = document.createElement("textarea"); t.value = n; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e) {} t.remove(); done(); }
     });
@@ -763,7 +830,7 @@
       walletCall("transfer", { phone: acct.phone, pin: acct.pin, to: to, amount: amount }).then(function (res) {
         btn.disabled = false; btn.textContent = "إرسال التحويل";
         if (res.ok) {
-          msg.textContent = "تم التحويل إلى " + (res.toName || to) + " ✓";
+          msg.textContent = "تم التحويل إلى " + (res.toName || to) + ".";
           $("#trTo").value = ""; $("#trAmount").value = "";
           refreshAccount();
         } else {
@@ -808,7 +875,7 @@
     $("#tpReceipt").addEventListener("change", function () {
       var f = this.files[0];
       if (!f) { $("#tpPreview").hidden = true; $("#tpFileName").hidden = true; $("#tpReceiptBox").classList.remove("has-file"); return; }
-      $("#tpFileName").textContent = "✓ " + f.name;
+      $("#tpFileName").textContent = f.name;
       $("#tpFileName").hidden = false;
       $("#tpReceiptBox").classList.add("has-file");
       compressReceipt(f).then(function (d) { receiptData = d; $("#tpPreview").src = d; $("#tpPreview").hidden = false; })
@@ -818,21 +885,13 @@
     $("#codeClose").addEventListener("click", function () { $("#codeModal").hidden = true; document.body.style.overflow = ""; });
     $("#codeCopy").addEventListener("click", function () {
       var t = $("#codeValue").textContent;
-      if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast("تم نسخ الكود ✓"); });
+      if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast("تم نسخ الكود"); });
     });
     setAuthMode("login");
     if (acct) refreshAccount();
     renderHomeWallet();
 
     /* ---------- phase-1 home interactions ---------- */
-    $$(".hero-cta").forEach(function (a) {
-      a.addEventListener("click", function (e) {
-        e.preventDefault();
-        var el = document.getElementById("bestSec");
-        if (el && !el.hidden) el.scrollIntoView({ behavior: "smooth", block: "start" });
-        else window.scrollTo({ top: 0, behavior: "smooth" });
-      });
-    });
     $("#catCards").addEventListener("click", function (e) {
       var b = e.target.closest("[data-cat]");
       if (!b) return;

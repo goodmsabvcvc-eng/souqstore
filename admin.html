@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=20261210g">
+<link rel="stylesheet" href="css/admin.css?v=20261210j">
 </head>
 <body class="admin-body">
 
@@ -27,7 +27,7 @@
   <header class="admin-topbar">
     <strong>لوحة التحكم</strong>
     <div class="admin-topbar-actions">
-      <a class="btn-ghost btn-sm" href="/" target="_blank" rel="noopener">🏠 المتجر</a>
+      <a class="btn-ghost btn-sm" href="/" target="_blank" rel="noopener">المتجر</a>
       <span class="admin-status" id="saveStatus"></span>
       <button class="btn-primary btn-sm" id="saveBtn">حفظ التعديلات</button>
       <button class="btn-ghost btn-sm" id="logoutBtn">خروج</button>
@@ -62,6 +62,12 @@
       <p class="admin-hint">كل الأسعار تُدخل بالدولار، والموقع يحوّلها تلقائيا للجنيه بهذا السعر.</p>
     </section>
 
+    <section class="admin-card" id="secDesign">
+      <h2>صور المتجر</h2>
+      <p class="admin-hint">شرائح البانر الرئيسي في أعلى المتجر (تتحرك تلقائيا). ارفع صورا واسعة وواضحة، واكتب عنوانا قصيرا لكل شريحة. صورة غلاف كل قسم تُرفع من قسم «الأقسام» بجانب اسم القسم.</p>
+      <div id="heroEditor"></div>
+    </section>
+
     <section class="admin-card" id="secCats">
       <h2>الأقسام</h2>
       <div id="catsEditor"></div>
@@ -82,7 +88,7 @@
     </section>
 
     <section class="admin-card" id="secStock">
-      <h2>مخزون الأكواد (التسليم التلقائي ⚡)</h2>
+      <h2>مخزون الأكواد (التسليم التلقائي)</h2>
       <p class="admin-hint">المنتجات التلقائية فقط تظهر هنا. أضف الأكواد الجاهزة لكل باقة (سطر لكل كود)، والمشتري يستلم كودا منها لحظيا عند الشراء برصيده. المنتجات اليدوية تصل طلباتها عبر واتساب ولا تحتاج مخزونا.</p>
       <label class="admin-label" for="stockProduct">المنتج</label>
       <select class="admin-input" id="stockProduct"></select>
@@ -134,6 +140,6 @@
   </div>
 </div>
 
-<script src="js/admin.js?v=20261210g"></script>
+<script src="js/admin.js?v=20261210j"></script>
 </body>
 </html>

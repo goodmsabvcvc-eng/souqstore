@@ -5,7 +5,32 @@
   var config = null;
 
   function imgUrl(src) {
-    return /^assets\//.test(src) ? "/api/image?p=" + encodeURIComponent(src) : src;
+    return /^assets\/p-/.test(src) ? "/api/image?p=" + encodeURIComponent(src) : src;
+  }
+
+  /* shared image upload: compress client-side, store as repo asset */
+  function uploadImg(file, pid, maxW, done) {
+    var img = new Image();
+    img.onload = function () {
+      var sc = Math.min(1, maxW / Math.max(img.width, img.height));
+      var cv = document.createElement("canvas");
+      cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      var dataUri = cv.toDataURL("image/jpeg", 0.74);
+      status("جارٍ رفع الصورة...", "");
+      fetch("/api/upload-image", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: password, productId: pid, image: dataUri })
+      }).then(function (r) { return r.json(); }).then(function (res) {
+        if (res.ok) { done(res.path); status("تم رفع الصورة — لا تنسَ حفظ التعديلات", "ok"); }
+        else { status("فشل رفع الصورة", "bad"); }
+      }).catch(function () { status("فشل رفع الصورة", "bad"); });
+    };
+    img.src = URL.createObjectURL(file);
+  }
+  function bustUrl(path) {
+    var u = imgUrl(path);
+    return u + (u.indexOf("?") !== -1 ? "&t=" : "?t=") + Date.now();
   }
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]; }); }
@@ -19,7 +44,7 @@
 
   function applyRole() {
     if (role === "owner") return;
-    ["secSettings", "secCurrency", "secCats", "secProducts", "secAgents"].forEach(function (id) {
+    ["secSettings", "secCurrency", "secDesign", "secCats", "secProducts", "secAgents"].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.hidden = true;
     });
@@ -115,6 +140,8 @@
       config.paymentMethods = getMethods(cfg);
       renderPayMethods();
       $("#edRate").value = cfg.currencies.rate || "";
+      if (!config.hero || !Array.isArray(config.hero.slides) || !config.hero.slides.length) config.hero = { slides: defaultHero() };
+      renderHero();
       renderCats();
       renderProducts();
       renderStockForm();
@@ -124,14 +151,43 @@
     });
   }
 
+  /* ---------- hero slides editor ---------- */
+  function defaultHero() {
+    return [
+      { title: "شحن ألعاب فوري", sub: "ببجي، فري فاير وأكثر — رصيدك يصلك لحظيا", cta: "تسوق الآن", image: "assets/hero-1.jpg" },
+      { title: "بطاقات هدايا رسمية", sub: "آيتونز، جوجل بلاي، بلايستيشن وأكثر", cta: "اكتشف البطاقات", image: "assets/hero-2.jpg" },
+      { title: "اشتراكاتك المفضلة", sub: "نتفليكس، شاهد، يوتيوب بريميوم وأكثر", cta: "تصفح الاشتراكات", image: "assets/hero-3.jpg" }
+    ];
+  }
+  function renderHero() {
+    var html = config.hero.slides.map(function (s, i) {
+      return '<div class="hero-ed" data-i="' + i + '">'
+        + '<label class="admin-label">الشريحة ' + (i + 1) + '</label>'
+        + '<input class="admin-input h-title" data-i="' + i + '" value="' + esc(s.title || "") + '" placeholder="العنوان الرئيسي">'
+        + '<input class="admin-input h-sub" data-i="' + i + '" value="' + esc(s.sub || "") + '" placeholder="وصف قصير (اختياري)">'
+        + '<input class="admin-input h-cta" data-i="' + i + '" value="' + esc(s.cta || "") + '" placeholder="نص الزر (مثال: تسوق الآن)">'
+        + '<div class="prod-row">'
+        + '<div style="flex:2"><input class="admin-input h-image" data-i="' + i + '" value="' + esc(s.image || "") + '" placeholder="رابط الصورة أو ارفع صورة" dir="ltr"></div>'
+        + '<div style="flex:1"><button class="mini-btn h-upimg" data-i="' + i + '" type="button">رفع صورة</button><input type="file" class="h-imgfile" data-i="' + i + '" accept="image/*" hidden></div>'
+        + "</div>"
+        + (s.image ? '<img class="p-imgprev h-imgprev" data-i="' + i + '" src="' + esc(imgUrl(s.image)) + '" alt="">' : "")
+        + "</div>";
+    }).join("");
+    $("#heroEditor").innerHTML = html;
+  }
+
   function renderCats() {
     var html = "";
     config.categories.forEach(function (c, i) {
       html += '<div class="cat-row">'
         + '<input class="admin-input cat-name" data-i="' + i + '" value="' + esc(c.name) + '">'
+        + '<input class="admin-input cat-image" data-i="' + i + '" value="' + esc(c.image || "") + '" placeholder="صورة الغلاف (اختياري)" dir="ltr" style="flex:1.3">'
+        + '<button class="mini-btn cat-upimg" data-i="' + i + '" type="button">رفع صورة</button>'
+        + '<input type="file" class="cat-imgfile" data-i="' + i + '" accept="image/*" hidden>'
         + '<span class="cat-id">' + esc(c.id) + "</span>"
         + '<button class="mini-btn danger cat-del" data-i="' + i + '">حذف</button>'
-        + "</div>";
+        + "</div>"
+        + (c.image ? '<img class="p-imgprev cat-imgprev" data-i="' + i + '" src="' + esc(imgUrl(c.image)) + '" alt="">' : "");
     });
     $("#catsEditor").innerHTML = html;
   }
@@ -152,17 +208,13 @@
         + '<label class="admin-label">القسم</label><select class="admin-input p-cat">' + catOpts + "</select>"
         + '<label class="admin-label">طريقة التسليم</label><select class="admin-input p-delivery">'
         + '<option value="manual"' + (p.delivery === "auto" ? "" : " selected") + '>يدوي — الطلب عبر واتساب</option>'
-        + '<option value="auto"' + (p.delivery === "auto" ? " selected" : "") + '>تلقائي — كود فوري من المخزون ⚡</option></select>'
-        + '<label class="admin-label">صورة المنتج (اختياري — تظهر بدل الأيقونة)</label>'
+        + '<option value="auto"' + (p.delivery === "auto" ? " selected" : "") + '>تلقائي — كود فوري من المخزون</option></select>'
+        + '<label class="admin-label">صورة المنتج (اختياري — إن تركتها فارغة تظهر صورة القسم)</label>'
         + '<div class="prod-row">'
         + '<div style="flex:2"><input class="admin-input p-image" value="' + esc(p.image || "") + '" placeholder="رابط صورة أو ارفع صورة"></div>'
-        + '<div style="flex:1"><button class="mini-btn p-upimg" type="button">📷 رفع صورة</button><input type="file" class="p-imgfile" accept="image/*" hidden></div>'
+        + '<div style="flex:1"><button class="mini-btn p-upimg" type="button">رفع صورة</button><input type="file" class="p-imgfile" accept="image/*" hidden></div>'
         + "</div>"
         + (p.image ? '<img class="p-imgprev" src="' + esc(imgUrl(p.image)) + '" alt="">' : "")
-        + '<div class="prod-row" style="margin-top:.7rem">'
-        + '<div style="flex:1"><label class="admin-label" style="margin-top:0">أيقونة (إيموجي)</label><input class="admin-input p-icon" value="' + esc(p.icon || "") + '"></div>'
-        + '<div style="flex:2"><label class="admin-label" style="margin-top:0">نص البطاقة (إنجليزي اختياري)</label><input class="admin-input p-tile" value="' + esc(p.tile || "") + '"></div>'
-        + "</div>"
         + '<label class="admin-label">ملاحظة تظهر للعميل (اختياري)</label><input class="admin-input p-note" value="' + esc(p.note || "") + '">'
         + '<label class="admin-label">حقل إدخال يطلبه من العميل (مثل: اكتب الايدي هنا) — اتركه فارغا لإخفائه</label><input class="admin-input p-inputlabel" value="' + esc(p.inputLabel || "") + '">'
         + '<label class="admin-label">الباقات (الفئات) والأسعار بالدولار</label>'
@@ -203,14 +255,30 @@
       var i = parseInt(el.getAttribute("data-i"), 10);
       cfg.categories[i].name = el.value.trim();
     });
+    document.querySelectorAll(".cat-image").forEach(function (el) {
+      var i = parseInt(el.getAttribute("data-i"), 10);
+      var v = el.value.trim();
+      if (v) cfg.categories[i].image = v; else delete cfg.categories[i].image;
+    });
+    cfg.hero = { slides: [] };
+    document.querySelectorAll(".hero-ed").forEach(function (ed) {
+      var slide = {
+        title: ed.querySelector(".h-title").value.trim(),
+        sub: ed.querySelector(".h-sub").value.trim(),
+        cta: ed.querySelector(".h-cta").value.trim(),
+        image: ed.querySelector(".h-image").value.trim()
+      };
+      if (slide.title || slide.image) cfg.hero.slides.push(slide);
+    });
+    if (!cfg.hero.slides.length) cfg.hero = { slides: defaultHero() };
     document.querySelectorAll(".prod-editor").forEach(function (el) {
       var i = parseInt(el.getAttribute("data-i"), 10);
       var p = cfg.products[i];
       p.name = el.querySelector(".p-name").value.trim();
       p.category = el.querySelector(".p-cat").value;
-      p.icon = el.querySelector(".p-icon").value.trim();
       p.image = el.querySelector(".p-image").value.trim();
-      p.tile = el.querySelector(".p-tile").value.trim();
+      delete p.icon;
+      delete p.tile;
       p.note = el.querySelector(".p-note").value.trim();
       p.inputLabel = el.querySelector(".p-inputlabel").value.trim();
       p.delivery = el.querySelector(".p-delivery").value === "auto" ? "auto" : "manual";
@@ -371,7 +439,7 @@
       return;
     }
     sel.innerHTML = autos.map(function (p) {
-      return '<option value="' + escHtml(p.id) + '">' + escHtml(p.name) + " ⚡</option>";
+      return '<option value="' + escHtml(p.id) + '">' + escHtml(p.name) + "</option>";
     }).join("");
     renderStockVariants();
   }
@@ -429,7 +497,7 @@
         id: "p" + Date.now().toString(36),
         name: "منتج جديد",
         category: config.categories.length ? config.categories[0].id : "",
-        icon: "🛍️", tile: "", available: true, note: "",
+        available: true, note: "",
         variants: [{ name: "باقة 1", price: 1 }]
       });
       renderProducts();
@@ -484,30 +552,56 @@
       var d = f.closest(".prod-editor");
       var i = parseInt(d.getAttribute("data-i"), 10);
       var pid = (config.products[i] && config.products[i].id) || ("p" + i);
-      var file = f.files[0];
-      var img = new Image();
-      img.onload = function () {
-        var max = 800;
-        var sc = Math.min(1, max / Math.max(img.width, img.height));
-        var cv = document.createElement("canvas");
-        cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
-        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-        var dataUri = cv.toDataURL("image/jpeg", 0.72);
-        status("جارٍ رفع الصورة...", "");
-        fetch("/api/upload-image", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ password: password, productId: pid, image: dataUri })
-        }).then(function (r) { return r.json(); }).then(function (res) {
-          if (res.ok) {
-            d.querySelector(".p-image").value = res.path;
-            var prev = d.querySelector(".p-imgprev");
-            if (!prev) { prev = document.createElement("img"); prev.className = "p-imgprev"; d.querySelector(".p-image").parentNode.parentNode.after(prev); }
-            prev.src = imgUrl(res.path) + "&t=" + Date.now();
-            status("تم رفع الصورة — لا تنسَ حفظ التعديلات", "ok");
-          } else { status("فشل رفع الصورة", "bad"); }
-        }).catch(function () { status("فشل رفع الصورة", "bad"); });
-      };
-      img.src = URL.createObjectURL(file);
+      uploadImg(f.files[0], pid, 800, function (path) {
+        d.querySelector(".p-image").value = path;
+        var prev = d.querySelector(".p-imgprev");
+        if (!prev) { prev = document.createElement("img"); prev.className = "p-imgprev"; d.querySelector(".p-image").parentNode.parentNode.after(prev); }
+        prev.src = bustUrl(path);
+      });
+      f.value = "";
+    });
+
+    // hero slide image upload (owner)
+    $("#heroEditor").addEventListener("click", function (e) {
+      var b = e.target.closest(".h-upimg");
+      if (!b) return;
+      var inp = document.querySelector('.h-imgfile[data-i="' + b.getAttribute("data-i") + '"]');
+      if (inp) inp.click();
+    });
+    $("#heroEditor").addEventListener("change", function (e) {
+      var f = e.target.closest(".h-imgfile");
+      if (!f || !f.files || !f.files[0]) return;
+      var i = f.getAttribute("data-i");
+      uploadImg(f.files[0], "hero" + (parseInt(i, 10) + 1), 1100, function (path) {
+        var inp = document.querySelector('.h-image[data-i="' + i + '"]');
+        if (inp) inp.value = path;
+        var ed = f.closest(".hero-ed");
+        var prev = ed.querySelector(".h-imgprev");
+        if (!prev) { prev = document.createElement("img"); prev.className = "p-imgprev h-imgprev"; ed.appendChild(prev); }
+        prev.src = bustUrl(path);
+      });
+      f.value = "";
+    });
+
+    // category cover upload (owner)
+    $("#catsEditor").addEventListener("click", function (e) {
+      var b = e.target.closest(".cat-upimg");
+      if (!b) return;
+      var inp = document.querySelector('.cat-imgfile[data-i="' + b.getAttribute("data-i") + '"]');
+      if (inp) inp.click();
+    });
+    $("#catsEditor").addEventListener("change", function (e) {
+      var f = e.target.closest(".cat-imgfile");
+      if (!f || !f.files || !f.files[0]) return;
+      var i = parseInt(f.getAttribute("data-i"), 10);
+      var cid = (config.categories[i] && config.categories[i].id) || ("cat" + i);
+      uploadImg(f.files[0], "cat-" + cid, 800, function (path) {
+        var inp = document.querySelector('.cat-image[data-i="' + i + '"]');
+        if (inp) inp.value = path;
+        var prev = document.querySelector('.cat-imgprev[data-i="' + i + '"]');
+        if (!prev) { prev = document.createElement("img"); prev.className = "p-imgprev cat-imgprev"; prev.setAttribute("data-i", i); f.closest(".cat-row").after(prev); }
+        prev.src = bustUrl(path);
+      });
       f.value = "";
     });
 
