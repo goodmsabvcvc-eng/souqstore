@@ -31,6 +31,28 @@ async function writeData(sha, data, message) {
   if (!r.ok) throw new Error("write");
 }
 
+// Run a read-modify-write cycle with retries: if two requests write at the
+// same time, the loser's sha is stale and GitHub rejects it. Re-read and
+// re-apply the mutation instead of failing the user.
+// mutate(data) may return { abort, status, payload } to answer without writing,
+// or any other object which is merged into the success response.
+async function transact(message, mutate) {
+  let lastErr = null;
+  for (let i = 0; i < 5; i++) {
+    const { sha, data } = await readData();
+    const out = await mutate(data);
+    if (out && out.abort) return out;
+    try {
+      await writeData(sha, data, message);
+      return out || {};
+    } catch (e) {
+      lastErr = e;
+      await new Promise(function (r) { setTimeout(r, 150 * (i + 1)); });
+    }
+  }
+  throw lastErr || new Error("write");
+}
+
 async function readConfig() {
   const r = await fetch("https://api.github.com/repos/" + CONFIG_REPO + "/contents/config.json?ref=main", { headers: HEADERS });
   if (!r.ok) throw new Error("config");
@@ -83,10 +105,11 @@ export default async function handler(req, res) {
       if (phone.length < 9 || phone.length > 15 || !/^[0-9]{4,8}$/.test(pin) || !name) {
         res.status(400).json({ ok: false, error: "fields" }); return;
       }
-      const { sha, data } = await readData();
-      if (findAccount(data, phone)) { res.status(409).json({ ok: false, error: "exists" }); return; }
-      data.accounts.push({ phone, pinHash: pinHash(phone, pin), name, balance: 0, transactions: [], at: new Date().toISOString() });
-      await writeData(sha, data, "signup " + phone);
+      const r = await transact("signup " + phone, function (data) {
+        if (findAccount(data, phone)) return { abort: true, status: 409, payload: { ok: false, error: "exists" } };
+        data.accounts.push({ phone, pinHash: pinHash(phone, pin), name, balance: 0, transactions: [], at: new Date().toISOString() });
+      });
+      if (r.abort) { res.status(r.status).json(r.payload); return; }
       res.status(200).json({ ok: true });
       return;
     }
@@ -100,46 +123,50 @@ export default async function handler(req, res) {
     }
 
     if (action === "topup_request") {
-      const { sha, data } = await readData();
-      const a = authAccount(data, body);
-      if (!a) { res.status(401).json({ ok: false, error: "auth" }); return; }
       const amount = Number(body.amount);
       const currency = body.currency === "SDG" ? "SDG" : "USD";
       if (!(amount > 0) || amount > 100000) { res.status(400).json({ ok: false, error: "amount" }); return; }
       const cfg = await readConfig();
       const rate = cfg.currencies && cfg.currencies.rate > 0 ? cfg.currencies.rate : 1;
       const usd = currency === "USD" ? amount : Math.round((amount / rate) * 100) / 100;
-      const id = "T" + (data.seq++);
-      data.topups.push({ id, phone: a.phone, amount, currency, usd, status: "pending", at: new Date().toISOString() });
-      await writeData(sha, data, "topup request " + id);
-      res.status(200).json({ ok: true, id });
+      const r = await transact("topup request", function (data) {
+        const a = authAccount(data, body);
+        if (!a) return { abort: true, status: 401, payload: { ok: false, error: "auth" } };
+        const id = "T" + (data.seq++);
+        data.topups.push({ id, phone: a.phone, amount, currency, usd, status: "pending", at: new Date().toISOString() });
+        return { id };
+      });
+      if (r.abort) { res.status(r.status).json(r.payload); return; }
+      res.status(200).json({ ok: true, id: r.id });
       return;
     }
 
     if (action === "buy") {
-      const { sha, data } = await readData();
-      const a = authAccount(data, body);
-      if (!a) { res.status(401).json({ ok: false, error: "auth" }); return; }
       const cfg = await readConfig();
       const p = (cfg.products || []).find(function (x) { return x.id === body.productId; });
       if (!p || p.available === false) { res.status(404).json({ ok: false, error: "product" }); return; }
       const vi = parseInt(body.variant, 10);
       const v = (p.variants || [])[vi];
       if (!v) { res.status(404).json({ ok: false, error: "variant" }); return; }
-      const stockArr = data.stock[p.id] && data.stock[p.id][v.name];
-      if (!Array.isArray(stockArr) || !stockArr.length) { res.status(409).json({ ok: false, error: "nostock" }); return; }
       const price = Math.round(v.price * 100) / 100;
-      if (Math.round(a.balance * 100) < Math.round(price * 100)) { res.status(402).json({ ok: false, error: "balance", balance: a.balance }); return; }
-      const code = stockArr.shift();
-      a.balance = Math.round((a.balance - price) * 100) / 100;
-      const ref = String(body.ref || "").slice(0, 80);
-      const id = "P" + (data.seq++);
-      const at = new Date().toISOString();
-      data.purchases.push({ id, phone: a.phone, product: p.name, variant: v.name, code, price, ref, at });
-      a.transactions = a.transactions || [];
-      a.transactions.push({ type: "buy", amount: -price, note: p.name + " — " + v.name, at });
-      await writeData(sha, data, "buy " + id);
-      res.status(200).json({ ok: true, code, balance: a.balance, id });
+      const r = await transact("buy", function (data) {
+        const a = authAccount(data, body);
+        if (!a) return { abort: true, status: 401, payload: { ok: false, error: "auth" } };
+        const stockArr = data.stock && data.stock[p.id] && data.stock[p.id][v.name];
+        if (!Array.isArray(stockArr) || !stockArr.length) return { abort: true, status: 409, payload: { ok: false, error: "nostock" } };
+        if (Math.round(a.balance * 100) < Math.round(price * 100)) return { abort: true, status: 402, payload: { ok: false, error: "balance", balance: a.balance } };
+        const code = stockArr.shift();
+        a.balance = Math.round((a.balance - price) * 100) / 100;
+        const ref = String(body.ref || "").slice(0, 80);
+        const id = "P" + (data.seq++);
+        const at = new Date().toISOString();
+        data.purchases.push({ id, phone: a.phone, product: p.name, variant: v.name, code, price, ref, at });
+        a.transactions = a.transactions || [];
+        a.transactions.push({ type: "buy", amount: -price, note: p.name + " — " + v.name, at });
+        return { code, balance: a.balance, id };
+      });
+      if (r.abort) { res.status(r.status).json(r.payload); return; }
+      res.status(200).json({ ok: true, code: r.code, balance: r.balance, id: r.id });
       return;
     }
 
@@ -170,22 +197,24 @@ export default async function handler(req, res) {
     }
 
     if (action === "admin_confirm" || action === "admin_reject") {
-      const { sha, data } = await readData();
-      const t = data.topups.find(function (x) { return x.id === body.id; });
-      if (!t || t.status !== "pending") { res.status(404).json({ ok: false, error: "topup" }); return; }
-      const a = findAccount(data, t.phone);
-      const at = new Date().toISOString();
-      if (action === "admin_confirm") {
-        t.status = "confirmed";
-        if (a) {
-          a.balance = Math.round((a.balance + t.usd) * 100) / 100;
-          a.transactions = a.transactions || [];
-          a.transactions.push({ type: "topup", amount: t.usd, note: "شحن رصيد " + t.amount + " " + t.currency, at });
+      const confirm = action === "admin_confirm";
+      const r = await transact(action, function (data) {
+        const t = data.topups.find(function (x) { return x.id === body.id; });
+        if (!t || t.status !== "pending") return { abort: true, status: 404, payload: { ok: false, error: "topup" } };
+        const a = findAccount(data, t.phone);
+        const at = new Date().toISOString();
+        if (confirm) {
+          t.status = "confirmed";
+          if (a) {
+            a.balance = Math.round((a.balance + t.usd) * 100) / 100;
+            a.transactions = a.transactions || [];
+            a.transactions.push({ type: "topup", amount: t.usd, note: "شحن رصيد " + t.amount + " " + t.currency, at });
+          }
+        } else {
+          t.status = "rejected";
         }
-      } else {
-        t.status = "rejected";
-      }
-      await writeData(sha, data, action + " " + t.id);
+      });
+      if (r.abort) { res.status(r.status).json(r.payload); return; }
       res.status(200).json({ ok: true });
       return;
     }
@@ -195,12 +224,14 @@ export default async function handler(req, res) {
       const vn = String(body.variant || "").trim();
       const codes = String(body.codes || "").split("\n").map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 500);
       if (!pid || !vn || !codes.length) { res.status(400).json({ ok: false, error: "fields" }); return; }
-      const { sha, data } = await readData();
-      data.stock = data.stock || {};
-      data.stock[pid] = data.stock[pid] || {};
-      data.stock[pid][vn] = (data.stock[pid][vn] || []).concat(codes);
-      await writeData(sha, data, "stock add " + pid);
-      res.status(200).json({ ok: true, count: data.stock[pid][vn].length });
+      const r = await transact("stock add " + pid, function (data) {
+        data.stock = data.stock || {};
+        data.stock[pid] = data.stock[pid] || {};
+        data.stock[pid][vn] = (data.stock[pid][vn] || []).concat(codes);
+        return { count: data.stock[pid][vn].length };
+      });
+      if (r.abort) { res.status(r.status).json(r.payload); return; }
+      res.status(200).json({ ok: true, count: r.count });
       return;
     }
 
