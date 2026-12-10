@@ -155,7 +155,8 @@ export default async function handler(req, res) {
       const senderName = String(body.senderName || "").trim().slice(0, 80);
       const txnNo = String(body.txnNo || "").trim().slice(0, 60);
       const method = String(body.method || "").trim().slice(0, 40);
-      if (!(amount > 0) || amount > 100000) { res.status(400).json({ ok: false, error: "amount" }); return; }
+      const cap = currency === "SDG" ? 100000000 : 5000;
+      if (!(amount > 0) || amount > cap) { res.status(400).json({ ok: false, error: "amount" }); return; }
 
       // Optional receipt image (JPEG data URI, compressed client-side).
       // Stored as its own file in the data repo so data.json stays small.

@@ -460,3 +460,9 @@ body.light .variant.out .v-stock{color:#DC2626;background:rgba(220,38,38,.08)}
 .topup-done b{display:block;font-size:16px;margin-bottom:6px}
 .topup-done p{color:var(--muted);font-size:13px;line-height:1.7;margin-bottom:10px}
 .card{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.receipt-box{display:flex;flex-direction:column;align-items:center;gap:5px;margin-top:.8rem;padding:16px 14px;border:2px dashed var(--accent);border-radius:14px;text-align:center;cursor:pointer;background:var(--card-2)}
+.receipt-box .rb-icon{font-size:28px}
+.receipt-box b{font-size:14.5px}
+.receipt-box small{color:var(--muted);font-size:12px;line-height:1.6}
+.receipt-box .rb-file{margin-top:4px;font-size:12.5px;font-weight:700;color:#16A34A;word-break:break-all}
+.receipt-box.has-file{border-color:#16A34A;border-style:solid}

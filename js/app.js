@@ -506,10 +506,14 @@
         var eta = (state.config.store.topupEta || "").trim();
         $("#topupDoneEta").textContent = "طلبك قيد المراجعة — " + (eta ? "بيتم شحن رصيدك خلال " + eta + " بإذن الله." : "بيتم شحن رصيدك بعد تأكيد التحويل.");
         $("#topupDone").hidden = false;
-        $("#tpReceipt").value = ""; $("#tpPreview").hidden = true; receiptData = null;
+        $("#tpReceipt").value = ""; $("#tpPreview").hidden = true; $("#tpFileName").hidden = true; $("#tpReceiptBox").classList.remove("has-file"); receiptData = null;
         refreshAccount();
       } else {
-        msg.textContent = "تعذر تسجيل الطلب، حاول مجددا.";
+        msg.textContent = res.error === "amount" ? "المبلغ أكبر من الحد المسموح — قسم الطلب على دفعتين أو تواصل مع الدعم."
+          : res.error === "fields" ? "أدخل رقم العملية أو أرفق صورة الإشعار — يكفي أحدهما."
+          : res.error === "receipt" ? "صورة الإشعار غير مقبولة — جرب صورة أوضح وأصغر."
+          : res.error === "auth" ? "انتهت الجلسة — سجل الدخول مجددا."
+          : "تعذر تسجيل الطلب، حاول مجددا.";
       }
       msg.hidden = false;
     }).catch(function (e) {
@@ -692,7 +696,10 @@
     });
     $("#tpReceipt").addEventListener("change", function () {
       var f = this.files[0];
-      if (!f) { $("#tpPreview").hidden = true; return; }
+      if (!f) { $("#tpPreview").hidden = true; $("#tpFileName").hidden = true; $("#tpReceiptBox").classList.remove("has-file"); return; }
+      $("#tpFileName").textContent = "✓ " + f.name;
+      $("#tpFileName").hidden = false;
+      $("#tpReceiptBox").classList.add("has-file");
       compressReceipt(f).then(function (d) { receiptData = d; $("#tpPreview").src = d; $("#tpPreview").hidden = false; })
         .catch(function () { $("#tpPreview").hidden = true; toast("تعذر قراءة الصورة"); });
     });
