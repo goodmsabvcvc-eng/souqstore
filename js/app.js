@@ -157,7 +157,7 @@
     $("#mDesc").textContent = p.note || "";
     $("#mDescWrap").hidden = !(p.note && p.note.trim());
     state.stock = null;
-    var hasInput = !!(p.inputLabel && p.inputLabel.trim());
+    var hasInput = p.delivery !== "auto" && !!(p.inputLabel && p.inputLabel.trim());
     $("#mInputWrap").hidden = !hasInput;
     if (hasInput) { $("#mInputLabel").textContent = p.inputLabel; $("#mInput").value = ""; $("#mInput").placeholder = p.inputLabel; }
     var isAuto = p.delivery === "auto";
