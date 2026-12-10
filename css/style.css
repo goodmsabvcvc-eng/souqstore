@@ -525,7 +525,7 @@ body.light .variant.out .v-stock{color:#DC2626;background:rgba(220,38,38,.08)}
 /* ---------- phase 1: Elyonko-style identity + home ---------- */
 .brand-txt{display:flex;flex-direction:column;line-height:1.2;text-align:start}
 .brand-tag{font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
-@media(max-width:420px){.brand-tag{display:none}}
+@media(max-width:420px){.brand-tag{display:none}.brand-name{font-size:17px;white-space:nowrap}}
 .head-wallet{
   display:flex;align-items:center;gap:5px;height:40px;padding:0 13px;border-radius:13px;
   background:linear-gradient(120deg,var(--gold),#FFD97A);color:#3A2A00;
