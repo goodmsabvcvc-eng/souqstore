@@ -294,5 +294,42 @@
       "inputLabel": "",
       "delivery": "manual"
     }
+  ],
+  "paymentMethods": [
+    {
+      "id": "بنكك",
+      "name": "بنكك",
+      "number": "3440378",
+      "holder": "",
+      "enabled": true
+    },
+    {
+      "id": "فوري",
+      "name": "فوري",
+      "number": "3440378",
+      "holder": "",
+      "enabled": true
+    },
+    {
+      "id": "كاشي",
+      "name": "كاشي",
+      "number": "",
+      "holder": "",
+      "enabled": false
+    },
+    {
+      "id": "أوكاش",
+      "name": "أوكاش",
+      "number": "",
+      "holder": "",
+      "enabled": false
+    },
+    {
+      "id": "برافو",
+      "name": "برافو",
+      "number": "",
+      "holder": "",
+      "enabled": false
+    }
   ]
 }
