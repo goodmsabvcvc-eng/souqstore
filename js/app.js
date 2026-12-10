@@ -476,11 +476,9 @@
 
   function topupGo() {
     var amount = parseFloat($("#topupAmount").value);
-    var sender = $("#tpSender").value.trim();
     var txn = $("#tpTxn").value.trim();
     var msg = $("#topupMsg");
     if (!(amount > 0)) { msg.textContent = "أدخل مبلغا صحيحا."; msg.hidden = false; return; }
-    if (!sender) { msg.textContent = "أدخل اسم المرسل كما يظهر في التحويل."; msg.hidden = false; return; }
     var hasReceipt = !!($("#tpReceipt").files && $("#tpReceipt").files[0]);
     if (!txn && !hasReceipt) { msg.textContent = "أدخل رقم العملية أو أرفق صورة الإشعار — يكفي أحدهما."; msg.hidden = false; return; }
     var btn = $("#topupGo");
@@ -489,14 +487,14 @@
     var prep = file ? compressReceipt(file) : Promise.resolve(null);
     prep.then(function (dataUri) {
       var ms = payMethods();
-      var payload = { phone: acct.phone, pin: acct.pin, amount: amount, currency: $("#topupCur").value, senderName: sender, txnNo: txn, method: ms[selMethod] ? ms[selMethod].name : "" };
+      var payload = { phone: acct.phone, pin: acct.pin, amount: amount, currency: $("#topupCur").value, txnNo: txn, method: ms[selMethod] ? ms[selMethod].name : "" };
       if (dataUri) payload.receipt = dataUri;
       return walletCall("topup_request", payload);
     }).then(function (res) {
       btn.disabled = false; btn.textContent = "تسجيل طلب الشحن";
       if (res.ok) {
         msg.textContent = "تم تسجيل طلبك ✓ يُضاف رصيدك بعد تأكيد التحويل.";
-        $("#topupAmount").value = ""; $("#tpSender").value = ""; $("#tpTxn").value = "";
+        $("#topupAmount").value = ""; $("#tpTxn").value = "";
         $("#tpReceipt").value = ""; $("#tpPreview").hidden = true; receiptData = null;
         refreshAccount();
       } else {
