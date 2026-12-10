@@ -347,6 +347,10 @@
     box.innerHTML = ms.length > 1 ? ms.map(function (m, i) {
       return '<button type="button" class="tp-chip' + (i === selMethod ? " on" : "") + '" data-i="' + i + '">' + esc(m.name) + "</button>";
     }).join("") : "";
+    var warn = (state.config.store.topupWarning || "").trim();
+    var warnEl = $("#topupWarn");
+    warnEl.hidden = !warn;
+    if (warn) warnEl.textContent = "⚠️ " + warn;
     var m = ms[selMethod];
     $("#bankakNote").textContent = m
       ? "حول المبلغ إلى " + m.name + " رقم " + m.number + (m.holder ? " باسم " + m.holder : "") + " ثم سجل طلبك هنا — يُضاف رصيدك بعد تأكيد التحويل."
@@ -476,8 +480,9 @@
     var txn = $("#tpTxn").value.trim();
     var msg = $("#topupMsg");
     if (!(amount > 0)) { msg.textContent = "أدخل مبلغا صحيحا."; msg.hidden = false; return; }
-    if (!sender) { msg.textContent = "أدخل اسم المرسل كما يظهر في بنكك."; msg.hidden = false; return; }
-    if (!txn) { msg.textContent = "أدخل رقم العملية من الإشعار."; msg.hidden = false; return; }
+    if (!sender) { msg.textContent = "أدخل اسم المرسل كما يظهر في التحويل."; msg.hidden = false; return; }
+    var hasReceipt = !!($("#tpReceipt").files && $("#tpReceipt").files[0]);
+    if (!txn && !hasReceipt) { msg.textContent = "أدخل رقم العملية أو أرفق صورة الإشعار — يكفي أحدهما."; msg.hidden = false; return; }
     var btn = $("#topupGo");
     btn.disabled = true; btn.textContent = "جاري الإرسال...";
     var file = $("#tpReceipt").files[0];

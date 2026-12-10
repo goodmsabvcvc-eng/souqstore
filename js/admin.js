@@ -106,6 +106,7 @@
       $("#edSlogan").value = cfg.store.slogan || "";
       $("#edWa").value = cfg.store.whatsapp || "";
       $("#edSupport").value = cfg.store.support || "";
+      $("#edTopupWarn").value = cfg.store.topupWarning || "";
       config.paymentMethods = getMethods(cfg);
       renderPayMethods();
       $("#edRate").value = cfg.currencies.rate || "";
@@ -187,6 +188,7 @@
     cfg.store.slogan = $("#edSlogan").value.trim();
     cfg.store.whatsapp = $("#edWa").value.replace(/[^0-9]/g, "");
     cfg.store.support = $("#edSupport").value.replace(/[^0-9]/g, "");
+    cfg.store.topupWarning = $("#edTopupWarn").value.trim().slice(0, 200);
     cfg.paymentMethods = collectMethods();
     var firstOn = cfg.paymentMethods.filter(function (m) { return m.enabled; })[0];
     cfg.store.bankak = firstOn ? firstOn.number : "";

@@ -167,6 +167,7 @@
           <div class="acct-sec">
             <h4>شحن الرصيد</h4>
             <p class="modal-note" id="bankakNote"></p>
+            <p class="topup-warn" id="topupWarn" hidden></p>
             <div id="tpMethods" class="tp-methods"></div>
             <div class="topup-row">
               <input id="topupAmount" class="id-input" type="text" inputmode="decimal" dir="ltr" placeholder="المبلغ">
@@ -176,7 +177,7 @@
               </select>
             </div>
             <input id="tpSender" class="id-input topup-field" type="text" placeholder="اسم المرسل (كما يظهر في التحويل)">
-            <input id="tpTxn" class="id-input topup-field" type="text" inputmode="numeric" dir="ltr" placeholder="رقم العملية / الإشعار">
+            <input id="tpTxn" class="id-input topup-field" type="text" inputmode="numeric" dir="ltr" placeholder="رقم العملية (أو أرفق الإشعار — يكفي أحدهما)">
             <label class="receipt-label" for="tpReceipt">📎 إرفاق إشعار التحويل (صورة)</label>
             <input id="tpReceipt" type="file" accept="image/*" hidden>
             <img id="tpPreview" class="receipt-preview" alt="" hidden>

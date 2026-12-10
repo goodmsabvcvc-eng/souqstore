@@ -454,3 +454,4 @@ body.light .variant.out .v-stock{color:#DC2626;background:rgba(220,38,38,.08)}
 .sec-sub{display:block;font-size:11.5px;color:var(--muted);font-weight:600;margin-top:3px}
 .sec-head{flex-wrap:wrap}
 .sec-sub{flex-basis:100%;text-align:center}
+.topup-warn{background:rgba(245,185,63,.12);border:1px solid var(--gold-line);color:var(--gold);border-radius:12px;padding:8px 12px;font-size:12.5px;font-weight:700;margin:0 0 6px}

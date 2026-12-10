@@ -156,7 +156,7 @@ export default async function handler(req, res) {
       const txnNo = String(body.txnNo || "").trim().slice(0, 60);
       const method = String(body.method || "").trim().slice(0, 40);
       if (!(amount > 0) || amount > 100000) { res.status(400).json({ ok: false, error: "amount" }); return; }
-      if (!senderName || !txnNo) { res.status(400).json({ ok: false, error: "fields" }); return; }
+      if (!senderName) { res.status(400).json({ ok: false, error: "fields" }); return; }
       // Optional receipt image (JPEG data URI, compressed client-side).
       // Stored as its own file in the data repo so data.json stays small.
       let receiptPath = "";
@@ -170,6 +170,7 @@ export default async function handler(req, res) {
         });
         if (!wr.ok) { res.status(502).json({ ok: false, error: "receipt" }); return; }
       }
+      if (!txnNo && !receiptPath) { res.status(400).json({ ok: false, error: "fields" }); return; }
       const cfg = await readConfig();
       const rate = cfg.currencies && cfg.currencies.rate > 0 ? cfg.currencies.rate : 1;
       const usd = currency === "USD" ? amount : Math.round((amount / rate) * 100) / 100;
