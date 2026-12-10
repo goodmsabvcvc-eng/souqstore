@@ -433,6 +433,7 @@
     localStorage.setItem("cur", cur);
     document.querySelectorAll(".cur-toggle .cur-btn").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-code") === cur); });
     renderSections();
+    renderBest();
     if (state.product) renderVariants();
     renderCart();
     if (acctData) renderAccount(); else renderHomeWallet();
