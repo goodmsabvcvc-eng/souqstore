@@ -508,6 +508,8 @@
   function renderAccount() {
     if (!acctData) return;
     $("#acctName").textContent = acctData.name;
+    var noEl = $("#acctNo");
+    if (noEl) { noEl.hidden = !acctData.acctNo; noEl.textContent = acctData.acctNo ? "رقم الحساب: " + acctData.acctNo : ""; }
     var rate = state.config.currencies.rate;
     var usd = acctData.balance;
     var main = state.cur === "usd" ? "$" + usd : Math.round(usd * rate).toLocaleString("en-US") + " ج.س";

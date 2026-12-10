@@ -63,6 +63,19 @@ async function readConfig() {
 function findAccount(data, phone) {
   return data.accounts.find(function (a) { return a.phone === phone; });
 }
+function findAccountAny(data, key) {
+  const k = String(key || "").trim();
+  return data.accounts.find(function (a) { return a.phone === k.replace(/[^0-9]/g, "") || (a.acctNo && a.acctNo === k); });
+}
+/* assign a unique account number to any account missing one */
+async function ensureAcctNos() {
+  const pre = await readData();
+  if (!(pre.data.accounts || []).some(function (a) { return !a.acctNo; })) return;
+  await transact("acctno backfill", function (data) {
+    data.acctSeq = data.acctSeq || 100000;
+    (data.accounts || []).forEach(function (a) { if (!a.acctNo) a.acctNo = String(++data.acctSeq); });
+  });
+}
 
 function authAccount(data, body) {
   if (typeof body.phone !== "string" || typeof body.pin !== "string") return null;
@@ -90,6 +103,7 @@ function publicAccount(a, data) {
   return {
     name: a.name,
     phone: a.phone,
+    acctNo: a.acctNo || "",
     balance: a.balance,
     canTransfer: !!a.canTransfer,
     topups: data.topups.filter(function (t) { return t.phone === a.phone; }).map(function (t) {
@@ -122,7 +136,8 @@ export default async function handler(req, res) {
       }
       const r = await transact("signup " + phone, function (data) {
         if (findAccount(data, phone)) return { abort: true, status: 409, payload: { ok: false, error: "exists" } };
-        data.accounts.push({ phone, pinHash: pinHash(phone, pin), name, balance: 0, transactions: [], at: new Date().toISOString() });
+        data.acctSeq = data.acctSeq || 100000;
+        data.accounts.push({ phone, pinHash: pinHash(phone, pin), name, acctNo: String(++data.acctSeq), balance: 0, transactions: [], at: new Date().toISOString() });
       });
       if (r.abort) { res.status(r.status).json(r.payload); return; }
       res.status(200).json({ ok: true });
@@ -142,6 +157,7 @@ export default async function handler(req, res) {
     }
 
     if (action === "login") {
+      await ensureAcctNos();
       const { data } = await readData();
       const a = authAccount(data, body);
       if (!a) { res.status(401).json({ ok: false, error: "auth" }); return; }
@@ -297,9 +313,10 @@ export default async function handler(req, res) {
 
     if (action === "admin_state") {
       if (!perms.view) { res.status(403).json({ ok: false, error: "perm" }); return; }
+      await ensureAcctNos();
       const { data } = await readData();
       const accounts = data.accounts.map(function (x) {
-        return { name: x.name, phone: x.phone, balance: x.balance, at: x.at || "", canTransfer: !!x.canTransfer, transactions: (x.transactions || []).slice(-30).reverse() };
+        return { name: x.name, phone: x.phone, acctNo: x.acctNo || "", balance: x.balance, at: x.at || "", canTransfer: !!x.canTransfer, transactions: (x.transactions || []).slice(-30).reverse() };
       });
       const stock = {};
       let stockCodes = 0;
@@ -366,7 +383,7 @@ export default async function handler(req, res) {
       const note = String(body.note || "").trim().slice(0, 120);
       if (!amount || Math.abs(amount) > 10000) { res.status(400).json({ ok: false, error: "fields" }); return; }
       const r = await transact("admin adjust", function (data) {
-        const a = findAccount(data, String(body.phone || "").replace(/[^0-9]/g, ""));
+        const a = findAccountAny(data, body.phone || body.acct);
         if (!a) return { abort: true, status: 404, payload: { ok: false, error: "account" } };
         if (amount < 0 && a.balance + amount < 0) return { abort: true, status: 400, payload: { ok: false, error: "balance" } };
         a.balance = Math.round((a.balance + amount) * 100) / 100;

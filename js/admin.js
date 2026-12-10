@@ -354,7 +354,7 @@
     if (!a) return;
     var tops = (w.topups || []).filter(function (t) { return t.phone === phone; });
     var buys = (w.purchases || []).filter(function (p) { return p.phone === phone; });
-    var html = '<div class="ad-head"><b>' + escHtml(a.name) + "</b> <small>" + escHtml(a.phone) + "</small>"
+    var html = '<div class="ad-head"><b>' + escHtml(a.name) + "</b> <small>" + escHtml(a.phone) + (a.acctNo ? " · حساب " + escHtml(a.acctNo) : "") + "</small>"
       + '<span class="t-usd">$' + escHtml(a.balance) + "</span>"
       + '<button class="mini-btn' + (a.canTransfer ? " danger" : "") + '" id="adTransfer">' + (a.canTransfer ? "إيقاف صلاحية التحويل" : "منح صلاحية التحويل") + "</button>"
       + '<button class="mini-btn ghost" id="adClose">إغلاق</button></div>';
@@ -440,11 +440,20 @@
     $("#topupsList").innerHTML = html;
   }
 
+  function applyAcctFilter() {
+    var el = $("#acctSearch");
+    var q = el ? el.value.trim() : "";
+    document.querySelectorAll("#accountsList .acct-row").forEach(function (r) {
+      r.style.display = (!q || r.textContent.indexOf(q) !== -1) ? "" : "none";
+    });
+  }
+
   function renderAccounts(accounts) {
     if (!accounts.length) { $("#accountsList").innerHTML = '<p class="admin-hint">لا حسابات بعد.</p>'; return; }
     $("#accountsList").innerHTML = accounts.map(function (a) {
-      return '<div class="topup-row-item acct-row" data-phone="' + escHtml(a.phone) + '"><div><b>' + escHtml(a.name) + "</b> <small>" + escHtml(a.phone) + (a.canTransfer ? ' · وكيل تحويل' : "") + "</small></div><span class=\"t-usd\">$" + escHtml(a.balance) + "</span></div>";
+      return '<div class="topup-row-item acct-row" data-phone="' + escHtml(a.phone) + '"><div><b>' + escHtml(a.name) + "</b> <small>" + escHtml(a.phone) + (a.acctNo ? " · حساب " + escHtml(a.acctNo) : "") + (a.canTransfer ? ' · وكيل تحويل' : "") + "</small></div><span class=\"t-usd\">$" + escHtml(a.balance) + "</span></div>";
     }).join("");
+    applyAcctFilter();
   }
 
   function renderSales(sales) {
@@ -686,6 +695,8 @@
       var row = e.target.closest(".acct-row");
       if (row) showAccountDetail(row.getAttribute("data-phone"));
     });
+    var as = $("#acctSearch");
+    if (as) as.addEventListener("input", applyAcctFilter);
     $("#stockVariant").addEventListener("change", updateStockCount);
     $("#stockAddBtn").addEventListener("click", stockAdd);
   });
