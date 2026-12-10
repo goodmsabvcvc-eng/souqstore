@@ -1012,8 +1012,12 @@
       else openAcct(go);
     }
     if (location.hash && location.hash.indexOf("#cat-") === 0) {
-      var catTarget = document.getElementById(location.hash.slice(1));
-      if (catTarget) setTimeout(function () { catTarget.scrollIntoView({ behavior: "smooth", block: "start" }); }, 350);
+      var catId = location.hash.slice(1), tries = 0;
+      var catTimer = setInterval(function () {
+        var t = document.getElementById(catId);
+        if (t) { clearInterval(catTimer); t.scrollIntoView({ behavior: "smooth", block: "start" }); }
+        else if (++tries > 20) clearInterval(catTimer);
+      }, 250);
     }
 
     /* ---------- phase-1 home interactions ---------- */
