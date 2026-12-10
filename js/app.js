@@ -393,13 +393,19 @@
 
     var tx = acctData.transactions || [];
     $("#txnList").innerHTML = tx.length ? tx.map(function (t) {
-      var sign = t.amount >= 0 ? "+" : "";
-      return '<div class="mini-item"><b>' + esc(t.note) + "</b><small>" + sign + "$" + t.amount + " · " + (t.at || "").slice(0, 10) + "</small></div>";
+      var pos = t.amount >= 0;
+      return '<div class="txn-row"><span class="txn-ic ' + (pos ? "in" : "out") + '">' + (pos ? "🪙" : "🛍️") + '</span>'
+        + '<div class="txn-mid"><b>' + esc(t.note) + "</b><small>" + (t.at || "").slice(0, 10) + "</small></div>"
+        + '<span class="txn-amt ' + (pos ? "pos" : "neg") + '">' + (pos ? "+" : "−") + " $" + Math.abs(t.amount) + "</span></div>";
     }).join("") : '<p class="modal-note">لا معاملات بعد.</p>';
   }
 
   function openAcct() {
     var td = $("#topupDone"); if (td) td.hidden = true;
+    document.querySelectorAll(".wallet-actions button").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-goto") === "wallet"); });
+    var pw = $("#panelWallet"); if (pw) pw.hidden = false;
+    var pp = $("#panelPurchases"); if (pp) pp.hidden = true;
+    var pt = $("#panelTxns"); if (pt) pt.hidden = true;
     $("#acctAuth").hidden = !!acct;
     $("#acctView").hidden = !acct;
     $("#acctModal").hidden = false;
@@ -683,6 +689,16 @@
     ["modalHome", "cartHome", "codeHome", "acctHome2"].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.addEventListener("click", goHome);
+    });
+    document.querySelectorAll(".wallet-actions button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var k = b.getAttribute("data-goto");
+        document.querySelectorAll(".wallet-actions button").forEach(function (x) { x.classList.remove("on"); });
+        b.classList.add("on");
+        $("#panelWallet").hidden = k !== "wallet";
+        $("#panelPurchases").hidden = k !== "purchases";
+        $("#panelTxns").hidden = k !== "txns";
+      });
     });
     document.querySelectorAll(".acct-tab").forEach(function (tab) {
       tab.addEventListener("click", function () {

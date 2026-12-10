@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261210d">
+  <link rel="stylesheet" href="css/style.css?v=20261210e">
 </head>
 <body>
 
@@ -149,17 +149,20 @@
       </div>
 
       <div id="acctView" hidden>
-        <h3 id="acctName"></h3>
-        <div class="balance-box">
-          <span>رصيدك الحالي</span>
+        <div class="acct-head">
+          <h3>المحفظة 👛</h3>
+          <span class="acct-user" id="acctName"></span>
+        </div>
+        <div class="wallet-hero">
+          <span class="wh-label">رصيد محفظتك</span>
           <b id="acctBalance"></b>
-          <small id="acctBalanceAlt"></small>
+          <span class="wh-chip">🪙 <small id="acctBalanceAlt"></small></span>
         </div>
 
-        <div class="acct-tabs">
-          <button class="acct-tab active" data-tab="wallet">💰 المحفظة</button>
-          <button class="acct-tab" data-tab="purchases">🎁 مشترياتي</button>
-          <button class="acct-tab" data-tab="txns">🧾 المعاملات</button>
+        <div class="wallet-actions">
+          <button type="button" data-goto="txns"><i>🧾</i><span>سجل العمليات</span></button>
+          <button type="button" data-goto="wallet" class="on"><i>💳</i><span>شحن الرصيد</span></button>
+          <button type="button" data-goto="purchases"><i>🎁</i><span>مشترياتي</span></button>
         </div>
 
         <div class="acct-panel" id="panelWallet">
@@ -236,6 +239,6 @@
     </div>
   </div>
 
-  <script src="js/app.js?v=20261210d"></script>
+  <script src="js/app.js?v=20261210e"></script>
 </body>
 </html>
