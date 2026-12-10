@@ -30,7 +30,7 @@
   }
 
   function loadConfig() {
-    fetch("https://goodmsabvcvc-eng.github.io/souqstore/config.json?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : fetch("config.json").then(function (r2) { return r2.json(); }); }).catch(function () {
+    fetch("/api/config?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : fetch("config.json").then(function (r2) { return r2.json(); }); }).catch(function () {
       return fetch("config.json").then(function (r) { return r.json(); });
     }).then(function (cfg) {
       config = cfg;
