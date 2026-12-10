@@ -4,7 +4,9 @@
     "slogan": "كروت وشحن ألعاب واشتراكات — بسرعة وأمان",
     "whatsapp": "249113129256",
     "announce": "شحن فوري على مدار الساعة",
-    "bankak": "3440378"
+    "bankak": "3440378",
+    "support": "249113129256",
+    "topupWarning": "تأكد من رقم الحساب قبل التحويل"
   },
   "currencies": {
     "rate": 11000,
@@ -57,7 +59,8 @@
         }
       ],
       "inputLabel": "اكتب الايدي هنا",
-      "delivery": "auto"
+      "delivery": "auto",
+      "image": ""
     },
     {
       "id": "ff-diamonds",
@@ -82,7 +85,8 @@
         }
       ],
       "inputLabel": "اكتب الايدي هنا",
-      "delivery": "auto"
+      "delivery": "auto",
+      "image": ""
     },
     {
       "id": "efootball",
@@ -103,7 +107,8 @@
         }
       ],
       "inputLabel": "اكتب الايدي هنا",
-      "delivery": "manual"
+      "delivery": "manual",
+      "image": ""
     },
     {
       "id": "tiktok-coins",
@@ -124,7 +129,8 @@
         }
       ],
       "inputLabel": "اكتب يوزر التيك توك هنا",
-      "delivery": "manual"
+      "delivery": "manual",
+      "image": ""
     },
     {
       "id": "itunes",
@@ -149,7 +155,8 @@
         }
       ],
       "inputLabel": "",
-      "delivery": "manual"
+      "delivery": "manual",
+      "image": ""
     },
     {
       "id": "psn",
@@ -174,7 +181,8 @@
         }
       ],
       "inputLabel": "",
-      "delivery": "manual"
+      "delivery": "manual",
+      "image": ""
     },
     {
       "id": "gplay",
@@ -199,7 +207,8 @@
         }
       ],
       "inputLabel": "",
-      "delivery": "manual"
+      "delivery": "manual",
+      "image": ""
     },
     {
       "id": "razer",
@@ -220,7 +229,8 @@
         }
       ],
       "inputLabel": "",
-      "delivery": "manual"
+      "delivery": "manual",
+      "image": ""
     },
     {
       "id": "gemini",
@@ -237,7 +247,8 @@
         }
       ],
       "inputLabel": "",
-      "delivery": "manual"
+      "delivery": "manual",
+      "image": ""
     },
     {
       "id": "chatgpt",
@@ -254,7 +265,8 @@
         }
       ],
       "inputLabel": "",
-      "delivery": "manual"
+      "delivery": "manual",
+      "image": ""
     },
     {
       "id": "netflix",
@@ -271,7 +283,8 @@
         }
       ],
       "inputLabel": "",
-      "delivery": "manual"
+      "delivery": "manual",
+      "image": ""
     },
     {
       "id": "mastercard",
@@ -292,7 +305,8 @@
         }
       ],
       "inputLabel": "",
-      "delivery": "manual"
+      "delivery": "manual",
+      "image": ""
     }
   ],
   "paymentMethods": [
