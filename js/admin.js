@@ -4,6 +4,10 @@
   var password = "";
   var config = null;
 
+  function imgUrl(src) {
+    return /^assets\//.test(src) ? "/api/image?p=" + encodeURIComponent(src) : src;
+  }
+
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]; }); }
   function status(msg, cls) {
     var el = $("#saveStatus");
@@ -154,7 +158,7 @@
         + '<div style="flex:2"><input class="admin-input p-image" value="' + esc(p.image || "") + '" placeholder="رابط صورة أو ارفع صورة"></div>'
         + '<div style="flex:1"><button class="mini-btn p-upimg" type="button">📷 رفع صورة</button><input type="file" class="p-imgfile" accept="image/*" hidden></div>'
         + "</div>"
-        + (p.image ? '<img class="p-imgprev" src="' + esc(p.image) + '" alt="">' : "")
+        + (p.image ? '<img class="p-imgprev" src="' + esc(imgUrl(p.image)) + '" alt="">' : "")
         + '<div class="prod-row" style="margin-top:.7rem">'
         + '<div style="flex:1"><label class="admin-label" style="margin-top:0">أيقونة (إيموجي)</label><input class="admin-input p-icon" value="' + esc(p.icon || "") + '"></div>'
         + '<div style="flex:2"><label class="admin-label" style="margin-top:0">نص البطاقة (إنجليزي اختياري)</label><input class="admin-input p-tile" value="' + esc(p.tile || "") + '"></div>'
@@ -498,7 +502,7 @@
             d.querySelector(".p-image").value = res.path;
             var prev = d.querySelector(".p-imgprev");
             if (!prev) { prev = document.createElement("img"); prev.className = "p-imgprev"; d.querySelector(".p-image").parentNode.parentNode.after(prev); }
-            prev.src = res.path + "?t=" + Date.now();
+            prev.src = imgUrl(res.path) + "&t=" + Date.now();
             status("تم رفع الصورة — لا تنسَ حفظ التعديلات", "ok");
           } else { status("فشل رفع الصورة", "bad"); }
         }).catch(function () { status("فشل رفع الصورة", "bad"); });

@@ -9,6 +9,10 @@
     cart: JSON.parse(localStorage.getItem("cart") || "[]")
   };
 
+  function imgUrl(src) {
+    return /^assets\//.test(src) ? "/api/image?p=" + encodeURIComponent(src) : src;
+  }
+
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]; }); }
 
   /* ---------- prices ---------- */
@@ -85,7 +89,7 @@
     var mo = minOrig(p);
     return '<div class="card' + (p.available === false ? " soon" : "") + '" data-id="' + esc(p.id) + '">'
       + (p.image
-        ? '<div class="tile tile-img"><img src="' + esc(p.image) + '" alt="' + esc(p.name) + '" loading="lazy"></div>'
+        ? '<div class="tile tile-img"><img src="' + esc(imgUrl(p.image)) + '" alt="' + esc(p.name) + '" loading="lazy"></div>'
         : '<div class="tile ' + tileClass(p) + '"><span class="ic">' + esc(p.icon || "🛍️") + "</span><b>" + esc(p.tile || "") + "</b></div>")
       + '<div class="card-name">' + esc(p.name) + "</div>"
       + (mp != null
@@ -144,7 +148,7 @@
     var tile = $("#mTile");
     if (p.image) {
       tile.className = "modal-tile tile-img";
-      tile.innerHTML = '<img src="' + esc(p.image) + '" alt="' + esc(p.name) + '">';
+      tile.innerHTML = '<img src="' + esc(imgUrl(p.image)) + '" alt="' + esc(p.name) + '">';
     } else {
       tile.className = "modal-tile " + tileClass(p);
       tile.innerHTML = '<span id="mIcon">' + esc(p.icon || "🛍️") + '</span><b id="mTileTxt">' + esc(p.tile || "") + "</b>";
