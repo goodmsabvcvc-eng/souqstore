@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة التحكم</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin-body">
+
+<div class="admin-wrap" id="loginView">
+  <div class="admin-card login-card">
+    <div class="admin-logo-badge">س</div>
+    <h1>لوحة التحكم</h1>
+    <p class="admin-sub">إدارة محتوى المتجر</p>
+    <label class="admin-label" for="passInput">كلمة المرور</label>
+    <input type="password" id="passInput" class="admin-input" autocomplete="current-password" placeholder="••••••••">
+    <p class="admin-error" id="loginError" hidden>كلمة المرور غير صحيحة.</p>
+    <button class="btn-primary admin-btn" id="loginBtn">دخول</button>
+  </div>
+</div>
+
+<div class="admin-wrap" id="editorView" hidden>
+  <header class="admin-topbar">
+    <strong>لوحة التحكم</strong>
+    <div class="admin-topbar-actions">
+      <span class="admin-status" id="saveStatus"></span>
+      <button class="btn-primary btn-sm" id="saveBtn">حفظ التعديلات</button>
+      <button class="btn-ghost btn-sm" id="logoutBtn">خروج</button>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <section class="admin-card">
+      <h2>إعدادات المتجر</h2>
+      <label class="admin-label" for="edName">اسم المتجر</label>
+      <input class="admin-input" id="edName">
+      <label class="admin-label" for="edSlogan">الشعار النصي</label>
+      <input class="admin-input" id="edSlogan">
+      <label class="admin-label" for="edWa">رقم الواتساب لاستقبال الطلبات (بالمفتاح الدولي، بدون +)</label>
+      <input class="admin-input" id="edWa" inputmode="numeric" dir="ltr">
+    </section>
+
+    <section class="admin-card">
+      <h2>العملات والأسعار</h2>
+      <label class="admin-label" for="edRate">سعر الدولار بالجنيه (لعرض الأسعار بالجنيه)</label>
+      <input class="admin-input" id="edRate" inputmode="numeric" dir="ltr">
+      <p class="admin-hint">كل الأسعار تُدخل بالدولار، والموقع يحوّلها تلقائيا للجنيه بهذا السعر.</p>
+    </section>
+
+    <section class="admin-card">
+      <h2>الأقسام</h2>
+      <div id="catsEditor"></div>
+      <button class="btn-ghost btn-sm" id="addCatBtn">+ إضافة قسم</button>
+    </section>
+
+    <section class="admin-card">
+      <h2>المنتجات</h2>
+      <p class="admin-hint">الباقات: سطر لكل باقة بصيغة — اسم الباقة | السعر بالدولار. مثال: 60 شدة | 0.99</p>
+      <div id="productsEditor"></div>
+      <button class="btn-ghost btn-sm" id="addProdBtn">+ إضافة منتج</button>
+    </section>
+  </main>
+</div>
+
+<script src="js/admin.js"></script>
+</body>
+</html>
