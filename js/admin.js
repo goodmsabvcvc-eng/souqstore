@@ -356,8 +356,15 @@
     var buys = (w.purchases || []).filter(function (p) { return p.phone === phone; });
     var html = '<div class="ad-head"><b>' + escHtml(a.name) + "</b> <small>" + escHtml(a.phone) + "</small>"
       + '<span class="t-usd">$' + escHtml(a.balance) + "</span>"
-      + '<button class="mini-btn' + (a.canTransfer ? " danger" : "") + '" id="adTransfer">' + (a.canTransfer ? "إيقاف صلاحية التحويل" : "منح صلاحية التحويل 🔁") + "</button>"
+      + '<button class="mini-btn' + (a.canTransfer ? " danger" : "") + '" id="adTransfer">' + (a.canTransfer ? "إيقاف صلاحية التحويل" : "منح صلاحية التحويل") + "</button>"
       + '<button class="mini-btn ghost" id="adClose">إغلاق</button></div>';
+    html += '<div class="ad-adjust">'
+      + '<input class="admin-input" id="adAmount" inputmode="decimal" dir="ltr" placeholder="المبلغ $">'
+      + '<input class="admin-input" id="adNote" placeholder="السبب (يظهر في سجل الزبون)">'
+      + '<button class="mini-btn" id="adAdd">إضافة رصيد</button>'
+      + '<button class="mini-btn danger" id="adDeduct">سحب رصيد</button>'
+      + '<small class="admin-hint" id="adAdjMsg"></small>'
+      + "</div>";
     html += '<h3 class="ad-h">المعاملات</h3>';
     html += (a.transactions && a.transactions.length) ? a.transactions.map(function (t) {
       return '<div class="topup-row-item done"><div><small>' + escHtml(t.note || t.type) + "</small><br><small>" + escHtml((t.at || "").slice(0, 16).replace("T", " ")) + "</small></div><span class=\"t-usd\">" + (t.amount > 0 ? "+" : "") + escHtml(t.amount) + "$</span></div>";
@@ -386,6 +393,24 @@
         });
       });
     });
+    function adAdjust(sign) {
+      var amt = Math.round(parseFloat($("#adAmount").value) * 100) / 100;
+      var note = $("#adNote").value.trim();
+      var msg = $("#adAdjMsg");
+      if (!(amt > 0)) { msg.textContent = "أدخل مبلغا صحيحا بالدولار."; return; }
+      msg.textContent = "جارٍ التنفيذ...";
+      walletAdmin("admin_adjust", { phone: phone, amount: sign * amt, note: note }).then(function (res) {
+        if (!res.ok) { msg.textContent = res.error === "balance" ? "الرصيد لا يكفي لهذا السحب." : res.error === "account" ? "الحساب غير موجود." : "تعذر التنفيذ، حاول مجددا."; return; }
+        walletAdmin("admin_state").then(function (st) {
+          if (!st.ok) return;
+          window._wallet = st;
+          renderAccounts(st.accounts || []);
+          showAccountDetail(phone);
+        });
+      });
+    }
+    $("#adAdd").addEventListener("click", function () { adAdjust(1); });
+    $("#adDeduct").addEventListener("click", function () { if (confirm("تأكيد سحب الرصيد من هذا الزبون؟")) adAdjust(-1); });
   }
 
   function escHtml(s) { return String(s == null ? "" : s).replace(/[&<>]/g, function (m) { return m === "&" ? "&amp;" : m === "<" ? "&lt;" : "&gt;"; }); }
@@ -418,7 +443,7 @@
   function renderAccounts(accounts) {
     if (!accounts.length) { $("#accountsList").innerHTML = '<p class="admin-hint">لا حسابات بعد.</p>'; return; }
     $("#accountsList").innerHTML = accounts.map(function (a) {
-      return '<div class="topup-row-item acct-row" data-phone="' + escHtml(a.phone) + '"><div><b>' + escHtml(a.name) + "</b> <small>" + escHtml(a.phone) + (a.canTransfer ? ' · 🔁' : "") + "</small></div><span class=\"t-usd\">$" + escHtml(a.balance) + "</span></div>";
+      return '<div class="topup-row-item acct-row" data-phone="' + escHtml(a.phone) + '"><div><b>' + escHtml(a.name) + "</b> <small>" + escHtml(a.phone) + (a.canTransfer ? ' · وكيل تحويل' : "") + "</small></div><span class=\"t-usd\">$" + escHtml(a.balance) + "</span></div>";
     }).join("");
   }
 

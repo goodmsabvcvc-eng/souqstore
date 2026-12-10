@@ -360,6 +360,30 @@ export default async function handler(req, res) {
       return;
     }
 
+    if (action === "admin_adjust") {
+      if (!perms.accounts) { res.status(403).json({ ok: false, error: "perm" }); return; }
+      const amount = Math.round(Number(body.amount) * 100) / 100;
+      const note = String(body.note || "").trim().slice(0, 120);
+      if (!amount || Math.abs(amount) > 10000) { res.status(400).json({ ok: false, error: "fields" }); return; }
+      const r = await transact("admin adjust", function (data) {
+        const a = findAccount(data, String(body.phone || "").replace(/[^0-9]/g, ""));
+        if (!a) return { abort: true, status: 404, payload: { ok: false, error: "account" } };
+        if (amount < 0 && a.balance + amount < 0) return { abort: true, status: 400, payload: { ok: false, error: "balance" } };
+        a.balance = Math.round((a.balance + amount) * 100) / 100;
+        a.transactions = a.transactions || [];
+        a.transactions.push({
+          type: amount > 0 ? "admin_add" : "admin_deduct",
+          amount: amount,
+          note: (amount > 0 ? "إضافة رصيد من الإدارة" : "سحب رصيد من الإدارة") + (note ? " — " + note : ""),
+          at: new Date().toISOString()
+        });
+        return { balance: a.balance };
+      });
+      if (r.abort) { res.status(r.status).json(r.payload); return; }
+      res.status(200).json({ ok: true, balance: r.balance });
+      return;
+    }
+
     if (action === "admin_confirm" || action === "admin_reject") {
       if (!perms.topups) { res.status(403).json({ ok: false, error: "perm" }); return; }
       const confirm = action === "admin_confirm";
