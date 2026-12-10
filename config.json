@@ -306,9 +306,9 @@
     {
       "id": "فوري",
       "name": "فوري",
-      "number": "3440378",
+      "number": "",
       "holder": "",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "كاشي",
