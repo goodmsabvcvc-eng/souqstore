@@ -39,15 +39,24 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]; }); }
 
   /* ---------- prices ---------- */
-  function priceParts(price) {
-    var rate = state.config.currencies.rate;
-    return {
-      usd: "$" + (Math.round(price * 100) / 100),
-      sdg: Math.round(price * rate).toLocaleString("en-US") + " ج.س"
-    };
+  function curList() { var c = state.config && state.config.currencies; return (c && Array.isArray(c.list)) ? c.list : []; }
+  function rateOf(code) {
+    if (code === "usd") return 1;
+    if (code === "sdg") { var r = state.config.currencies.rate; return r > 0 ? r : 1; }
+    var f = curList().filter(function (x) { return x.code === code; })[0];
+    return f && f.rate > 0 ? f.rate : 1;
   }
-  function fmtMain(price) { var p = priceParts(price); return state.cur === "usd" ? p.usd : p.sdg; }
-  function fmtAlt(price) { var p = priceParts(price); return state.cur === "usd" ? p.sdg : p.usd; }
+  function curSuffix(code) {
+    if (code === "sdg") return " ج.س";
+    var f = curList().filter(function (x) { return x.code === code; })[0];
+    return f ? " " + (f.name || f.code) : "";
+  }
+  function fmtCur(price, code) {
+    if (code === "usd") return "$" + (Math.round(price * 100) / 100);
+    return Math.round(price * rateOf(code)).toLocaleString("en-US") + curSuffix(code);
+  }
+  function fmtMain(price) { return fmtCur(price, state.cur); }
+  function fmtAlt(price) { return state.cur === "usd" ? fmtCur(price, "sdg") : fmtCur(price, "usd"); }
   function effPrice(v) { return (v && typeof v.sale === "number" && v.sale > 0 && v.sale < v.price) ? v.sale : (v ? v.price : 0); }
   function onSale(v) { return v && typeof v.sale === "number" && v.sale > 0 && v.sale < v.price; }
   function minPrice(p) {
@@ -248,12 +257,12 @@
     if (!state.config) { inEl.hidden = true; outEl.hidden = true; if (hw) hw.hidden = true; return; }
     if (acct && acctData) {
       inEl.hidden = false; outEl.hidden = true;
-      var rate = state.config.currencies.rate, usd = acctData.balance;
-      var main = state.cur === "usd" ? "$" + usd : Math.round(usd * rate).toLocaleString("en-US") + " ج.س";
-      var alt = state.cur === "usd" ? Math.round(usd * rate).toLocaleString("en-US") + " ج.س" : "$" + usd;
+      var usd = acctData.balance;
+      var main = fmtMain(usd);
+      var alt = fmtAlt(usd);
       $("#hwBal").textContent = main;
       $("#hwAlt").textContent = "= " + alt;
-      if (hw) { hw.hidden = false; $("#headBal").textContent = state.cur === "usd" ? "$" + usd : Math.round(usd * rate).toLocaleString("en-US"); }
+      if (hw) { hw.hidden = false; $("#headBal").textContent = fmtCur(usd, state.cur); }
     } else if (acct) {
       inEl.hidden = false; outEl.hidden = true;
       $("#hwBal").textContent = "…"; $("#hwAlt").textContent = "";
@@ -332,7 +341,12 @@
     updateOrder();
     updateBuyBtn();
   }
-  function curName() { return state.cur === "usd" ? "دولار" : "جنيه سوداني"; }
+  function curName() {
+    if (state.cur === "usd") return "دولار";
+    if (state.cur === "sdg") return "جنيه سوداني";
+    var f = curList().filter(function (x) { return x.code === state.cur; })[0];
+    return f ? f.name : state.cur;
+  }
   function orderText(p, v, idVal) {
     var msg = "السلام عليكم، أريد طلب:\n" + p.name;
     if (v) msg += "\nالباقة: " + v.name + "\nالسعر: " + fmtMain(effPrice(v)) + " (" + curName() + ")";
@@ -394,11 +408,30 @@
   }
 
   /* ---------- currency ---------- */
+  function renderCurToggle() {
+    var box = document.querySelector(".cur-toggle");
+    if (!box || !state.config) return;
+    box.querySelectorAll(".cur-btn[data-extra]").forEach(function (b) { b.remove(); });
+    curList().forEach(function (c) {
+      var b = document.createElement("button");
+      b.className = "cur-btn"; b.type = "button"; b.setAttribute("data-code", c.code); b.setAttribute("data-extra", "1");
+      b.textContent = c.code;
+      box.appendChild(b);
+    });
+    var codes = ["usd", "sdg"].concat(curList().map(function (c) { return c.code; }));
+    if (codes.indexOf(state.cur) < 0) state.cur = "usd";
+    box.querySelectorAll(".cur-btn").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-code") === state.cur); });
+    var tp = $("#topupCur");
+    if (tp) {
+      var keep = tp.value;
+      tp.innerHTML = '<option value="SDG">ج.س</option><option value="USD">$</option>' + curList().map(function (c) { return '<option value="' + c.code + '">' + c.code + '</option>'; }).join("");
+      tp.value = keep && tp.querySelector('option[value="' + keep + '"]') ? keep : "SDG";
+    }
+  }
   function setCur(cur) {
     state.cur = cur;
     localStorage.setItem("cur", cur);
-    $("#curUsd").classList.toggle("active", cur === "usd");
-    $("#curSdg").classList.toggle("active", cur === "sdg");
+    document.querySelectorAll(".cur-toggle .cur-btn").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-code") === cur); });
     renderSections();
     if (state.product) renderVariants();
     renderCart();
@@ -457,6 +490,7 @@
   function applyConfig(cfg) {
     state.config = cfg;
     applyBranding();
+    renderCurToggle();
     renderHero();
     renderSections();
     renderCatCards();
@@ -529,10 +563,9 @@
     $("#acctName").textContent = acctData.name;
     var noEl = $("#acctNo");
     if (noEl) { noEl.hidden = !acctData.acctNo; noEl.textContent = acctData.acctNo ? "رقم الحساب: " + acctData.acctNo : ""; }
-    var rate = state.config.currencies.rate;
     var usd = acctData.balance;
-    var main = state.cur === "usd" ? "$" + usd : Math.round(usd * rate).toLocaleString("en-US") + " ج.س";
-    var alt = state.cur === "usd" ? Math.round(usd * rate).toLocaleString("en-US") + " ج.س" : "$" + usd;
+    var main = fmtMain(usd);
+    var alt = fmtAlt(usd);
     $("#acctBalance").textContent = main;
     $("#acctBalanceAlt").textContent = alt;
     renderPayMethods();
@@ -826,9 +859,11 @@
       }).catch(function () {});
     });
 
-    $("#curUsd").addEventListener("click", function () { setCur("usd"); });
-    $("#curSdg").addEventListener("click", function () { setCur("sdg"); });
-    if (state.cur === "sdg") setCur("sdg");
+    document.querySelector(".cur-toggle").addEventListener("click", function (e) {
+      var b = e.target.closest(".cur-btn");
+      if (b) setCur(b.getAttribute("data-code"));
+    });
+    if (state.cur !== "usd") setCur(state.cur);
 
     var searchT = null;
     $("#searchInput").addEventListener("input", function (e) {

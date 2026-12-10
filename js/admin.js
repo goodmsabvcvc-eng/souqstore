@@ -140,15 +140,33 @@
       config.paymentMethods = getMethods(cfg);
       renderPayMethods();
       $("#edRate").value = cfg.currencies.rate || "";
+      _curList = (cfg.currencies && Array.isArray(cfg.currencies.list)) ? cfg.currencies.list : [];
+      renderCurList();
       if (!config.hero || !Array.isArray(config.hero.slides) || !config.hero.slides.length) config.hero = { slides: defaultHero() };
       renderHero();
       renderCats();
       renderProducts();
       renderStockForm();
       loadWallet();
-      if (role === "owner") walletAdmin("admin_agents").then(function (res) { if (res.ok) { var ev = new Event("agents"); window._agents = res.agents; document.querySelector("#agentsList") && (function(list){ var box=document.querySelector("#agentsList"); box.innerHTML = list.length ? list.map(function(g){ var ps=[]; if(g.perms&&g.perms.topups) ps.push("طلبات الشحن"); if(g.perms&&g.perms.stock) ps.push("المخزون"); return '<div class="pm-row"><b style="flex:1">'+esc(g.name)+'</b><small style="flex:2;color:var(--muted)">'+(ps.join(" + ")||"بدون صلاحيات")+'</small><button class="mini-btn danger ag-del" data-id="'+esc(g.id)+'" type="button">حذف</button></div>'; }).join("") : '<p class="admin-hint">لا وكلاء بعد.</p>'; })(res.agents); } });
+      if (role === "owner") walletAdmin("admin_agents").then(function (res) { if (res.ok) { window._agents = res.agents; var box = document.querySelector("#agentsList"); if (box) box.innerHTML = res.agents.length ? res.agents.map(function (g) { var ps = []; if (g.perms && g.perms.topups) ps.push("طلبات الشحن"); if (g.perms && g.perms.stock) ps.push("المخزون"); return '<div class="pm-row"><b style="flex:1">' + esc(g.name) + (g.public !== false ? ' <small style="color:var(--green)">• يظهر بوكلاءنا</small>' : ' <small style="color:var(--muted)">• مخفي من الموقع</small>') + '</b><small style="flex:2;color:var(--muted)">' + (g.phone ? esc(g.phone) + ' · ' : '') + (ps.join(" + ") || "بدون صلاحيات") + '</small><button class="mini-btn danger ag-del" data-id="' + esc(g.id) + '" type="button">حذف</button></div>'; }).join("") : '<p class="admin-hint">لا وكلاء بعد.</p>'; } });
       status("تم تحميل المحتوى الحالي", "ok");
     });
+  }
+
+  /* ---------- extra currencies ---------- */
+  var _curList = [];
+  function renderCurList() {
+    var box = $("#curList");
+    if (!box) return;
+    box.innerHTML = _curList.length ? _curList.map(function (c, i) {
+      return '<div class="pm-row"><b style="flex:1" dir="ltr">' + esc(c.code) + '</b><small style="flex:2;color:var(--muted)">' + esc(c.name) + ' · 1$ = ' + esc(c.rate) + '</small>'
+        + '<button class="mini-btn danger cur-del" data-i="' + i + '" type="button">حذف</button></div>';
+    }).join("") : '<p class="admin-hint">لا عملات إضافية — الدولار والجنيه متاحان دائما.</p>';
+  }
+  function curOptsHtml(sel) {
+    var opts = [['USD', '$ دولار'], ['SDG', 'ج.س جنيه']];
+    _curList.forEach(function (c) { opts.push([c.code, c.code + ' ' + c.name]); });
+    return opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === sel ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join("");
   }
 
   /* ---------- hero slides editor ---------- */
@@ -251,6 +269,7 @@
     var firstOn = cfg.paymentMethods.filter(function (m) { return m.enabled; })[0];
     cfg.store.bankak = firstOn ? firstOn.number : "";
     cfg.currencies.rate = parseFloat($("#edRate").value) || 0;
+    cfg.currencies.list = _curList;
     document.querySelectorAll(".cat-name").forEach(function (el) {
       var i = parseInt(el.getAttribute("data-i"), 10);
       cfg.categories[i].name = el.value.trim();
@@ -364,7 +383,8 @@
       + '<button class="mini-btn' + (a.canTransfer ? " danger" : "") + '" id="adTransfer">' + (a.canTransfer ? "إيقاف صلاحية التحويل" : "منح صلاحية التحويل") + "</button>"
       + '<button class="mini-btn ghost" id="adClose">إغلاق</button></div>';
     html += '<div class="ad-adjust">'
-      + '<input class="admin-input" id="adAmount" inputmode="decimal" dir="ltr" placeholder="المبلغ $">'
+      + '<input class="admin-input" id="adAmount" inputmode="decimal" dir="ltr" placeholder="المبلغ" style="max-width:110px">'
+      + '<select class="admin-input" id="adCur" style="max-width:120px">' + curOptsHtml('USD') + '</select>'
       + '<input class="admin-input" id="adNote" placeholder="السبب (يظهر في سجل الزبون)">'
       + '<button class="mini-btn" id="adAdd">إضافة رصيد</button>'
       + '<button class="mini-btn danger" id="adDeduct">سحب رصيد</button>'
@@ -405,11 +425,12 @@
     });
     function adAdjust(sign) {
       var amt = Math.round(parseFloat($("#adAmount").value) * 100) / 100;
+      var cur = $("#adCur").value;
       var note = $("#adNote").value.trim();
       var msg = $("#adAdjMsg");
-      if (!(amt > 0)) { msg.textContent = "أدخل مبلغا صحيحا بالدولار."; return; }
+      if (!(amt > 0)) { msg.textContent = "أدخل مبلغا صحيحا."; return; }
       msg.textContent = "جارٍ التنفيذ...";
-      walletAdmin("admin_adjust", Object.assign({ amount: sign * amt, note: note }, idKey)).then(function (res) {
+      walletAdmin("admin_adjust", Object.assign({ amount: sign * amt, currency: cur, note: note }, idKey)).then(function (res) {
         if (!res.ok) { msg.textContent = res.error === "balance" ? "الرصيد لا يكفي لهذا السحب." : res.error === "account" ? "الحساب غير موجود." : "تعذر التنفيذ، حاول مجددا."; return; }
         walletAdmin("admin_state").then(function (st) {
           if (!st.ok) return;
@@ -666,7 +687,7 @@
         var ps = [];
         if (g.perms && g.perms.topups) ps.push("طلبات الشحن");
         if (g.perms && g.perms.stock) ps.push("المخزون");
-        return '<div class="pm-row"><b style="flex:1">' + esc(g.name) + '</b><small style="flex:2;color:var(--muted)">' + (ps.join(" + ") || "بدون صلاحيات") + '</small>'
+        return '<div class="pm-row"><b style="flex:1">' + esc(g.name) + (g.public !== false ? ' <small style="color:var(--green)">• يظهر بوكلاءنا</small>' : ' <small style="color:var(--muted)">• مخفي من الموقع</small>') + '</b><small style="flex:2;color:var(--muted)">' + (g.phone ? esc(g.phone) + ' · ' : '') + (ps.join(" + ") || "بدون صلاحيات") + '</small>'
           + '<button class="mini-btn danger ag-del" data-id="' + esc(g.id) + '" type="button">حذف</button></div>';
       }).join("") : '<p class="admin-hint">لا وكلاء بعد.</p>';
     }
@@ -678,8 +699,8 @@
       var msg = $("#agMsg");
       if (!name || pass.length < 4) { msg.textContent = "اكتب اسم الوكيل وكلمة مرور 4 أحرف فأكثر."; return; }
       msg.textContent = "جارٍ الحفظ...";
-      walletAdmin("admin_agent_save", { name: name, pass: pass, topups: $("#agTopups").checked, stock: $("#agStock").checked }).then(function (res) {
-        if (res.ok) { msg.textContent = "تمت إضافة الوكيل ✓ — كلمة مرور دخوله هي اللي كتبتها."; $("#agName").value = ""; $("#agPass").value = ""; loadAgents(); }
+      walletAdmin("admin_agent_save", { name: name, pass: pass, phone: $("#agPhone").value.replace(/[^0-9]/g, ""), public: $("#agPublic").checked, topups: $("#agTopups").checked, stock: $("#agStock").checked }).then(function (res) {
+        if (res.ok) { msg.textContent = "تمت إضافة الوكيل ✓ — يظهر الآن في صفحة وكلاءنا بالموقع."; $("#agName").value = ""; $("#agPass").value = ""; $("#agPhone").value = ""; loadAgents(); }
         else { msg.textContent = res.error === "exists" ? "الاسم مسجل لوكيل آخر." : "تعذر الحفظ."; }
       }).catch(function () { msg.textContent = "فشل الاتصال."; });
     });
@@ -690,6 +711,24 @@
       walletAdmin("admin_agent_delete", { id: b.getAttribute("data-id") }).then(function (res) { if (res.ok) loadAgents(); });
     });
     if (role === "owner") loadAgents();
+    $("#curAdd").addEventListener("click", function () {
+      var code = $("#curCode").value.trim().toUpperCase().replace(/[^A-Z]/g, "").slice(0, 5);
+      var name = $("#curName").value.trim().slice(0, 40);
+      var rate = parseFloat($("#curRate").value);
+      var msg = $("#curMsg");
+      if (!code || !name || !(rate > 0)) { msg.textContent = "أكمل الرمز والاسم والسعر."; return; }
+      if (code === "USD" || code === "SDG" || _curList.some(function (c) { return c.code === code; })) { msg.textContent = "هذه العملة موجودة."; return; }
+      _curList.push({ code: code, name: name, rate: Math.round(rate * 10000) / 10000 });
+      $("#curCode").value = ""; $("#curName").value = ""; $("#curRate").value = "";
+      msg.textContent = "أضيفت — اضغط زر الحفظ لتثبيتها في الموقع.";
+      renderCurList();
+    });
+    $("#curList").addEventListener("click", function (e) {
+      var b = e.target.closest(".cur-del");
+      if (!b) return;
+      _curList.splice(parseInt(b.getAttribute("data-i"), 10), 1);
+      renderCurList();
+    });
     setAuthModeAdmin();
     $("#topupsList").addEventListener("click", function (e) {
       var c = e.target.closest(".t-confirm"), r = e.target.closest(".t-reject"), rc = e.target.closest(".t-receipt");

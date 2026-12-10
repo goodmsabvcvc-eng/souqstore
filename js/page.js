@@ -67,4 +67,17 @@
       return '<a href="index.html#cat-' + c.id + '">' + (c.name || "") + "</a>";
     }).join("");
   }).catch(function () {});
+
+  /* public agents directory (وكلاءنا page) */
+  var dir = document.getElementById("agentsDir");
+  if (dir) {
+    fetch("/api/wallet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "agents_public" }) })
+      .then(function (r) { return r.json(); }).then(function (res) {
+        var list = (res && res.agents) || [];
+        dir.innerHTML = list.length ? list.map(function (a) {
+          var wa = a.phone ? ' <a class="page-wa" style="margin-top:8px;padding:8px 16px;font-size:13px" href="https://wa.me/' + a.phone + '" target="_blank" rel="noopener">واتساب الوكيل</a>' : "";
+          return '<div class="mini-item" style="margin-bottom:10px"><b>' + (a.name || "").replace(/</g, "&lt;") + "</b>" + wa + "</div>";
+        }).join("") : '<p>نعمل على بناء شبكة وكلاء معتمدين في مختلف المناطق، وسيتم إعلان قائمة الوكلاء هنا قريبا.</p>';
+      }).catch(function () { dir.innerHTML = '<p>تعذر تحميل القائمة حاليا.</p>'; });
+  }
 })();

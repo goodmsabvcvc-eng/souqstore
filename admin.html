@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=20261210t">
+<link rel="stylesheet" href="css/admin.css?v=20261210u">
 </head>
 <body class="admin-body">
 
@@ -60,6 +60,16 @@
       <label class="admin-label" for="edRate">سعر الدولار بالجنيه (لعرض الأسعار بالجنيه)</label>
       <input class="admin-input" id="edRate" inputmode="numeric" dir="ltr">
       <p class="admin-hint">كل الأسعار تُدخل بالدولار، والموقع يحوّلها تلقائيا للجنيه بهذا السعر.</p>
+      <h3 class="ad-h">عملات أخرى (اختياري)</h3>
+      <p class="admin-hint">أضف أي عملة ثانية بسعرها مقابل الدولار — تظهر تلقائيا في زر تبديل العملة بالمتجر وفي شحن وسحب الرصيد.</p>
+      <div id="curList"></div>
+      <div class="pm-row" style="margin-top:.5rem">
+        <input class="admin-input" id="curCode" placeholder="الرمز (مثل AED)" dir="ltr" style="flex:1;min-width:90px">
+        <input class="admin-input" id="curName" placeholder="الاسم (مثل درهم إماراتي)" style="flex:1.6;min-width:120px">
+        <input class="admin-input" id="curRate" placeholder="سعرها مقابل الدولار" inputmode="decimal" dir="ltr" style="flex:1.2;min-width:110px">
+      </div>
+      <button class="mini-btn" id="curAdd" type="button">+ إضافة عملة</button>
+      <p class="admin-hint" id="curMsg"></p>
     </section>
 
     <section class="admin-card" id="secDesign">
@@ -102,16 +112,18 @@
     </section>
 
     <section class="admin-card" id="secAgents">
-      <h2>الوكلاء (دخول بصلاحيات محددة)</h2>
-      <p class="admin-hint">الوكيل يدخل لوحة التحكم بكلمة مرور خاصة به، ويشتغل نيابة عنك بالصلاحيات اللي تحددها فقط: تأكيد طلبات الشحن و/أو إدارة مخزون الأكواد. لا يستطيع تغيير الإعدادات أو الأسعار أو المنتجات.</p>
+      <h2>الوكلاء</h2>
+      <p class="admin-hint">الوكيل يظهر في صفحة "وكلاءنا" بالموقع، ويدخل لوحة التحكم بكلمة مرور خاصة به بالصلاحيات اللي تحددها فقط: تأكيد طلبات الشحن و/أو إدارة مخزون الأكواد. لا يستطيع تغيير الإعدادات أو الأسعار أو المنتجات.</p>
       <div id="agentsList"></div>
       <div class="pm-row" style="margin-top:.5rem">
         <input class="admin-input" id="agName" placeholder="اسم الوكيل" style="flex:1.2;min-width:100px">
         <input class="admin-input" id="agPass" placeholder="كلمة مرور (4+ أحرف)" dir="ltr" style="flex:1.2;min-width:110px">
+        <input class="admin-input" id="agPhone" placeholder="واتساب الوكيل (اختياري)" dir="ltr" style="flex:1.2;min-width:110px">
       </div>
       <div class="pm-row">
         <label class="pm-on"><input type="checkbox" id="agTopups" checked> تأكيد طلبات الشحن</label>
         <label class="pm-on"><input type="checkbox" id="agStock" checked> إدارة مخزون الأكواد</label>
+        <label class="pm-on"><input type="checkbox" id="agPublic" checked> يظهر في صفحة وكلاءنا</label>
       </div>
       <button class="mini-btn" id="agAdd" type="button">+ إضافة وكيل</button>
       <p class="admin-hint" id="agMsg"></p>
@@ -141,6 +153,6 @@
   </div>
 </div>
 
-<script src="js/admin.js?v=20261210t"></script>
+<script src="js/admin.js?v=20261210u"></script>
 </body>
 </html>

@@ -240,12 +240,22 @@ export default async function handler(req, res) {
 
     if (action === "topup_request") {
       const amount = Number(body.amount);
-      const currency = body.currency === "SDG" ? "SDG" : "USD";
+      const cfg = await readConfig();
+      const currency = String(body.currency || "USD").toUpperCase().slice(0, 5);
+      let rate = 1;
+      if (currency === "USD") { rate = 1; }
+      else if (currency === "SDG") { rate = cfg.currencies && cfg.currencies.rate > 0 ? cfg.currencies.rate : 1; }
+      else {
+        const list = cfg.currencies && Array.isArray(cfg.currencies.list) ? cfg.currencies.list : [];
+        const f = list.find(function (x) { return x.code === currency; });
+        if (!f || !(f.rate > 0)) { res.status(400).json({ ok: false, error: "currency" }); return; }
+        rate = f.rate;
+      }
       const senderName = String(body.senderName || "").trim().slice(0, 80);
       const txnNo = String(body.txnNo || "").trim().slice(0, 60);
       const method = String(body.method || "").trim().slice(0, 40);
-      const cap = currency === "SDG" ? 100000000 : 5000;
-      if (!(amount > 0) || amount > cap) { res.status(400).json({ ok: false, error: "amount" }); return; }
+      const usd = Math.round((amount / rate) * 100) / 100;
+      if (!(usd > 0) || usd > 5000) { res.status(400).json({ ok: false, error: "amount" }); return; }
 
       // Optional receipt image (JPEG data URI, compressed client-side).
       // Stored as its own file in the data repo so data.json stays small.
@@ -261,9 +271,6 @@ export default async function handler(req, res) {
         if (!wr.ok) { res.status(502).json({ ok: false, error: "receipt" }); return; }
       }
       if (!txnNo && !receiptPath) { res.status(400).json({ ok: false, error: "fields" }); return; }
-      const cfg = await readConfig();
-      const rate = cfg.currencies && cfg.currencies.rate > 0 ? cfg.currencies.rate : 1;
-      const usd = currency === "USD" ? amount : Math.round((amount / rate) * 100) / 100;
       const r = await transact("topup request", function (data) {
         const a = authAccount(data, body);
         if (!a) return { abort: true, status: 401, payload: { ok: false, error: "auth" } };
@@ -345,7 +352,14 @@ export default async function handler(req, res) {
     if (action === "admin_agents") {
       if (authz.role !== "owner") { res.status(403).json({ ok: false, error: "perm" }); return; }
       const { data } = await readData();
-      res.status(200).json({ ok: true, agents: (data.agents || []).map(function (x) { return { id: x.id, name: x.name, perms: x.perms || {}, at: x.at || "" }; }) });
+      res.status(200).json({ ok: true, agents: (data.agents || []).map(function (x) { return { id: x.id, name: x.name, phone: x.phone || "", public: x.public !== false, perms: x.perms || {}, at: x.at || "" }; }) });
+      return;
+    }
+
+    /* public directory for the وكلاءنا page: names + optional WhatsApp, no auth */
+    if (action === "agents_public") {
+      const { data } = await readData();
+      res.status(200).json({ ok: true, agents: (data.agents || []).filter(function (x) { return x.public !== false; }).map(function (x) { return { name: x.name, phone: x.phone || "" }; }) });
       return;
     }
 
@@ -353,6 +367,7 @@ export default async function handler(req, res) {
       if (authz.role !== "owner") { res.status(403).json({ ok: false, error: "perm" }); return; }
       const name = String(body.name || "").trim().slice(0, 40);
       const pass = String(body.pass || "");
+      const phone = String(body.phone || "").replace(/[^0-9]/g, "").slice(0, 15);
       if (!name || pass.length < 4) { res.status(400).json({ ok: false, error: "fields" }); return; }
       const r = await transact("agent save", function (data) {
         data.agents = data.agents || [];
@@ -365,6 +380,8 @@ export default async function handler(req, res) {
         }
         a.name = name;
         a.passHash = agentHash(name, pass);
+        a.phone = phone;
+        a.public = body.public !== false;
         a.perms = { topups: !!body.topups, stock: !!body.stock };
         return { id: a.id };
       });
@@ -454,17 +471,29 @@ export default async function handler(req, res) {
       if (!perms.accounts) { res.status(403).json({ ok: false, error: "perm" }); return; }
       const amount = Math.round(Number(body.amount) * 100) / 100;
       const note = String(body.note || "").trim().slice(0, 120);
-      if (!amount || Math.abs(amount) > 10000) { res.status(400).json({ ok: false, error: "fields" }); return; }
+      const cfg = await readConfig();
+      const code = String(body.currency || "USD").toUpperCase().slice(0, 5);
+      let rate = 1, label = "";
+      if (code === "SDG") { rate = cfg.currencies && cfg.currencies.rate > 0 ? cfg.currencies.rate : 1; label = "ج.س"; }
+      else if (code !== "USD") {
+        const list = cfg.currencies && Array.isArray(cfg.currencies.list) ? cfg.currencies.list : [];
+        const f = list.find(function (x) { return x.code === code; });
+        if (!f || !(f.rate > 0)) { res.status(400).json({ ok: false, error: "currency" }); return; }
+        rate = f.rate; label = f.name || f.code;
+      }
+      const usdAmount = Math.round((amount / rate) * 100) / 100;
+      if (!usdAmount || Math.abs(usdAmount) > 10000) { res.status(400).json({ ok: false, error: "fields" }); return; }
+      const orig = code !== "USD" ? (Math.abs(amount).toLocaleString("en-US") + " " + label + " ≈ $" + Math.abs(usdAmount)) : "";
       const r = await transact("admin adjust", function (data) {
         const a = findAccountAny(data, body.phone || body.acct);
         if (!a) return { abort: true, status: 404, payload: { ok: false, error: "account" } };
-        if (amount < 0 && a.balance + amount < 0) return { abort: true, status: 400, payload: { ok: false, error: "balance" } };
-        a.balance = Math.round((a.balance + amount) * 100) / 100;
+        if (usdAmount < 0 && a.balance + usdAmount < 0) return { abort: true, status: 400, payload: { ok: false, error: "balance" } };
+        a.balance = Math.round((a.balance + usdAmount) * 100) / 100;
         a.transactions = a.transactions || [];
         a.transactions.push({
-          type: amount > 0 ? "admin_add" : "admin_deduct",
-          amount: amount,
-          note: (amount > 0 ? "إضافة رصيد من الإدارة" : "سحب رصيد من الإدارة") + (note ? " — " + note : ""),
+          type: usdAmount > 0 ? "admin_add" : "admin_deduct",
+          amount: usdAmount,
+          note: (usdAmount > 0 ? "إضافة رصيد من الإدارة" : "سحب رصيد من الإدارة") + (orig ? " — " + orig : "") + (note ? " — " + note : ""),
           at: new Date().toISOString()
         });
         return { balance: a.balance };
