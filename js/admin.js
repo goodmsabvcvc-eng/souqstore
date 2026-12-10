@@ -43,6 +43,8 @@
   var role = "owner", perms = { topups: true, stock: true, view: true, accounts: true };
 
   function applyRole() {
+    var at = document.getElementById("secAgentTransfer");
+    if (at) at.hidden = !(role === "agent" && perms.transfer);
     if (role === "owner") return;
     ["secSettings", "secCurrency", "secDesign", "secCats", "secProducts", "secAgents"].forEach(function (id) {
       var el = document.getElementById(id);
@@ -86,6 +88,8 @@
     fetch("/api/config?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : fetch("config.json").then(function (r2) { return r2.json(); }); }).then(function (cfg) {
       config = cfg;
       renderStockForm();
+      var tc = $("#trCur");
+      if (tc) tc.innerHTML = curOptsHtml("USD");
     }).catch(function () {});
   }
 
@@ -148,7 +152,7 @@
       renderProducts();
       renderStockForm();
       loadWallet();
-      if (role === "owner") walletAdmin("admin_agents").then(function (res) { if (res.ok) { window._agents = res.agents; var box = document.querySelector("#agentsList"); if (box) box.innerHTML = res.agents.length ? res.agents.map(function (g) { var ps = []; if (g.perms && g.perms.topups) ps.push("طلبات الشحن"); if (g.perms && g.perms.stock) ps.push("المخزون"); return '<div class="pm-row"><b style="flex:1">' + esc(g.name) + (g.public !== false ? ' <small style="color:var(--green)">• يظهر بوكلاءنا</small>' : ' <small style="color:var(--muted)">• مخفي من الموقع</small>') + '</b><small style="flex:2;color:var(--muted)">' + (g.phone ? esc(g.phone) + ' · ' : '') + (ps.join(" + ") || "بدون صلاحيات") + '</small><button class="mini-btn danger ag-del" data-id="' + esc(g.id) + '" type="button">حذف</button></div>'; }).join("") : '<p class="admin-hint">لا وكلاء بعد.</p>'; } });
+      if (role === "owner") walletAdmin("admin_agents").then(function (res) { if (res.ok) { window._agents = res.agents; var box = document.querySelector("#agentsList"); if (box) box.innerHTML = agentsHtml(res.agents); } });
       status("تم تحميل المحتوى الحالي", "ok");
     });
   }
@@ -165,8 +169,22 @@
   }
   function curOptsHtml(sel) {
     var opts = [['USD', '$ دولار'], ['SDG', 'ج.س جنيه']];
-    _curList.forEach(function (c) { opts.push([c.code, c.code + ' ' + c.name]); });
+    var list = (config && config.currencies && Array.isArray(config.currencies.list)) ? config.currencies.list : [];
+    list.forEach(function (c) { opts.push([c.code, c.code + ' ' + c.name]); });
     return opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === sel ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join("");
+  }
+
+  /* ---------- agents list (owner) ---------- */
+  function agentsHtml(list) {
+    return (list && list.length) ? list.map(function (g) {
+      var ps = [];
+      if (g.perms && g.perms.topups) ps.push("طلبات الشحن");
+      if (g.perms && g.perms.stock) ps.push("المخزون");
+      if (g.perms && g.perms.transfer) ps.push("تحويل رصيد");
+      return '<div class="pm-row"><b style="flex:1">' + esc(g.name) + (g.public !== false ? ' <small style="color:var(--green)">• يظهر بوكلاءنا</small>' : ' <small style="color:var(--muted)">• مخفي من الموقع</small>') + '</b><small style="flex:2;color:var(--muted)">' + (g.phone ? esc(g.phone) + ' · ' : '') + (ps.join(" + ") || "بدون صلاحيات") + '</small>'
+        + '<button class="mini-btn ag-edit" data-id="' + esc(g.id) + '" type="button">تعديل</button>'
+        + '<button class="mini-btn danger ag-del" data-id="' + esc(g.id) + '" type="button">حذف</button></div>';
+    }).join("") : '<p class="admin-hint">لا وكلاء بعد.</p>';
   }
 
   /* ---------- hero slides editor ---------- */
@@ -683,24 +701,50 @@
 
     // agents manager (owner)
     function renderAgents(list) {
-      $("#agentsList").innerHTML = (list && list.length) ? list.map(function (g) {
-        var ps = [];
-        if (g.perms && g.perms.topups) ps.push("طلبات الشحن");
-        if (g.perms && g.perms.stock) ps.push("المخزون");
-        return '<div class="pm-row"><b style="flex:1">' + esc(g.name) + (g.public !== false ? ' <small style="color:var(--green)">• يظهر بوكلاءنا</small>' : ' <small style="color:var(--muted)">• مخفي من الموقع</small>') + '</b><small style="flex:2;color:var(--muted)">' + (g.phone ? esc(g.phone) + ' · ' : '') + (ps.join(" + ") || "بدون صلاحيات") + '</small>'
-          + '<button class="mini-btn danger ag-del" data-id="' + esc(g.id) + '" type="button">حذف</button></div>';
-      }).join("") : '<p class="admin-hint">لا وكلاء بعد.</p>';
+      window._agents = list;
+      $("#agentsList").innerHTML = agentsHtml(list);
+    }
+    function resetAgentForm() {
+      window._editAgentId = "";
+      $("#agName").value = ""; $("#agPass").value = ""; $("#agPhone").value = "";
+      $("#agPass").placeholder = "كلمة مرور (4+ أحرف)";
+      $("#agAdd").textContent = "+ إضافة وكيل";
+      $("#agCancelEdit").hidden = true;
     }
     function loadAgents() {
       walletAdmin("admin_agents").then(function (res) { if (res.ok) renderAgents(res.agents); });
     }
+    $("#agCancelEdit").addEventListener("click", function () { resetAgentForm(); $("#agMsg").textContent = ""; });
+    $("#agentsList").addEventListener("click", function (e) {
+      var ed = e.target.closest(".ag-edit");
+      if (!ed) return;
+      var g = (window._agents || []).find(function (x) { return x.id === ed.getAttribute("data-id"); });
+      if (!g) return;
+      window._editAgentId = g.id;
+      $("#agName").value = g.name;
+      $("#agPass").value = ""; $("#agPass").placeholder = "اتركه فارغا للإبقاء على القديمة";
+      var phone = g.phone || "";
+      if (!phone && window._wallet && window._wallet.accounts) {
+        var m = window._wallet.accounts.find(function (a) { return a.name === g.name && a.phone; });
+        if (m) phone = m.phone;
+      }
+      $("#agPhone").value = phone;
+      $("#agTopups").checked = !!(g.perms && g.perms.topups);
+      $("#agStock").checked = !!(g.perms && g.perms.stock);
+      $("#agTransfer").checked = !!(g.perms && g.perms.transfer);
+      $("#agPublic").checked = g.public !== false;
+      $("#agAdd").textContent = "حفظ التعديلات";
+      $("#agCancelEdit").hidden = false;
+      $("#agName").scrollIntoView({ block: "center" });
+    });
     $("#agAdd").addEventListener("click", function () {
       var name = $("#agName").value.trim(), pass = $("#agPass").value;
       var msg = $("#agMsg");
-      if (!name || pass.length < 4) { msg.textContent = "اكتب اسم الوكيل وكلمة مرور 4 أحرف فأكثر."; return; }
+      var editId = window._editAgentId || "";
+      if (!name || (!editId && pass.length < 4) || (editId && pass && pass.length < 4)) { msg.textContent = editId ? "اترك كلمة المرور فارغة للإبقاء عليها، أو أدخل واحدة جديدة (4+ أحرف)." : "اكتب اسم الوكيل وكلمة مرور 4 أحرف فأكثر."; return; }
       msg.textContent = "جارٍ الحفظ...";
-      walletAdmin("admin_agent_save", { name: name, pass: pass, phone: $("#agPhone").value.replace(/[^0-9]/g, ""), public: $("#agPublic").checked, topups: $("#agTopups").checked, stock: $("#agStock").checked }).then(function (res) {
-        if (res.ok) { msg.textContent = "تمت إضافة الوكيل ✓ — يظهر الآن في صفحة وكلاءنا بالموقع."; $("#agName").value = ""; $("#agPass").value = ""; $("#agPhone").value = ""; loadAgents(); }
+      walletAdmin("admin_agent_save", { id: editId || undefined, name: name, pass: pass, phone: $("#agPhone").value.replace(/[^0-9]/g, ""), public: $("#agPublic").checked, topups: $("#agTopups").checked, stock: $("#agStock").checked, transfer: $("#agTransfer").checked }).then(function (res) {
+        if (res.ok) { msg.textContent = editId ? "تم حفظ التعديلات ✓" : "تمت إضافة الوكيل ✓ — يظهر الآن في صفحة وكلاءنا بالموقع."; resetAgentForm(); loadAgents(); }
         else { msg.textContent = res.error === "exists" ? "الاسم مسجل لوكيل آخر." : "تعذر الحفظ."; }
       }).catch(function () { msg.textContent = "فشل الاتصال."; });
     });
@@ -709,6 +753,16 @@
       if (!b) return;
       if (!confirm("حذف هذا الوكيل؟")) return;
       walletAdmin("admin_agent_delete", { id: b.getAttribute("data-id") }).then(function (res) { if (res.ok) loadAgents(); });
+    });
+    $("#trSend").addEventListener("click", function () {
+      var to = $("#trTo").value.replace(/[^0-9]/g, ""), amt = parseFloat($("#trAmount").value);
+      var msg = $("#trMsg");
+      if (!to || !(amt > 0)) { msg.textContent = "أدخل حساب الزبون والمبلغ."; return; }
+      msg.textContent = "جارٍ التحويل...";
+      walletAdmin("agent_transfer", { to: to, amount: amt, currency: $("#trCur").value }).then(function (res) {
+        if (res.ok) { msg.textContent = "تم التحويل إلى " + res.toName + " ✓ — رصيدك الآن $" + res.balance; $("#trTo").value = ""; $("#trAmount").value = ""; }
+        else { msg.textContent = res.error === "no_wallet" ? "محفظتك غير مرتبطة — اطلب من صاحب المتجر تسجيل رقم هاتفك في بيانات الوكيل." : res.error === "account" ? "حساب الزبون غير موجود." : res.error === "balance" ? "رصيد محفظتك لا يكفي." : res.error === "perm" ? "لا تملك صلاحية التحويل." : "تعذر التحويل."; }
+      }).catch(function () { msg.textContent = "فشل الاتصال."; });
     });
     if (role === "owner") loadAgents();
     $("#curAdd").addEventListener("click", function () {

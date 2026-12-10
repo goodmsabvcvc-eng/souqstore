@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=20261210v">
+<link rel="stylesheet" href="css/admin.css?v=20261210w">
 </head>
 <body class="admin-body">
 
@@ -111,6 +111,18 @@
       <p class="admin-hint" id="stockMsg"></p>
     </section>
 
+    <section class="admin-card" id="secAgentTransfer" hidden>
+      <h2>تحويل رصيد لزبون</h2>
+      <p class="admin-hint">حوّل من رصيد محفظتك إلى محفظة أي زبون برقم هاتفه أو رقم حسابه. المبلغ يُخصم من رصيدك مباشرة.</p>
+      <div class="pm-row">
+        <input class="admin-input" id="trTo" placeholder="هاتف الزبون أو رقم حسابه" dir="ltr" style="flex:1.4;min-width:140px">
+        <input class="admin-input" id="trAmount" inputmode="decimal" dir="ltr" placeholder="المبلغ" style="flex:1;min-width:90px">
+        <select class="admin-input" id="trCur" style="flex:1;min-width:100px"></select>
+      </div>
+      <button class="mini-btn" id="trSend" type="button">تحويل</button>
+      <p class="admin-hint" id="trMsg"></p>
+    </section>
+
     <section class="admin-card" id="secAgents">
       <h2>الوكلاء</h2>
       <p class="admin-hint">الوكيل يظهر في صفحة "وكلاءنا" بالموقع، ويدخل لوحة التحكم بكلمة مرور خاصة به بالصلاحيات اللي تحددها فقط: تأكيد طلبات الشحن و/أو إدارة مخزون الأكواد. لا يستطيع تغيير الإعدادات أو الأسعار أو المنتجات.</p>
@@ -123,9 +135,11 @@
       <div class="pm-row">
         <label class="pm-on"><input type="checkbox" id="agTopups" checked> تأكيد طلبات الشحن</label>
         <label class="pm-on"><input type="checkbox" id="agStock" checked> إدارة مخزون الأكواد</label>
+        <label class="pm-on"><input type="checkbox" id="agTransfer"> تحويل رصيد من محفظته للزبائن</label>
         <label class="pm-on"><input type="checkbox" id="agPublic" checked> يظهر في صفحة وكلاءنا</label>
       </div>
       <button class="mini-btn" id="agAdd" type="button">+ إضافة وكيل</button>
+      <button class="mini-btn ghost" id="agCancelEdit" type="button" hidden>إلغاء التعديل</button>
       <p class="admin-hint" id="agMsg"></p>
     </section>
 
@@ -153,6 +167,6 @@
   </div>
 </div>
 
-<script src="js/admin.js?v=20261210v"></script>
+<script src="js/admin.js?v=20261210w"></script>
 </body>
 </html>

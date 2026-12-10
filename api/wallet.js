@@ -105,12 +105,12 @@ function agentHash(name, pass) {
 
 // Owner: full access. Agent (وكيل): perms stored in the private data repo.
 function authorizeAdmin(body, data) {
-  if (body.password === ADMIN_PASSWORD) return { role: "owner", perms: { topups: true, stock: true, view: true, accounts: true } };
+  if (body.password === ADMIN_PASSWORD) return { role: "owner", perms: { topups: true, stock: true, view: true, accounts: true, transfer: true } };
   const agents = (data && data.agents) || [];
   const a = agents.find(function (x) { return x.passHash === agentHash(String(x.name), String(body.password || "")); });
   if (!a) return null;
   const perms = a.perms || {};
-  return { role: "agent", name: a.name, perms: { topups: !!perms.topups, stock: !!perms.stock, view: true, accounts: false } };
+  return { role: "agent", name: a.name, perms: { topups: !!perms.topups, stock: !!perms.stock, transfer: !!perms.transfer, view: true, accounts: false } };
 }
 
 function publicAccount(a, data) {
@@ -363,12 +363,53 @@ export default async function handler(req, res) {
       return;
     }
 
+    /* agent transfers credit from his own wallet (matched by his phone) to a customer */
+    if (action === "agent_transfer") {
+      if (authz.role !== "agent" || !perms.transfer) { res.status(403).json({ ok: false, error: "perm" }); return; }
+      const amount = Math.round(Number(body.amount) * 100) / 100;
+      const to = String(body.to || "").replace(/[^0-9]/g, "");
+      const cfg = await readConfig();
+      const code = String(body.currency || "USD").toUpperCase().slice(0, 5);
+      let rate = 1, label = "";
+      if (code === "SDG") { rate = cfg.currencies && cfg.currencies.rate > 0 ? cfg.currencies.rate : 1; label = "ج.س"; }
+      else if (code !== "USD") {
+        const list = cfg.currencies && Array.isArray(cfg.currencies.list) ? cfg.currencies.list : [];
+        const f = list.find(function (x) { return x.code === code; });
+        if (!f || !(f.rate > 0)) { res.status(400).json({ ok: false, error: "currency" }); return; }
+        rate = f.rate; label = f.name || f.code;
+      }
+      const usd = Math.round((amount / rate) * 100) / 100;
+      if (!(usd > 0) || usd > 10000 || !to) { res.status(400).json({ ok: false, error: "fields" }); return; }
+      const orig = code !== "USD" ? (Math.abs(amount).toLocaleString("en-US") + " " + label + " ≈ $" + usd) : "";
+      const r = await transact("agent transfer", function (data) {
+        const rec = (data.agents || []).find(function (x) { return x.name === authz.name; });
+        if (!rec || !rec.phone) return { abort: true, status: 400, payload: { ok: false, error: "no_wallet" } };
+        const src = findAccount(data, rec.phone);
+        if (!src) return { abort: true, status: 400, payload: { ok: false, error: "no_wallet" } };
+        const dst = findAccountAny(data, to);
+        if (!dst || dst === src) return { abort: true, status: 404, payload: { ok: false, error: "account" } };
+        if (src.balance < usd) return { abort: true, status: 400, payload: { ok: false, error: "balance" } };
+        const at = new Date().toISOString();
+        src.balance = Math.round((src.balance - usd) * 100) / 100;
+        dst.balance = Math.round((dst.balance + usd) * 100) / 100;
+        src.transactions = src.transactions || [];
+        dst.transactions = dst.transactions || [];
+        src.transactions.push({ type: "transfer_out", amount: -usd, note: "تحويل إلى محفظة " + dst.name + (orig ? " — " + orig : ""), at: at });
+        dst.transactions.push({ type: "transfer_in", amount: usd, note: "تحويل من الوكيل " + rec.name + (orig ? " — " + orig : ""), at: at });
+        return { balance: src.balance, toName: dst.name };
+      });
+      if (r.abort) { res.status(r.status).json(r.payload); return; }
+      res.status(200).json({ ok: true, balance: r.balance, toName: r.toName });
+      return;
+    }
+
     if (action === "admin_agent_save") {
       if (authz.role !== "owner") { res.status(403).json({ ok: false, error: "perm" }); return; }
       const name = String(body.name || "").trim().slice(0, 40);
       const pass = String(body.pass || "");
       const phone = String(body.phone || "").replace(/[^0-9]/g, "").slice(0, 15);
-      if (!name || pass.length < 4) { res.status(400).json({ ok: false, error: "fields" }); return; }
+      const editing = !!body.id;
+      if (!name || (!editing && pass.length < 4) || (editing && pass && pass.length < 4)) { res.status(400).json({ ok: false, error: "fields" }); return; }
       const r = await transact("agent save", function (data) {
         data.agents = data.agents || [];
         let a = body.id ? data.agents.find(function (x) { return x.id === body.id; }) : null;
@@ -377,12 +418,14 @@ export default async function handler(req, res) {
           if (data.agents.some(function (x) { return x.name === name; })) return { abort: true, status: 409, payload: { ok: false, error: "exists" } };
           a = { id: "G" + Date.now().toString(36), name: name, at: new Date().toISOString() };
           data.agents.push(a);
+        } else if (data.agents.some(function (x) { return x.name === name && x.id !== a.id; })) {
+          return { abort: true, status: 409, payload: { ok: false, error: "exists" } };
         }
         a.name = name;
-        a.passHash = agentHash(name, pass);
+        if (pass) a.passHash = agentHash(name, pass);
         a.phone = phone;
         a.public = body.public !== false;
-        a.perms = { topups: !!body.topups, stock: !!body.stock };
+        a.perms = { topups: !!body.topups, stock: !!body.stock, transfer: !!body.transfer };
         return { id: a.id };
       });
       if (r.abort) { res.status(r.status).json(r.payload); return; }

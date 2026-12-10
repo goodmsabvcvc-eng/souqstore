@@ -76,7 +76,8 @@
         var list = (res && res.agents) || [];
         dir.innerHTML = list.length ? list.map(function (a) {
           var wa = a.phone ? ' <a class="page-wa" style="margin-top:8px;padding:8px 16px;font-size:13px" href="https://wa.me/' + a.phone + '" target="_blank" rel="noopener">واتساب الوكيل</a>' : "";
-          return '<div class="mini-item" style="margin-bottom:10px"><b>' + (a.name || "").replace(/</g, "&lt;") + "</b>" + wa + "</div>";
+          var ph = a.phone ? ' <small style="display:block;color:var(--muted);margin-top:4px" dir="ltr">' + a.phone + "</small>" : "";
+          return '<div class="mini-item" style="margin-bottom:10px"><b>' + (a.name || "").replace(/</g, "&lt;") + "</b>" + ph + wa + "</div>";
         }).join("") : '<p>نعمل على بناء شبكة وكلاء معتمدين في مختلف المناطق، وسيتم إعلان قائمة الوكلاء هنا قريبا.</p>';
       }).catch(function () { dir.innerHTML = '<p>تعذر تحميل القائمة حاليا.</p>'; });
   }
