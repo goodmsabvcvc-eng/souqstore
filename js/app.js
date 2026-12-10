@@ -410,7 +410,7 @@
 
     fetch("config.json").then(function (r) { return r.json(); }).then(function (local) {
       applyConfig(local);
-      fetch("https://goodmsabvcvc-eng.github.io/souqstore/config.json?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).then(function (remote) {
+      fetch("/api/config?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).then(function (remote) {
         if (remote && remote.products && JSON.stringify(remote) !== JSON.stringify(local)) applyConfig(remote);
       }).catch(function () {});
     });
