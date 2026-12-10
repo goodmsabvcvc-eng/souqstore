@@ -84,6 +84,7 @@
 
   <div id="modal" class="modal" hidden>
     <div class="modal-card">
+      <button id="modalHome" class="modal-close modal-home" aria-label="الرئيسية">🏠</button>
       <button id="modalClose" class="modal-close" aria-label="إغلاق">✕</button>
       <div class="modal-tile" id="mTile"><span id="mIcon">🎮</span><b id="mTileTxt">PUBG</b></div>
       <h3 id="mName"></h3>
@@ -104,6 +105,7 @@
   <div id="cartDrawer" class="cart-drawer" hidden>
     <div class="cart-head">
       <strong>سلة المشتريات</strong>
+      <button id="cartHome" class="drawer-close modal-home" aria-label="الرئيسية">🏠</button>
       <button id="cartClose" class="drawer-close" aria-label="إغلاق">✕</button>
     </div>
     <div id="cartItems" class="cart-items"></div>
@@ -117,6 +119,7 @@
 
   <div id="acctModal" class="modal" hidden>
     <div class="modal-card acct-card">
+      <button id="acctHome2" class="modal-close modal-home" aria-label="الرئيسية">🏠</button>
       <button id="acctClose" class="modal-close" aria-label="إغلاق">✕</button>
 
       <div id="acctAuth">
@@ -153,6 +156,7 @@
           <div class="acct-sec">
             <h4>شحن الرصيد</h4>
             <p class="modal-note" id="bankakNote"></p>
+            <div id="tpMethods" class="tp-methods"></div>
             <div class="topup-row">
               <input id="topupAmount" class="id-input" type="text" inputmode="decimal" dir="ltr" placeholder="المبلغ">
               <select id="topupCur" class="id-input topup-cur">
@@ -160,7 +164,7 @@
                 <option value="USD">$</option>
               </select>
             </div>
-            <input id="tpSender" class="id-input topup-field" type="text" placeholder="اسم المرسل (كما يظهر في بنكك)">
+            <input id="tpSender" class="id-input topup-field" type="text" placeholder="اسم المرسل (كما يظهر في التحويل)">
             <input id="tpTxn" class="id-input topup-field" type="text" inputmode="numeric" dir="ltr" placeholder="رقم العملية / الإشعار">
             <label class="receipt-label" for="tpReceipt">📎 إرفاق إشعار التحويل (صورة)</label>
             <input id="tpReceipt" type="file" accept="image/*" hidden>
@@ -192,6 +196,7 @@
 
   <div id="codeModal" class="modal" hidden>
     <div class="modal-card">
+      <button id="codeHome" class="modal-close modal-home" aria-label="الرئيسية">🏠</button>
       <button id="codeClose" class="modal-close" aria-label="إغلاق">✕</button>
       <div class="code-success">✅</div>
       <h3>تم الشراء بنجاح</h3>

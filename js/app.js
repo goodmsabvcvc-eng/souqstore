@@ -266,6 +266,29 @@
     }).catch(function () {});
   }
 
+  function payMethods() {
+    var cfg = state.config;
+    var list = Array.isArray(cfg.paymentMethods) ? cfg.paymentMethods : [];
+    var out = list.filter(function (m) { return m && m.enabled && m.number; });
+    if (!out.length && cfg.store.bankak) out = [{ name: "بنكك", number: cfg.store.bankak, holder: "" }];
+    return out;
+  }
+
+  var selMethod = 0;
+
+  function renderPayMethods() {
+    var ms = payMethods();
+    if (selMethod >= ms.length) selMethod = 0;
+    var box = $("#tpMethods");
+    box.innerHTML = ms.length > 1 ? ms.map(function (m, i) {
+      return '<button type="button" class="tp-chip' + (i === selMethod ? " on" : "") + '" data-i="' + i + '">' + esc(m.name) + "</button>";
+    }).join("") : "";
+    var m = ms[selMethod];
+    $("#bankakNote").textContent = m
+      ? "حول المبلغ إلى " + m.name + " رقم " + m.number + (m.holder ? " باسم " + m.holder : "") + " ثم سجل طلبك هنا — يُضاف رصيدك بعد تأكيد التحويل."
+      : "حول المبلغ عبر إحدى طرق الدفع ثم سجل طلبك هنا — يُضاف رصيدك بعد التأكيد.";
+  }
+
   function renderAccount() {
     if (!acctData) return;
     $("#acctName").textContent = acctData.name;
@@ -275,10 +298,7 @@
     var alt = state.cur === "usd" ? Math.round(usd * rate).toLocaleString("en-US") + " ج.س" : "$" + usd;
     $("#acctBalance").textContent = main;
     $("#acctBalanceAlt").textContent = alt;
-    var bank = state.config.store.bankak || "";
-    $("#bankakNote").textContent = bank
-      ? "حول المبلغ إلى بنكك رقم " + bank + " ثم سجل طلبك هنا — يُضاف رصيدك بعد تأكيد التحويل."
-      : "حول المبلغ عبر بنكك ثم سجل طلبك هنا — يُضاف رصيدك بعد التأكيد.";
+    renderPayMethods();
 
     var ph = acctData.purchases || [];
     $("#purchasesList").innerHTML = ph.length ? ph.map(function (p) {
@@ -390,7 +410,8 @@
     var file = $("#tpReceipt").files[0];
     var prep = file ? compressReceipt(file) : Promise.resolve(null);
     prep.then(function (dataUri) {
-      var payload = { phone: acct.phone, pin: acct.pin, amount: amount, currency: $("#topupCur").value, senderName: sender, txnNo: txn };
+      var ms = payMethods();
+      var payload = { phone: acct.phone, pin: acct.pin, amount: amount, currency: $("#topupCur").value, senderName: sender, txnNo: txn, method: ms[selMethod] ? ms[selMethod].name : "" };
       if (dataUri) payload.receipt = dataUri;
       return walletCall("topup_request", payload);
     }).then(function (res) {
@@ -530,6 +551,16 @@
     $("#authSwitch").addEventListener("click", function () { setAuthMode(authMode === "login" ? "signup" : "login"); });
     $("#acctLogout").addEventListener("click", logout);
     $("#topupGo").addEventListener("click", topupGo);
+    $("#tpMethods").addEventListener("click", function (e) {
+      var b = e.target.closest(".tp-chip");
+      if (!b) return;
+      selMethod = parseInt(b.getAttribute("data-i"), 10) || 0;
+      renderPayMethods();
+    });
+    ["modalHome", "cartHome", "codeHome", "acctHome2"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener("click", goHome);
+    });
     document.querySelectorAll(".acct-tab").forEach(function (tab) {
       tab.addEventListener("click", function () {
         document.querySelectorAll(".acct-tab").forEach(function (t) { t.classList.remove("active"); });

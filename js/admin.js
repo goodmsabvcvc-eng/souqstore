@@ -29,6 +29,43 @@
     }).catch(function () { $("#loginError").hidden = false; });
   }
 
+  function getMethods(cfg) {
+    if (Array.isArray(cfg.paymentMethods) && cfg.paymentMethods.length) return cfg.paymentMethods;
+    return [
+      { id: "bankak", name: "بنكك", number: cfg.store.bankak || "", holder: "", enabled: !!cfg.store.bankak },
+      { id: "fawry", name: "فوري", number: "", holder: "", enabled: false },
+      { id: "kashi", name: "كاشي", number: "", holder: "", enabled: false },
+      { id: "ocash", name: "أوكاش", number: "", holder: "", enabled: false },
+      { id: "bravo", name: "برافو", number: "", holder: "", enabled: false }
+    ];
+  }
+
+  function renderPayMethods() {
+    $("#pmEditor").innerHTML = config.paymentMethods.map(function (m, i) {
+      return '<div class="pm-row">'
+        + '<label class="pm-on"><input type="checkbox" class="pm-enabled" data-i="' + i + '"' + (m.enabled ? " checked" : "") + "> فعّالة</label>"
+        + '<input class="admin-input pm-name" data-i="' + i + '" value="' + esc(m.name || "") + '" placeholder="اسم الطريقة (بنكك)">'
+        + '<input class="admin-input pm-number" data-i="' + i + '" value="' + esc(m.number || "") + '" placeholder="رقم الحساب / المحفظة" dir="ltr">'
+        + '<input class="admin-input pm-holder" data-i="' + i + '" value="' + esc(m.holder || "") + '" placeholder="اسم صاحب الحساب">'
+        + '<button class="mini-btn danger pm-del" data-i="' + i + '" type="button">✕</button>'
+        + "</div>";
+    }).join("");
+  }
+
+  function collectMethods() {
+    var rows = document.querySelectorAll("#pmEditor .pm-row");
+    var out = [];
+    rows.forEach(function (r) {
+      var name = r.querySelector(".pm-name").value.trim();
+      var number = r.querySelector(".pm-number").value.trim();
+      var holder = r.querySelector(".pm-holder").value.trim();
+      var enabled = r.querySelector(".pm-enabled").checked;
+      if (!name && !number) return;
+      out.push({ id: name.toLowerCase().replace(/\s+/g, "-").slice(0, 24) || "m" + out.length, name: name, number: number, holder: holder, enabled: enabled && !!number });
+    });
+    return out;
+  }
+
   function loadConfig() {
     fetch("/api/config?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : fetch("config.json").then(function (r2) { return r2.json(); }); }).catch(function () {
       return fetch("config.json").then(function (r) { return r.json(); });
@@ -37,7 +74,8 @@
       $("#edName").value = cfg.store.name || "";
       $("#edSlogan").value = cfg.store.slogan || "";
       $("#edWa").value = cfg.store.whatsapp || "";
-      $("#edBankak").value = cfg.store.bankak || "";
+      config.paymentMethods = getMethods(cfg);
+      renderPayMethods();
       $("#edRate").value = cfg.currencies.rate || "";
       renderCats();
       renderProducts();
@@ -82,7 +120,17 @@
         + "</div>"
         + '<label class="admin-label">ملاحظة تظهر للعميل (اختياري)</label><input class="admin-input p-note" value="' + esc(p.note || "") + '">'
         + '<label class="admin-label">حقل إدخال يطلبه من العميل (مثل: اكتب الايدي هنا) — اتركه فارغا لإخفائه</label><input class="admin-input p-inputlabel" value="' + esc(p.inputLabel || "") + '">'
-        + '<label class="admin-label">الباقات والأسعار (بالدولار)</label><textarea class="admin-input admin-textarea p-variants" rows="4">' + esc(variantsText(p)) + "</textarea>"
+        + '<label class="admin-label">الباقات (الفئات) والأسعار بالدولار</label>'
+        + '<div class="var-head"><span>اسم الفئة (مثال: 110 جوهرة)</span><span>السعر $</span><span>المخفض $</span></div>'
+        + '<div class="p-variants">' + (p.variants || []).map(function (v) {
+            return '<div class="var-row">'
+              + '<input class="admin-input v-name" value="' + esc(v.name || "") + '" placeholder="اسم الفئة">'
+              + '<input class="admin-input v-price" inputmode="decimal" dir="ltr" value="' + esc(String(v.price != null ? v.price : "")) + '" placeholder="0.99">'
+              + '<input class="admin-input v-sale" inputmode="decimal" dir="ltr" value="' + (typeof v.sale === "number" && v.sale > 0 ? esc(String(v.sale)) : "") + '" placeholder="بدون خصم">'
+              + '<button class="mini-btn danger var-del" type="button">✕</button>'
+              + "</div>";
+          }).join("") + "</div>"
+        + '<button class="mini-btn var-add" type="button">+ إضافة فئة</button>'
         + '<label class="check-row"><input type="checkbox" class="p-available"' + (p.available === false ? "" : " checked") + "> متاح للطلب</label>"
         + '<div class="prod-actions">'
         + '<button class="mini-btn p-up">↑ أعلى</button>'
@@ -99,7 +147,9 @@
     cfg.store.name = $("#edName").value.trim();
     cfg.store.slogan = $("#edSlogan").value.trim();
     cfg.store.whatsapp = $("#edWa").value.replace(/[^0-9]/g, "");
-    cfg.store.bankak = $("#edBankak").value.replace(/[^0-9]/g, "");
+    cfg.paymentMethods = collectMethods();
+    var firstOn = cfg.paymentMethods.filter(function (m) { return m.enabled; })[0];
+    cfg.store.bankak = firstOn ? firstOn.number : "";
     cfg.currencies.rate = parseFloat($("#edRate").value) || 0;
     document.querySelectorAll(".cat-name").forEach(function (el) {
       var i = parseInt(el.getAttribute("data-i"), 10);
@@ -116,16 +166,16 @@
       p.inputLabel = el.querySelector(".p-inputlabel").value.trim();
       p.delivery = el.querySelector(".p-delivery").value === "auto" ? "auto" : "manual";
       p.available = el.querySelector(".p-available").checked;
-      p.variants = el.querySelector(".p-variants").value.split("\n").map(function (line) {
-        var parts = line.split("|");
-        if (parts.length < 2 || !parts[0].trim()) return null;
-        var price = parseFloat(parts[1]);
-        if (!isFinite(price)) return null;
-        var out = { name: parts[0].trim(), price: price };
-        var sale = parseFloat(parts[2]);
+      p.variants = [];
+      el.querySelectorAll(".p-variants .var-row").forEach(function (row) {
+        var name = row.querySelector(".v-name").value.trim();
+        var price = parseFloat(row.querySelector(".v-price").value);
+        if (!name || !isFinite(price)) return;
+        var out = { name: name, price: price };
+        var sale = parseFloat(row.querySelector(".v-sale").value);
         if (isFinite(sale) && sale > 0 && sale < price) out.sale = sale;
-        return out;
-      }).filter(Boolean);
+        p.variants.push(out);
+      });
     });
     return cfg;
   }
@@ -220,6 +270,7 @@
       html += '<div class="topup-row-item">'
         + "<div><b>" + escHtml(t.amount + " " + t.currency) + "</b> <span class=\"t-usd\">≈ $" + escHtml(t.usd) + "</span><br>"
         + '<small>' + escHtml(t.phone) + " · " + escHtml((t.at || "").slice(0, 16).replace("T", " ")) + "</small>"
+        + (t.method ? '<br><small>الطريقة: <b>' + escHtml(t.method) + "</b></small>" : "")
         + (t.senderName ? '<br><small>المرسل: <b>' + escHtml(t.senderName) + "</b></small>" : "")
         + (t.txnNo ? '<br><small>رقم العملية: <b dir="ltr">' + escHtml(t.txnNo) + "</b></small>" : "")
         + (t.hasReceipt ? '<br><button class="mini-btn ghost t-receipt" data-id="' + escHtml(t.id) + '">🧾 عرض الإشعار</button>' : "")
@@ -332,9 +383,32 @@
         if (confirm("حذف هذا المنتج نهائيا؟")) { config = collectConfig(); config.products.splice(i, 1); renderProducts(); }
       } else if (e.target.closest(".p-up")) {
         if (i > 0) { config = collectConfig(); var t = config.products[i - 1]; config.products[i - 1] = config.products[i]; config.products[i] = t; renderProducts(); }
+      } else if (e.target.closest(".var-add")) {
+        var box = d.querySelector(".p-variants");
+        var row = document.createElement("div");
+        row.className = "var-row";
+        row.innerHTML = '<input class="admin-input v-name" placeholder="اسم الفئة"><input class="admin-input v-price" inputmode="decimal" dir="ltr" placeholder="0.99"><input class="admin-input v-sale" inputmode="decimal" dir="ltr" placeholder="بدون خصم"><button class="mini-btn danger var-del" type="button">✕</button>';
+        box.appendChild(row);
+        row.querySelector(".v-name").focus();
+      } else if (e.target.closest(".var-del")) {
+        var vr = e.target.closest(".var-row");
+        if (vr && d.querySelectorAll(".var-row").length > 1) vr.remove();
+        else if (vr) { vr.querySelector(".v-name").value = ""; vr.querySelector(".v-price").value = ""; vr.querySelector(".v-sale").value = ""; }
       } else if (e.target.closest(".p-down")) {
         if (i < config.products.length - 1) { config = collectConfig(); var t2 = config.products[i + 1]; config.products[i + 1] = config.products[i]; config.products[i] = t2; renderProducts(); }
       }
+    });
+    $("#pmAdd").addEventListener("click", function () {
+      config.paymentMethods = collectMethods();
+      config.paymentMethods.push({ id: "m" + Date.now().toString(36), name: "", number: "", holder: "", enabled: false });
+      renderPayMethods();
+    });
+    $("#pmEditor").addEventListener("click", function (e) {
+      var b = e.target.closest(".pm-del");
+      if (!b) return;
+      config.paymentMethods = collectMethods();
+      config.paymentMethods.splice(parseInt(b.getAttribute("data-i"), 10), 1);
+      renderPayMethods();
     });
     setAuthModeAdmin();
     $("#topupsList").addEventListener("click", function (e) {

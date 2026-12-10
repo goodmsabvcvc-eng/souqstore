@@ -127,6 +127,7 @@ export default async function handler(req, res) {
       const currency = body.currency === "SDG" ? "SDG" : "USD";
       const senderName = String(body.senderName || "").trim().slice(0, 80);
       const txnNo = String(body.txnNo || "").trim().slice(0, 60);
+      const method = String(body.method || "").trim().slice(0, 40);
       if (!(amount > 0) || amount > 100000) { res.status(400).json({ ok: false, error: "amount" }); return; }
       if (!senderName || !txnNo) { res.status(400).json({ ok: false, error: "fields" }); return; }
       // Optional receipt image (JPEG data URI, compressed client-side).
@@ -149,7 +150,7 @@ export default async function handler(req, res) {
         const a = authAccount(data, body);
         if (!a) return { abort: true, status: 401, payload: { ok: false, error: "auth" } };
         const id = "T" + (data.seq++);
-        data.topups.push({ id, phone: a.phone, amount, currency, usd, senderName, txnNo, receiptPath, status: "pending", at: new Date().toISOString() });
+        data.topups.push({ id, phone: a.phone, amount, currency, usd, senderName, txnNo, method, receiptPath, status: "pending", at: new Date().toISOString() });
         return { id };
       });
       if (r.abort) { res.status(r.status).json(r.payload); return; }
@@ -217,7 +218,7 @@ export default async function handler(req, res) {
       res.status(200).json({
         ok: true,
         topups: data.topups.slice(-50).reverse().map(function (t) {
-          return { id: t.id, phone: t.phone, amount: t.amount, currency: t.currency, usd: t.usd, status: t.status, at: t.at, senderName: t.senderName || "", txnNo: t.txnNo || "", hasReceipt: !!t.receiptPath };
+          return { id: t.id, phone: t.phone, amount: t.amount, currency: t.currency, usd: t.usd, status: t.status, at: t.at, senderName: t.senderName || "", txnNo: t.txnNo || "", method: t.method || "", hasReceipt: !!t.receiptPath };
         }),
         purchases: data.purchases.slice(-50).reverse().map(function (p) {
           return { id: p.id, phone: p.phone, product: p.product, variant: p.variant, price: p.price, at: p.at };
