@@ -630,6 +630,10 @@
     authMode = mode;
     $("#authTitle").textContent = mode === "login" ? "تسجيل الدخول" : "حساب جديد";
     $("#nameWrap").hidden = mode === "login";
+    $("#rowLoginId").hidden = mode !== "login";
+    $("#rowEmail").hidden = mode !== "signup";
+    $("#rowPhone").hidden = mode !== "signup";
+    $("#aPinLabel").textContent = mode === "login" ? "كلمة المرور / الرقم السري" : "كلمة المرور (4 أحرف فأكثر)";
     $("#authGo").textContent = mode === "login" ? "دخول" : "تسجيل";
     $("#authSwitch").textContent = mode === "login" ? "ليس لديك حساب؟ سجل الآن" : "لديك حساب؟ ادخل";
     var tl = $("#tabLogin"), ts = $("#tabSignup");
@@ -639,33 +643,35 @@
   }
 
   function authGo() {
-    var phone = $("#aPhone").value.replace(/[^0-9]/g, "");
     var pin = $("#aPin").value.trim();
     var err = $("#authError");
     err.hidden = true;
     if (authMode === "signup") {
       var name = $("#aName").value.trim();
-      walletCall("signup", { phone: phone, pin: pin, name: name }).then(function (res) {
+      var email = $("#aEmail").value.trim().toLowerCase();
+      var phone = $("#aPhone").value.replace(/[^0-9]/g, "");
+      walletCall("signup", { name: name, email: email, phone: phone, pin: pin }).then(function (res) {
         if (res.ok) {
-          acct = { phone: phone, pin: pin };
+          acct = { email: email, pin: pin };
           localStorage.setItem("souq_acct", JSON.stringify(acct));
           updateAuthUI();
           closeAcct(); openAcct();
         } else {
-          err.textContent = res.error === "exists" ? "هذا الرقم مسجل بالفعل، جرب الدخول." : "تأكد من الاسم والرقم والرقم السري (4 أرقام فأكثر).";
+          err.textContent = res.error === "exists" ? "هذا الإيميل مسجل بالفعل، جرب الدخول." : (res.error === "exists_phone" ? "رقم الهاتف مسجل بحساب آخر." : "تأكد من الاسم والإيميل وكلمة المرور (4 أحرف فأكثر).");
           err.hidden = false;
         }
       }).catch(function () { err.textContent = "فشل الاتصال، حاول مجددا."; err.hidden = false; });
     } else {
-      walletCall("login", { phone: phone, pin: pin }).then(function (res) {
+      var login = $("#aLogin").value.trim();
+      walletCall("login", { login: login, pin: pin }).then(function (res) {
         if (res.ok) {
-          acct = { phone: phone, pin: pin };
+          acct = login.indexOf("@") > -1 ? { email: login.toLowerCase(), pin: pin } : { phone: login.replace(/[^0-9]/g, ""), pin: pin };
           localStorage.setItem("souq_acct", JSON.stringify(acct));
           acctData = res.account;
           updateAuthUI();
           closeAcct(); openAcct(); updateBuyBtn();
         } else {
-          err.textContent = "رقم الهاتف أو الرقم السري غير صحيح.";
+          err.textContent = "بيانات الدخول غير صحيحة.";
           err.hidden = false;
         }
       }).catch(function () { err.textContent = "فشل الاتصال، حاول مجددا."; err.hidden = false; });
