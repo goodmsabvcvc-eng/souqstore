@@ -50,6 +50,13 @@
     $("#footNote").textContent = "جميع الحقوق محفوظة © " + s.name;
     var wa = waLink("السلام عليكم، عندي استفسار عن " + s.name);
     $("#drawerWa").href = wa; $("#footWa").href = wa;
+    var sup = (s.support || "").replace(/[^0-9]/g, "");
+    ["drawerSupport", "footSupport"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.hidden = !sup;
+      if (sup) el.href = "https://wa.me/" + sup + "?text=" + encodeURIComponent("السلام عليكم، عندي استفسار فني عن " + s.name);
+    });
   }
 
   /* ---------- sections + grid ---------- */
@@ -77,7 +84,9 @@
     var mp = minPrice(p);
     var mo = minOrig(p);
     return '<div class="card' + (p.available === false ? " soon" : "") + '" data-id="' + esc(p.id) + '">'
-      + '<div class="tile ' + tileClass(p) + '"><span class="ic">' + esc(p.icon || "🛍️") + "</span><b>" + esc(p.tile || "") + "</b></div>"
+      + (p.image
+        ? '<div class="tile tile-img"><img src="' + esc(p.image) + '" alt="' + esc(p.name) + '" loading="lazy"></div>'
+        : '<div class="tile ' + tileClass(p) + '"><span class="ic">' + esc(p.icon || "🛍️") + "</span><b>" + esc(p.tile || "") + "</b></div>")
       + '<div class="card-name">' + esc(p.name) + "</div>"
       + (mp != null
         ? '<div class="card-price"><span class="p-main">' + fmtMain(mp) + '</span>' + (mo ? '<s class="p-old">' + fmtMain(mo) + "</s>" : "") + '<span class="p-alt">' + fmtAlt(mp) + "</span></div>"
@@ -92,25 +101,39 @@
     var cfg = state.config;
     var anyVisible = false;
     var html = "";
-    (cfg.categories || []).forEach(function (c) {
-      var items = (cfg.products || []).filter(function (p) { return p.category === c.id && matches(p); });
-      if (!items.length) return;
+    var vis = (cfg.products || []).filter(function (p) { return matches(p); });
+    var autos = vis.filter(function (p) { return p.delivery === "auto"; });
+    var manuals = vis.filter(function (p) { return p.delivery !== "auto"; });
+
+    function groupByCat(items) {
+      var out = "";
+      (cfg.categories || []).forEach(function (c) {
+        var catItems = items.filter(function (p) { return p.category === c.id; });
+        if (!catItems.length) return;
+        out += '<div class="sub-head">' + esc(c.name) + "</div>" + '<div class="grid">' + catItems.map(cardHtml).join("") + "</div>";
+      });
+      var loose = items.filter(function (p) { return !(cfg.categories || []).some(function (c) { return c.id === p.category; }); });
+      if (loose.length) out += '<div class="grid">' + loose.map(cardHtml).join("") + "</div>";
+      return out;
+    }
+
+    if (autos.length) {
       anyVisible = true;
-      html += '<section class="sec" id="sec-' + esc(c.id) + '">'
-        + '<div class="sec-head"><span class="sec-title">' + esc(c.name) + "</span></div>"
-        + '<div class="grid">' + items.map(cardHtml).join("") + "</div></section>";
-    });
-    if (state.search) {
-      var loose = (cfg.products || []).filter(function (p) { return matches(p) && !(cfg.categories || []).some(function (c) { return c.id === p.category; }); });
-      if (loose.length) {
-        anyVisible = true;
-        html += '<section class="sec"><div class="sec-head"><span class="sec-title">نتائج أخرى</span></div><div class="grid">' + loose.map(cardHtml).join("") + "</div></section>";
-      }
+      html += '<section class="sec" id="sec-auto">'
+        + '<div class="sec-head"><span class="sec-title">⚡ التسليم الفوري</span><small class="sec-sub">ادفع برصيدك والكود يصلك لحظيا في حسابك</small></div>'
+        + groupByCat(autos) + "</section>";
+    }
+    if (manuals.length) {
+      anyVisible = true;
+      html += '<section class="sec" id="sec-manual">'
+        + '<div class="sec-head"><span class="sec-title">📲 الطلب عبر واتساب</span><small class="sec-sub">اطلب وبيتم التنفيذ معك يدويا عبر واتساب</small></div>'
+        + groupByCat(manuals) + "</section>";
     }
     $("#sections").innerHTML = html;
     $("#emptyMsg").hidden = anyVisible;
     var d = "";
-    (cfg.categories || []).forEach(function (c) { d += '<button data-sec="sec-' + esc(c.id) + '">' + esc(c.name) + "</button>"; });
+    if (autos.length) d += '<button data-sec="sec-auto">⚡ التسليم الفوري</button>';
+    if (manuals.length) d += '<button data-sec="sec-manual">📲 الطلب عبر واتساب</button>';
     $("#drawerCats").innerHTML = d;
     observeCards();
   }
@@ -119,9 +142,13 @@
   function openModal(p) {
     state.product = p; state.variant = 0;
     var tile = $("#mTile");
-    tile.className = "modal-tile " + tileClass(p);
-    $("#mIcon").textContent = p.icon || "🛍️";
-    $("#mTileTxt").textContent = p.tile || "";
+    if (p.image) {
+      tile.className = "modal-tile tile-img";
+      tile.innerHTML = '<img src="' + esc(p.image) + '" alt="' + esc(p.name) + '">';
+    } else {
+      tile.className = "modal-tile " + tileClass(p);
+      tile.innerHTML = '<span id="mIcon">' + esc(p.icon || "🛍️") + '</span><b id="mTileTxt">' + esc(p.tile || "") + "</b>";
+    }
     $("#mName").textContent = p.name;
     $("#mDesc").textContent = p.note || "";
     $("#mDescWrap").hidden = !(p.note && p.note.trim());

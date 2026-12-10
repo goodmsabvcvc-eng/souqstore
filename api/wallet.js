@@ -72,6 +72,20 @@ function authAccount(data, body) {
   return a;
 }
 
+function agentHash(name, pass) {
+  return createHash("sha256").update("souq-agent|" + name + "|" + pass).digest("hex");
+}
+
+// Owner: full access. Agent (وكيل): perms stored in the private data repo.
+function authorizeAdmin(body, data) {
+  if (body.password === ADMIN_PASSWORD) return { role: "owner", perms: { topups: true, stock: true, view: true, accounts: true } };
+  const agents = (data && data.agents) || [];
+  const a = agents.find(function (x) { return x.passHash === agentHash(String(x.name), String(body.password || "")); });
+  if (!a) return null;
+  const perms = a.perms || {};
+  return { role: "agent", name: a.name, perms: { topups: !!perms.topups, stock: !!perms.stock, view: true, accounts: false } };
+}
+
 function publicAccount(a, data) {
   return {
     name: a.name,
@@ -225,10 +239,62 @@ export default async function handler(req, res) {
       return;
     }
 
-    /* ---------- admin ---------- */
-    if (body.password !== ADMIN_PASSWORD) { res.status(401).json({ ok: false, error: "auth" }); return; }
+    /* ---------- admin (owner + agents) ---------- */
+    let authz = null;
+    if (body.password === ADMIN_PASSWORD) {
+      authz = { role: "owner", perms: { topups: true, stock: true, view: true, accounts: true } };
+    } else {
+      const ad = await readData();
+      authz = authorizeAdmin(body, ad.data);
+    }
+    if (!authz) { res.status(401).json({ ok: false, error: "auth" }); return; }
+    const perms = authz.perms;
+
+    /* ---------- agents management (owner only) ---------- */
+    if (action === "admin_agents") {
+      if (authz.role !== "owner") { res.status(403).json({ ok: false, error: "perm" }); return; }
+      const { data } = await readData();
+      res.status(200).json({ ok: true, agents: (data.agents || []).map(function (x) { return { id: x.id, name: x.name, perms: x.perms || {}, at: x.at || "" }; }) });
+      return;
+    }
+
+    if (action === "admin_agent_save") {
+      if (authz.role !== "owner") { res.status(403).json({ ok: false, error: "perm" }); return; }
+      const name = String(body.name || "").trim().slice(0, 40);
+      const pass = String(body.pass || "");
+      if (!name || pass.length < 4) { res.status(400).json({ ok: false, error: "fields" }); return; }
+      const r = await transact("agent save", function (data) {
+        data.agents = data.agents || [];
+        let a = body.id ? data.agents.find(function (x) { return x.id === body.id; }) : null;
+        if (!a) {
+          if (data.agents.length >= 10) return { abort: true, status: 400, payload: { ok: false, error: "limit" } };
+          if (data.agents.some(function (x) { return x.name === name; })) return { abort: true, status: 409, payload: { ok: false, error: "exists" } };
+          a = { id: "G" + Date.now().toString(36), name: name, at: new Date().toISOString() };
+          data.agents.push(a);
+        }
+        a.name = name;
+        a.passHash = agentHash(name, pass);
+        a.perms = { topups: !!body.topups, stock: !!body.stock };
+        return { id: a.id };
+      });
+      if (r.abort) { res.status(r.status).json(r.payload); return; }
+      res.status(200).json({ ok: true, id: r.id });
+      return;
+    }
+
+    if (action === "admin_agent_delete") {
+      if (authz.role !== "owner") { res.status(403).json({ ok: false, error: "perm" }); return; }
+      const r = await transact("agent delete", function (data) {
+        data.agents = (data.agents || []).filter(function (x) { return x.id !== body.id; });
+        return {};
+      });
+      if (r.abort) { res.status(r.status).json(r.payload); return; }
+      res.status(200).json({ ok: true });
+      return;
+    }
 
     if (action === "admin_state") {
+      if (!perms.view) { res.status(403).json({ ok: false, error: "perm" }); return; }
       const { data } = await readData();
       const accounts = data.accounts.map(function (x) {
         return { name: x.name, phone: x.phone, balance: x.balance, at: x.at || "", canTransfer: !!x.canTransfer, transactions: (x.transactions || []).slice(-30).reverse() };
@@ -261,12 +327,14 @@ export default async function handler(req, res) {
         purchases: data.purchases.slice(-50).reverse().map(function (p) {
           return { id: p.id, phone: p.phone, product: p.product, variant: p.variant, price: p.price, at: p.at };
         }),
-        accounts, stock, stats
+        accounts, stock, stats,
+        role: authz.role, perms: perms, agentName: authz.name || ""
       });
       return;
     }
 
     if (action === "admin_receipt") {
+      if (!perms.topups) { res.status(403).json({ ok: false, error: "perm" }); return; }
       const { data } = await readData();
       const t = data.topups.find(function (x) { return x.id === body.id; });
       if (!t || !t.receiptPath) { res.status(404).json({ ok: false, error: "receipt" }); return; }
@@ -278,6 +346,7 @@ export default async function handler(req, res) {
     }
 
     if (action === "admin_transfer_toggle") {
+      if (!perms.accounts) { res.status(403).json({ ok: false, error: "perm" }); return; }
       const r = await transact("transfer toggle", function (data) {
         const a = findAccount(data, String(body.phone || "").replace(/[^0-9]/g, ""));
         if (!a) return { abort: true, status: 404, payload: { ok: false, error: "account" } };
@@ -290,6 +359,7 @@ export default async function handler(req, res) {
     }
 
     if (action === "admin_confirm" || action === "admin_reject") {
+      if (!perms.topups) { res.status(403).json({ ok: false, error: "perm" }); return; }
       const confirm = action === "admin_confirm";
       const r = await transact(action, function (data) {
         const t = data.topups.find(function (x) { return x.id === body.id; });
@@ -313,6 +383,7 @@ export default async function handler(req, res) {
     }
 
     if (action === "admin_stock_add") {
+      if (!perms.stock) { res.status(403).json({ ok: false, error: "perm" }); return; }
       const pid = String(body.productId || "");
       const vn = String(body.variant || "").trim();
       const codes = String(body.codes || "").split("\n").map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 500);

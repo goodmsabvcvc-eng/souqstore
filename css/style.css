@@ -446,3 +446,11 @@ body.light .m-stock.out{color:#DC2626}
 .v-price2 s{color:var(--muted);font-weight:400}
 body.light .v-stock{color:#15803D;background:rgba(21,128,61,.1)}
 body.light .variant.out .v-stock{color:#DC2626;background:rgba(220,38,38,.08)}
+
+/* ---------- product images + delivery sections ---------- */
+.tile-img{padding:0;overflow:hidden}
+.tile-img img{width:100%;height:100%;object-fit:cover;display:block}
+.sub-head{font-size:13px;font-weight:800;color:var(--muted);margin:10px 2px 6px}
+.sec-sub{display:block;font-size:11.5px;color:var(--muted);font-weight:600;margin-top:3px}
+.sec-head{flex-wrap:wrap}
+.sec-sub{flex-basis:100%;text-align:center}

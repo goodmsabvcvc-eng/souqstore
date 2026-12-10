@@ -35,7 +35,7 @@
   </header>
 
   <main class="admin-main">
-    <section class="admin-card">
+    <section class="admin-card" id="secSettings">
       <h2>إعدادات المتجر</h2>
       <label class="admin-label" for="edName">اسم المتجر</label>
       <input class="admin-input" id="edName">
@@ -43,39 +43,41 @@
       <input class="admin-input" id="edSlogan">
       <label class="admin-label" for="edWa">رقم الواتساب لاستقبال الطلبات (بالمفتاح الدولي، بدون +)</label>
       <input class="admin-input" id="edWa" inputmode="numeric" dir="ltr">
+      <label class="admin-label" for="edSupport">رقم الدعم الفني (يظهر للزبائن كدعم فني — اتركه فارغا ليختفي)</label>
+      <input class="admin-input" id="edSupport" inputmode="numeric" dir="ltr">
       <label class="admin-label">طرق استقبال شحن الرصيد</label>
       <p class="admin-hint">فعّل الطرق اللي تستقبل عليها، وحط رقم الحساب/المحفظة واسم صاحب الحساب لكل طريقة — بتظهر للزبون في صفحة الشحن وبيختار الطريقة اللي حول عليها.</p>
       <div id="pmEditor"></div>
       <button class="mini-btn" id="pmAdd" type="button">+ إضافة طريقة دفع</button>
     </section>
 
-    <section class="admin-card">
+    <section class="admin-card" id="secCurrency">
       <h2>العملات والأسعار</h2>
       <label class="admin-label" for="edRate">سعر الدولار بالجنيه (لعرض الأسعار بالجنيه)</label>
       <input class="admin-input" id="edRate" inputmode="numeric" dir="ltr">
       <p class="admin-hint">كل الأسعار تُدخل بالدولار، والموقع يحوّلها تلقائيا للجنيه بهذا السعر.</p>
     </section>
 
-    <section class="admin-card">
+    <section class="admin-card" id="secCats">
       <h2>الأقسام</h2>
       <div id="catsEditor"></div>
       <button class="btn-ghost btn-sm" id="addCatBtn">+ إضافة قسم</button>
     </section>
 
-    <section class="admin-card">
+    <section class="admin-card" id="secProducts">
       <h2>المنتجات</h2>
       <p class="admin-hint">الباقات: سطر لكل باقة — اسم الباقة | السعر | سعر مخفض (اختياري). مثال: 60 شدة | 0.99 | 0.79</p>
       <div id="productsEditor"></div>
       <button class="btn-ghost btn-sm" id="addProdBtn">+ إضافة منتج</button>
     </section>
 
-    <section class="admin-card">
+    <section class="admin-card" id="secTopups">
       <h2>طلبات شحن الرصيد</h2>
       <p class="admin-hint">راجع التحويل في بنكك ثم أكد الطلب ليُضاف الرصيد للزبون فورا.</p>
       <div id="topupsList"></div>
     </section>
 
-    <section class="admin-card">
+    <section class="admin-card" id="secStock">
       <h2>مخزون الأكواد (التسليم التلقائي ⚡)</h2>
       <p class="admin-hint">المنتجات التلقائية فقط تظهر هنا. أضف الأكواد الجاهزة لكل باقة (سطر لكل كود)، والمشتري يستلم كودا منها لحظيا عند الشراء برصيده. المنتجات اليدوية تصل طلباتها عبر واتساب ولا تحتاج مخزونا.</p>
       <label class="admin-label" for="stockProduct">المنتج</label>
@@ -87,6 +89,22 @@
       <textarea class="admin-input admin-textarea" id="stockCodes" rows="4" dir="ltr"></textarea>
       <button class="btn-primary btn-sm" id="stockAddBtn" style="margin-top:.6rem">إضافة للمخزون</button>
       <p class="admin-hint" id="stockMsg"></p>
+    </section>
+
+    <section class="admin-card" id="secAgents">
+      <h2>الوكلاء (دخول بصلاحيات محددة)</h2>
+      <p class="admin-hint">الوكيل يدخل لوحة التحكم بكلمة مرور خاصة به، ويشتغل نيابة عنك بالصلاحيات اللي تحددها فقط: تأكيد طلبات الشحن و/أو إدارة مخزون الأكواد. لا يستطيع تغيير الإعدادات أو الأسعار أو المنتجات.</p>
+      <div id="agentsList"></div>
+      <div class="pm-row" style="margin-top:.5rem">
+        <input class="admin-input" id="agName" placeholder="اسم الوكيل" style="flex:1.2;min-width:100px">
+        <input class="admin-input" id="agPass" placeholder="كلمة مرور (4+ أحرف)" dir="ltr" style="flex:1.2;min-width:110px">
+      </div>
+      <div class="pm-row">
+        <label class="pm-on"><input type="checkbox" id="agTopups" checked> تأكيد طلبات الشحن</label>
+        <label class="pm-on"><input type="checkbox" id="agStock" checked> إدارة مخزون الأكواد</label>
+      </div>
+      <button class="mini-btn" id="agAdd" type="button">+ إضافة وكيل</button>
+      <p class="admin-hint" id="agMsg"></p>
     </section>
 
     <section class="admin-card">

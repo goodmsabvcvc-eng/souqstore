@@ -118,3 +118,4 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .var-row .v-name{flex:1.6}
 .var-row .v-price,.var-row .v-sale{flex:1;min-width:64px}
 .var-del{padding:.35rem .55rem !important}
+.p-imgprev{max-width:120px;max-height:80px;border-radius:10px;margin-top:.4rem;border:1px solid var(--line);object-fit:cover}

@@ -11,22 +11,53 @@
     el.className = "admin-status" + (cls ? " " + cls : "");
   }
 
+  var role = "owner", perms = { topups: true, stock: true, view: true, accounts: true };
+
+  function applyRole() {
+    if (role === "owner") return;
+    ["secSettings", "secCurrency", "secCats", "secProducts", "secAgents"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.hidden = true;
+    });
+    if (!perms.topups) { var t = document.getElementById("secTopups"); if (t) t.hidden = true; }
+    if (!perms.stock) { var k = document.getElementById("secStock"); if (k) k.hidden = true; }
+    var sb = document.getElementById("saveBtn");
+    if (sb) sb.hidden = true;
+  }
+
   function login() {
     password = $("#passInput").value;
-    fetch("/api/save-config", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password: password, check: true })
-    }).then(function (r) {
-      if (r.ok) {
+    walletAdmin("admin_state").then(function (res) {
+      if (res.ok) {
+        role = res.role || "owner";
+        perms = res.perms || perms;
+        window._wallet = res;
         $("#loginView").hidden = true;
         $("#editorView").hidden = false;
-        loadConfig();
+        applyRole();
+        if (role === "owner") loadConfig();
+        else {
+          status("دخلت كوكيل" + (res.agentName ? " (" + res.agentName + ")" : "") + " — صلاحياتك محددة من صاحب المتجر", "ok");
+          renderStats(res.stats || {});
+          renderTopups(res.topups || []);
+          renderAccounts(res.accounts || []);
+          renderSales(res.purchases || []);
+          window._stock = res.stock || {};
+          loadConfigForStock();
+        }
       } else {
         $("#loginError").hidden = false;
         password = "";
       }
     }).catch(function () { $("#loginError").hidden = false; });
+  }
+
+  // Agents need the product list only for the stock form.
+  function loadConfigForStock() {
+    fetch("/api/config?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : fetch("config.json").then(function (r2) { return r2.json(); }); }).then(function (cfg) {
+      config = cfg;
+      renderStockForm();
+    }).catch(function () {});
   }
 
   function getMethods(cfg) {
@@ -74,6 +105,7 @@
       $("#edName").value = cfg.store.name || "";
       $("#edSlogan").value = cfg.store.slogan || "";
       $("#edWa").value = cfg.store.whatsapp || "";
+      $("#edSupport").value = cfg.store.support || "";
       config.paymentMethods = getMethods(cfg);
       renderPayMethods();
       $("#edRate").value = cfg.currencies.rate || "";
@@ -81,6 +113,7 @@
       renderProducts();
       renderStockForm();
       loadWallet();
+      if (role === "owner") walletAdmin("admin_agents").then(function (res) { if (res.ok) { var ev = new Event("agents"); window._agents = res.agents; document.querySelector("#agentsList") && (function(list){ var box=document.querySelector("#agentsList"); box.innerHTML = list.length ? list.map(function(g){ var ps=[]; if(g.perms&&g.perms.topups) ps.push("طلبات الشحن"); if(g.perms&&g.perms.stock) ps.push("المخزون"); return '<div class="pm-row"><b style="flex:1">'+esc(g.name)+'</b><small style="flex:2;color:var(--muted)">'+(ps.join(" + ")||"بدون صلاحيات")+'</small><button class="mini-btn danger ag-del" data-id="'+esc(g.id)+'" type="button">حذف</button></div>'; }).join("") : '<p class="admin-hint">لا وكلاء بعد.</p>'; })(res.agents); } });
       status("تم تحميل المحتوى الحالي", "ok");
     });
   }
@@ -114,6 +147,12 @@
         + '<label class="admin-label">طريقة التسليم</label><select class="admin-input p-delivery">'
         + '<option value="manual"' + (p.delivery === "auto" ? "" : " selected") + '>يدوي — الطلب عبر واتساب</option>'
         + '<option value="auto"' + (p.delivery === "auto" ? " selected" : "") + '>تلقائي — كود فوري من المخزون ⚡</option></select>'
+        + '<label class="admin-label">صورة المنتج (اختياري — تظهر بدل الأيقونة)</label>'
+        + '<div class="prod-row">'
+        + '<div style="flex:2"><input class="admin-input p-image" value="' + esc(p.image || "") + '" placeholder="رابط صورة أو ارفع صورة"></div>'
+        + '<div style="flex:1"><button class="mini-btn p-upimg" type="button">📷 رفع صورة</button><input type="file" class="p-imgfile" accept="image/*" hidden></div>'
+        + "</div>"
+        + (p.image ? '<img class="p-imgprev" src="' + esc(p.image) + '" alt="">' : "")
         + '<div class="prod-row" style="margin-top:.7rem">'
         + '<div style="flex:1"><label class="admin-label" style="margin-top:0">أيقونة (إيموجي)</label><input class="admin-input p-icon" value="' + esc(p.icon || "") + '"></div>'
         + '<div style="flex:2"><label class="admin-label" style="margin-top:0">نص البطاقة (إنجليزي اختياري)</label><input class="admin-input p-tile" value="' + esc(p.tile || "") + '"></div>'
@@ -147,6 +186,7 @@
     cfg.store.name = $("#edName").value.trim();
     cfg.store.slogan = $("#edSlogan").value.trim();
     cfg.store.whatsapp = $("#edWa").value.replace(/[^0-9]/g, "");
+    cfg.store.support = $("#edSupport").value.replace(/[^0-9]/g, "");
     cfg.paymentMethods = collectMethods();
     var firstOn = cfg.paymentMethods.filter(function (m) { return m.enabled; })[0];
     cfg.store.bankak = firstOn ? firstOn.number : "";
@@ -161,6 +201,7 @@
       p.name = el.querySelector(".p-name").value.trim();
       p.category = el.querySelector(".p-cat").value;
       p.icon = el.querySelector(".p-icon").value.trim();
+      p.image = el.querySelector(".p-image").value.trim();
       p.tile = el.querySelector(".p-tile").value.trim();
       p.note = el.querySelector(".p-note").value.trim();
       p.inputLabel = el.querySelector(".p-inputlabel").value.trim();
@@ -422,6 +463,76 @@
       config.paymentMethods.splice(parseInt(b.getAttribute("data-i"), 10), 1);
       renderPayMethods();
     });
+    // product image upload (owner): compress client-side, store as repo asset
+    $("#productsEditor").addEventListener("click", function (e) {
+      var b = e.target.closest(".p-upimg");
+      if (!b) return;
+      var d = b.closest(".prod-editor");
+      d.querySelector(".p-imgfile").click();
+    });
+    $("#productsEditor").addEventListener("change", function (e) {
+      var f = e.target.closest(".p-imgfile");
+      if (!f || !f.files || !f.files[0]) return;
+      var d = f.closest(".prod-editor");
+      var i = parseInt(d.getAttribute("data-i"), 10);
+      var pid = (config.products[i] && config.products[i].id) || ("p" + i);
+      var file = f.files[0];
+      var img = new Image();
+      img.onload = function () {
+        var max = 800;
+        var sc = Math.min(1, max / Math.max(img.width, img.height));
+        var cv = document.createElement("canvas");
+        cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        var dataUri = cv.toDataURL("image/jpeg", 0.72);
+        status("جارٍ رفع الصورة...", "");
+        fetch("/api/upload-image", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: password, productId: pid, image: dataUri })
+        }).then(function (r) { return r.json(); }).then(function (res) {
+          if (res.ok) {
+            d.querySelector(".p-image").value = res.path;
+            var prev = d.querySelector(".p-imgprev");
+            if (!prev) { prev = document.createElement("img"); prev.className = "p-imgprev"; d.querySelector(".p-image").parentNode.parentNode.after(prev); }
+            prev.src = res.path + "?t=" + Date.now();
+            status("تم رفع الصورة — لا تنسَ حفظ التعديلات", "ok");
+          } else { status("فشل رفع الصورة", "bad"); }
+        }).catch(function () { status("فشل رفع الصورة", "bad"); });
+      };
+      img.src = URL.createObjectURL(file);
+      f.value = "";
+    });
+
+    // agents manager (owner)
+    function renderAgents(list) {
+      $("#agentsList").innerHTML = (list && list.length) ? list.map(function (g) {
+        var ps = [];
+        if (g.perms && g.perms.topups) ps.push("طلبات الشحن");
+        if (g.perms && g.perms.stock) ps.push("المخزون");
+        return '<div class="pm-row"><b style="flex:1">' + esc(g.name) + '</b><small style="flex:2;color:var(--muted)">' + (ps.join(" + ") || "بدون صلاحيات") + '</small>'
+          + '<button class="mini-btn danger ag-del" data-id="' + esc(g.id) + '" type="button">حذف</button></div>';
+      }).join("") : '<p class="admin-hint">لا وكلاء بعد.</p>';
+    }
+    function loadAgents() {
+      walletAdmin("admin_agents").then(function (res) { if (res.ok) renderAgents(res.agents); });
+    }
+    $("#agAdd").addEventListener("click", function () {
+      var name = $("#agName").value.trim(), pass = $("#agPass").value;
+      var msg = $("#agMsg");
+      if (!name || pass.length < 4) { msg.textContent = "اكتب اسم الوكيل وكلمة مرور 4 أحرف فأكثر."; return; }
+      msg.textContent = "جارٍ الحفظ...";
+      walletAdmin("admin_agent_save", { name: name, pass: pass, topups: $("#agTopups").checked, stock: $("#agStock").checked }).then(function (res) {
+        if (res.ok) { msg.textContent = "تمت إضافة الوكيل ✓ — كلمة مرور دخوله هي اللي كتبتها."; $("#agName").value = ""; $("#agPass").value = ""; loadAgents(); }
+        else { msg.textContent = res.error === "exists" ? "الاسم مسجل لوكيل آخر." : "تعذر الحفظ."; }
+      }).catch(function () { msg.textContent = "فشل الاتصال."; });
+    });
+    $("#agentsList").addEventListener("click", function (e) {
+      var b = e.target.closest(".ag-del");
+      if (!b) return;
+      if (!confirm("حذف هذا الوكيل؟")) return;
+      walletAdmin("admin_agent_delete", { id: b.getAttribute("data-id") }).then(function (res) { if (res.ok) loadAgents(); });
+    });
+    if (role === "owner") loadAgents();
     setAuthModeAdmin();
     $("#topupsList").addEventListener("click", function (e) {
       var c = e.target.closest(".t-confirm"), r = e.target.closest(".t-reject"), rc = e.target.closest(".t-receipt");
