@@ -6,7 +6,7 @@
     "announce": "شحن فوري على مدار الساعة",
     "bankak": "3440378",
     "support": "249113129256",
-    "topupWarning": "تأكد من رقم الحساب قبل التحويل",
+    "topupWarning": "",
     "topupEta": ""
   },
   "currencies": {
@@ -87,7 +87,7 @@
       ],
       "inputLabel": "اكتب الايدي هنا",
       "delivery": "auto",
-      "image": "assets/p-ff-diamonds-mxha6ohg.jpg"
+      "image": ""
     },
     {
       "id": "efootball",
