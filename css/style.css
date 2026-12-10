@@ -492,3 +492,4 @@ body.light .variant.out .v-stock{color:#DC2626;background:rgba(220,38,38,.08)}
 .txn-amt{font-weight:900;font-size:14.5px;flex:none}
 .txn-amt.pos{color:#16A34A}
 .txn-amt.neg{color:#DC2626}
+.acct-head{padding-inline-start:52px}
