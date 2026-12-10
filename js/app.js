@@ -466,6 +466,10 @@
   var acctData = null;
   var authMode = "login";
 
+  function acctCred() {
+    return acct && acct.email ? { email: acct.email, pin: acct.pin } : { phone: acct ? acct.phone : "", pin: acct ? acct.pin : "" };
+  }
+
   function walletCall(action, extra) {
     var payload = Object.assign({ action: action }, extra || {});
     return fetch("/api/wallet", {
@@ -477,7 +481,7 @@
 
   function refreshAccount() {
     if (!acct) return Promise.resolve();
-    return walletCall("login", { phone: acct.phone, pin: acct.pin }).then(function (res) {
+    return walletCall("login", acctCred()).then(function (res) {
       if (res.ok) { acctData = res.account; renderAccount(); updateBuyBtn(); }
       else if (res.error === "auth") { logout(); }
     }).catch(function () {});
@@ -579,12 +583,45 @@
     closeAcct();
   }
 
+  /* ---------- Google sign-in (GIS) ---------- */
+  var googleReady = false;
+  function initGoogle() {
+    var cid = state.config && state.config.integrations && state.config.integrations.googleClientId;
+    var wrap = $("#googleWrap");
+    if (!wrap) return;
+    if (!cid) { wrap.hidden = true; return; }
+    wrap.hidden = false;
+    if (googleReady || !window.google || !google.accounts) return;
+    googleReady = true;
+    google.accounts.id.initialize({ client_id: cid, callback: onGoogleCred });
+    google.accounts.id.renderButton($("#googleBtn"), { theme: "outline", size: "large", width: 280, text: "continue_with", locale: "ar" });
+  }
+  function onGoogleCred(resp) {
+    var err = $("#authError");
+    err.hidden = true;
+    walletCall("google_auth", { idToken: resp.credential }).then(function (res) {
+      if (res.ok) {
+        acct = { email: res.email, pin: res.pin };
+        localStorage.setItem("souq_acct", JSON.stringify(acct));
+        acctData = res.account;
+        updateAuthUI();
+        closeAcct(); openAcct(); updateBuyBtn();
+      } else {
+        err.textContent = res.error === "disabled" ? "الدخول بقوقل غير مفعل بعد." : "تعذر الدخول بقوقل، حاول مجددا.";
+        err.hidden = false;
+      }
+    }).catch(function () { err.textContent = "فشل الاتصال، حاول مجددا."; err.hidden = false; });
+  }
+
   function setAuthMode(mode) {
     authMode = mode;
     $("#authTitle").textContent = mode === "login" ? "تسجيل الدخول" : "حساب جديد";
     $("#nameWrap").hidden = mode === "login";
     $("#authGo").textContent = mode === "login" ? "دخول" : "تسجيل";
     $("#authSwitch").textContent = mode === "login" ? "ليس لديك حساب؟ سجل الآن" : "لديك حساب؟ ادخل";
+    var tl = $("#tabLogin"), ts = $("#tabSignup");
+    if (tl) tl.classList.toggle("on", mode === "login");
+    if (ts) ts.classList.toggle("on", mode === "signup");
     $("#authError").hidden = true;
   }
 
@@ -661,7 +698,7 @@
     var prep = file ? compressReceipt(file) : Promise.resolve(null);
     prep.then(function (dataUri) {
       var ms = payMethods();
-      var payload = { phone: acct.phone, pin: acct.pin, amount: amount, currency: $("#topupCur").value, txnNo: txn, method: ms[selMethod] ? ms[selMethod].name : "" };
+      var payload = Object.assign(acctCred(), { amount: amount, currency: $("#topupCur").value, txnNo: txn, method: ms[selMethod] ? ms[selMethod].name : "" });
       if (dataUri) payload.receipt = dataUri;
       return walletCall("topup_request", payload);
     }).then(function (res) {
@@ -723,7 +760,7 @@
     var btn = $("#mBuy");
     btn.disabled = true;
     btn.textContent = "جارٍ تنفيذ الشراء…";
-    walletCall("buy", { phone: acct.phone, pin: acct.pin, productId: p.id, variant: state.variant, ref: $("#mInput").value.trim() }).then(function (res) {
+    walletCall("buy", Object.assign(acctCred(), { productId: p.id, variant: state.variant, ref: $("#mInput").value.trim() })).then(function (res) {
       if (res.ok) {
         closeModal();
         $("#codeProduct").textContent = p.name + " — " + v.name;
@@ -764,8 +801,9 @@
 
     fetch("config.json").then(function (r) { return r.json(); }).then(function (local) {
       applyConfig(local);
+      initGoogle();
       fetch("/api/config?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).then(function (remote) {
-        if (remote && remote.products && JSON.stringify(remote) !== JSON.stringify(local)) applyConfig(remote);
+        if (remote && remote.products && JSON.stringify(remote) !== JSON.stringify(local)) { applyConfig(remote); initGoogle(); }
       }).catch(function () {});
     });
 
@@ -809,6 +847,12 @@
     $("#acctHome").addEventListener("click", goHome);
     $("#drawerClose").addEventListener("click", closeAll);
     updateAuthUI();
+    $("#tabLogin").addEventListener("click", function () { setAuthMode("login"); });
+    $("#tabSignup").addEventListener("click", function () { setAuthMode("signup"); });
+    var gsi = document.createElement("script");
+    gsi.src = "https://accounts.google.com/gsi/client"; gsi.async = true; gsi.defer = true;
+    gsi.onload = function () { initGoogle(); };
+    document.head.appendChild(gsi);
     $("#drawerLogin").addEventListener("click", function () { closeAll(); openAcct(); });
     $("#drawerLogout").addEventListener("click", function () { closeAll(); logout(); });
     $("#drawerOverlay").addEventListener("click", closeAll);
@@ -846,7 +890,7 @@
       if (!to || !(amount > 0)) { msg.textContent = "اكتب رقم هاتف المستلم والمبلغ."; msg.hidden = false; return; }
       var btn = $("#trGo");
       btn.disabled = true; btn.textContent = "جارٍ الإرسال…";
-      walletCall("transfer", { phone: acct.phone, pin: acct.pin, to: to, amount: amount }).then(function (res) {
+      walletCall("transfer", Object.assign(acctCred(), { to: to, amount: amount })).then(function (res) {
         btn.disabled = false; btn.textContent = "إرسال التحويل";
         if (res.ok) {
           msg.textContent = "تم التحويل إلى " + (res.toName || to) + ".";

@@ -350,11 +350,16 @@
 
   function showAccountDetail(phone) {
     var w = window._wallet || {};
-    var a = (w.accounts || []).find(function (x) { return x.phone === phone; });
+    var a = (w.accounts || []).find(function (x) {
+      return x.phone === phone || ("acct:" + x.acctNo) === phone;
+    });
     if (!a) return;
-    var tops = (w.topups || []).filter(function (t) { return t.phone === phone; });
-    var buys = (w.purchases || []).filter(function (p) { return p.phone === phone; });
-    var html = '<div class="ad-head"><b>' + escHtml(a.name) + "</b> <small>" + escHtml(a.phone) + (a.acctNo ? " · حساب " + escHtml(a.acctNo) : "") + "</small>"
+    var idKey = a.phone ? { phone: a.phone } : { acct: a.acctNo };
+    var rowKey = a.phone || ("acct:" + a.acctNo);
+    var contact = a.phone || a.email || "";
+    var tops = (w.topups || []).filter(function (t) { return t.phone === contact; });
+    var buys = (w.purchases || []).filter(function (p) { return p.phone === contact; });
+    var html = '<div class="ad-head"><b>' + escHtml(a.name) + "</b> <small>" + escHtml(a.phone || a.email || "") + (a.acctNo ? " · حساب " + escHtml(a.acctNo) : "") + "</small>"
       + '<span class="t-usd">$' + escHtml(a.balance) + "</span>"
       + '<button class="mini-btn' + (a.canTransfer ? " danger" : "") + '" id="adTransfer">' + (a.canTransfer ? "إيقاف صلاحية التحويل" : "منح صلاحية التحويل") + "</button>"
       + '<button class="mini-btn ghost" id="adClose">إغلاق</button></div>';
@@ -388,13 +393,13 @@
     box.scrollIntoView({ block: "start", behavior: "smooth" });
     $("#adClose").addEventListener("click", function () { box.hidden = true; });
     $("#adTransfer").addEventListener("click", function () {
-      walletAdmin("admin_transfer_toggle", { phone: phone, allow: !a.canTransfer }).then(function (res) {
+      walletAdmin("admin_transfer_toggle", Object.assign({ allow: !a.canTransfer }, idKey)).then(function (res) {
         if (!res.ok) return;
         walletAdmin("admin_state").then(function (st) {
           if (!st.ok) return;
           window._wallet = st;
           renderAccounts(st.accounts || []);
-          showAccountDetail(phone);
+          showAccountDetail(rowKey);
         });
       });
     });
@@ -404,13 +409,13 @@
       var msg = $("#adAdjMsg");
       if (!(amt > 0)) { msg.textContent = "أدخل مبلغا صحيحا بالدولار."; return; }
       msg.textContent = "جارٍ التنفيذ...";
-      walletAdmin("admin_adjust", { phone: phone, amount: sign * amt, note: note }).then(function (res) {
+      walletAdmin("admin_adjust", Object.assign({ amount: sign * amt, note: note }, idKey)).then(function (res) {
         if (!res.ok) { msg.textContent = res.error === "balance" ? "الرصيد لا يكفي لهذا السحب." : res.error === "account" ? "الحساب غير موجود." : "تعذر التنفيذ، حاول مجددا."; return; }
         walletAdmin("admin_state").then(function (st) {
           if (!st.ok) return;
           window._wallet = st;
           renderAccounts(st.accounts || []);
-          showAccountDetail(phone);
+          showAccountDetail(rowKey);
         });
       });
     }
@@ -422,7 +427,7 @@
       if (!/^[0-9]{4,8}$/.test(pin)) { msg.textContent = "أدخل رقما سريا من 4 إلى 8 أرقام."; return; }
       if (!confirm("تعيين رقم سري جديد لهذا الزبون؟ تأكد من هويته أولا.")) return;
       msg.textContent = "جارٍ التنفيذ...";
-      walletAdmin("admin_reset_pin", { phone: phone, pin: pin }).then(function (res) {
+      walletAdmin("admin_reset_pin", Object.assign({ pin: pin }, idKey)).then(function (res) {
         if (res.ok) { msg.textContent = "تم التعيين. أرسل الرقم الجديد للزبون."; $("#adNewPin").value = ""; }
         else msg.textContent = res.error === "perm" ? "هذه الصلاحية للمالك فقط." : "تعذر التنفيذ، حاول مجددا.";
       });
@@ -467,7 +472,7 @@
   function renderAccounts(accounts) {
     if (!accounts.length) { $("#accountsList").innerHTML = '<p class="admin-hint">لا حسابات بعد.</p>'; return; }
     $("#accountsList").innerHTML = accounts.map(function (a) {
-      return '<div class="topup-row-item acct-row" data-phone="' + escHtml(a.phone) + '"><div><b>' + escHtml(a.name) + "</b> <small>" + escHtml(a.phone) + (a.acctNo ? " · حساب " + escHtml(a.acctNo) : "") + (a.canTransfer ? ' · وكيل تحويل' : "") + "</small></div><span class=\"t-usd\">$" + escHtml(a.balance) + "</span></div>";
+      return '<div class="topup-row-item acct-row" data-phone="' + escHtml(a.phone || ("acct:" + a.acctNo)) + '"><div><b>' + escHtml(a.name) + "</b> <small>" + escHtml(a.phone || a.email || "") + (a.acctNo ? " · حساب " + escHtml(a.acctNo) : "") + (a.canTransfer ? ' · وكيل تحويل' : "") + "</small></div><span class=\"t-usd\">$" + escHtml(a.balance) + "</span></div>";
     }).join("");
     applyAcctFilter();
   }

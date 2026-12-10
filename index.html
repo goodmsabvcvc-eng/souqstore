@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261210o">
+  <link rel="stylesheet" href="css/style.css?v=20261210p">
 </head>
 <body>
 
@@ -161,6 +161,10 @@
       <button id="acctClose" class="modal-close" aria-label="إغلاق">✕</button>
 
       <div id="acctAuth">
+        <div class="auth-tabs">
+          <button type="button" id="tabLogin" class="auth-tab on">تسجيل الدخول</button>
+          <button type="button" id="tabSignup" class="auth-tab">حساب جديد</button>
+        </div>
         <h3 id="authTitle">تسجيل الدخول</h3>
         <p class="modal-note">ادخل بحسابك أو أنشئ حسابا جديدا للشراء الفوري من رصيدك.</p>
         <div id="nameWrap" hidden>
@@ -173,6 +177,11 @@
         <input id="aPin" class="id-input" type="password" inputmode="numeric" dir="ltr" placeholder="••••">
         <p class="admin-error" id="authError" hidden></p>
         <button id="authGo" class="order-btn">دخول</button>
+        <div id="googleWrap" class="google-wrap" hidden>
+          <div class="auth-or"><span>أو</span></div>
+          <div id="googleBtn" class="google-btn"></div>
+          <small class="auth-hint">ادخل أو سجل مباشرة بحساب قوقل — بدون رقم سري</small>
+        </div>
         <button id="authSwitch" class="switch-btn">ليس لديك حساب؟ سجل الآن</button>
         <a id="authForgot" class="switch-btn auth-forgot" href="#" target="_blank" rel="noopener">نسيت الرقم السري؟ تواصل معنا واتساب</a>
       </div>
@@ -277,6 +286,6 @@
     </div>
   </div>
 
-  <script src="js/app.js?v=20261210o"></script>
+  <script src="js/app.js?v=20261210p"></script>
 </body>
 </html>
