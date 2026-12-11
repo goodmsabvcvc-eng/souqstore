@@ -10,10 +10,21 @@
     "topupEta": "خلال 24 ساعة"
   },
   "currencies": {
-    "rate": 11000,
+    "rate": 12800,
     "usdLabel": "دولار $",
     "sdgLabel": "جنيه سوداني",
-    "list": []
+    "list": [
+      {
+        "code": "EUR",
+        "name": "يورو",
+        "rate": 1.1
+      },
+      {
+        "code": "USTD",
+        "name": "دولار",
+        "rate": 1
+      }
+    ]
   },
   "categories": [
     {
@@ -333,7 +344,7 @@
       "id": "بنكك",
       "name": "بنكك",
       "number": "3440378",
-      "holder": "اواب فوزي",
+      "holder": "اواب فوزي علي",
       "enabled": true
     },
     {
@@ -341,14 +352,14 @@
       "name": "فوري",
       "number": "8655",
       "holder": "اواب",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "كاشي",
       "name": "كاشي",
       "number": "877",
       "holder": "اواب",
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "أوكاش",
