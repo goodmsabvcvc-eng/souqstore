@@ -337,6 +337,50 @@
       "image": "assets/p-pmxhg0ulf-mxhsplbg.jpg",
       "inputLabel": "",
       "delivery": "manual"
+    },
+    {
+      "id": "pmxihpyqw",
+      "name": "منتج جديد",
+      "category": "topup",
+      "available": true,
+      "note": "",
+      "variants": [
+        {
+          "name": "باقة 1",
+          "price": 1
+        },
+        {
+          "name": "باقية",
+          "price": 10
+        },
+        {
+          "name": "باقية",
+          "price": 20
+        },
+        {
+          "name": "باقية",
+          "price": 50
+        },
+        {
+          "name": "باقية",
+          "price": 100
+        },
+        {
+          "name": "باقية",
+          "price": 500
+        },
+        {
+          "name": "باقية",
+          "price": 2000
+        },
+        {
+          "name": "باقية",
+          "price": 3000
+        }
+      ],
+      "image": "assets/p-pmxihpyqw-mxihq6nr.jpg",
+      "inputLabel": "اكتب id بينانس هنا",
+      "delivery": "auto"
     }
   ],
   "paymentMethods": [
