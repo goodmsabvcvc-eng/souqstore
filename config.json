@@ -47,6 +47,11 @@
       "id": "cat5-mxhg01o1",
       "name": "سداد فاتورة استارلينك",
       "image": "assets/p-cat-cat5-mxhg01o1-mxhht48j.jpg"
+    },
+    {
+      "id": "cat6-mxihudnx",
+      "name": "العملات الرقمية",
+      "image": "assets/p-cat-cat6-mxihudnx-mxihuwr2.jpg"
     }
   ],
   "products": [
@@ -340,7 +345,7 @@
     },
     {
       "id": "pmxihpyqw",
-      "name": "منتج جديد",
+      "name": "عملات رقمية",
       "category": "topup",
       "available": true,
       "note": "",
@@ -350,37 +355,37 @@
           "price": 1
         },
         {
-          "name": "باقية",
+          "name": "باقية 10",
           "price": 10
         },
         {
-          "name": "باقية",
+          "name": "باقية 20",
           "price": 20
         },
         {
-          "name": "باقية",
+          "name": "باقية 50",
           "price": 50
         },
         {
-          "name": "باقية",
+          "name": "باقية 100",
           "price": 100
         },
         {
-          "name": "باقية",
+          "name": "باقية 500",
           "price": 500
         },
         {
-          "name": "باقية",
+          "name": "باقية 2000",
           "price": 2000
         },
         {
-          "name": "باقية",
+          "name": "باقية 3000",
           "price": 3000
         }
       ],
       "image": "assets/p-pmxihpyqw-mxihq6nr.jpg",
       "inputLabel": "اكتب id بينانس هنا",
-      "delivery": "auto"
+      "delivery": "manual"
     }
   ],
   "paymentMethods": [
