@@ -6,7 +6,7 @@
 <title>لوحة التحكم</title>
   <script>
   (function () {
-    var build = "20261213f";
+    var build = "20261213g";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -19,7 +19,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=20261213f">
+<link rel="stylesheet" href="css/admin.css?v=20261213g">
 </head>
 <body class="admin-body">
   <div class="admin-store-nav" id="adminLoginBrand"><a href="index.html" class="brand-name">أولاد فوزي ستور</a></div>
@@ -88,6 +88,11 @@
       <h2>صور المتجر</h2>
       <p class="admin-hint">شرائح البانر الرئيسي في أعلى المتجر (تتحرك تلقائيا). ارفع صورا واسعة وواضحة، واكتب عنوانا قصيرا لكل شريحة. صورة غلاف كل قسم تُرفع من قسم «الأقسام» بجانب اسم القسم.</p>
       <div id="heroEditor"></div>
+      <label class="admin-label" for="heroCover">صورة واحدة بدل الشرائح (اختياري)</label><input class="admin-input" id="heroCover" placeholder="رابط HTTPS أو مسار صورة مرفوعة">
+      <button id="heroCoverUpload" type="button" class="mini-btn">رفع صورة المتجر</button><input id="heroCoverFile" type="file" accept="image/*" hidden>
+      <label class="admin-label" for="salesFlow">مسار الشراء</label><select id="salesFlow" class="admin-input"><option value="direct">شراء مباشر مع تأكيد</option><option value="review">مراجعة السلة ثم الدفع</option></select>
+      <label class="pm-on"><input id="featuredCustom" type="checkbox"> عرض المنتجات المحددة فقط في الأكثر مبيعاً</label>
+      <details><summary>ألوان المتجر (اختياري)</summary><p class="admin-hint">الإعدادات الحالية تبقى كما هي حتى تختار أنت تطبيق ألوان مخصصة.</p><label class="pm-on"><input type="checkbox" id="themeCustom"> تطبيق ألوان مخصصة</label><div class="pm-row"><label>اللون الأساسي <input type="color" id="themeAccent" value="#7026dc"></label><label>اللون الثانوي <input type="color" id="themeSecondary" value="#8b5cf6"></label></div></details>
     </section>
 
     <section class="admin-card" id="secCats">
@@ -110,7 +115,20 @@
     </section>
     <section class="admin-card" id="secCoupons">
       <h2>الكوبونات</h2><p class="admin-hint">احفظ المنتجات أولاً، ثم احفظ الكوبونات والتكاليف من هنا. القيم الثابتة والحد الأدنى بالدولار.</p>
-      <div id="couponsEditor"></div><button type="button" class="mini-btn" id="couponAdd">إضافة كوبون</button><button type="button" class="mini-btn" id="commercialSave" disabled>حفظ الكوبونات والتكاليف</button><p id="commercialMsg" class="admin-hint" role="status"></p>
+      <details><summary>الولاء ورصيد الترحيب</summary>
+        <label class="pm-on"><input type="checkbox" id="loyaltyEnabled"> تشغيل نقاط الولاء</label>
+        <label class="admin-label">نقاط الطلب المكتمل<input class="admin-input" id="loyaltyPoints" type="number" min="0"></label>
+        <label class="admin-label">قيمة النقطة بالدولار<input class="admin-input" id="loyaltyValue" type="number" step="0.0001" min="0"></label>
+        <label class="admin-label">عدد النقاط لكل استبدال<input class="admin-input" id="loyaltyMin" type="number" min="1"></label>
+        <label class="admin-label">المنتجات التي تمنح نقاطاً (لا اختيار = الكل)<select class="admin-input" id="loyaltyProducts" multiple size="4"></select></label>
+        <label class="pm-on"><input type="checkbox" id="welcomeEnabled"> ترحيب لأول تسجيل عبر Google موثّق</label>
+        <label class="admin-label">رصيد الترحيب بالدولار<input class="admin-input" id="welcomeAmount" type="number" step="0.01" min="0"></label>
+        <label class="admin-label">مدة الصلاحية بالأيام<input class="admin-input" id="welcomeDays" type="number" min="1"></label>
+        <label class="admin-label">إجمالي عدد المنح المسموح بها<input class="admin-input" id="welcomeCap" type="number" min="1"></label>
+        <label class="admin-label">المنتجات المسموح بها (لا اختيار = الكل)<select class="admin-input" id="welcomeProducts" multiple size="4"></select></label>
+        <p class="admin-hint">الترحيب والمكافآت صالحان للشراء فقط. لا سحب أو تحويل. يُحسب الحد على كل المنح السابقة.</p>
+      </details>
+      <div id="couponsEditor"></div><button type="button" class="mini-btn" id="couponAdd">إضافة كوبون</button><button type="button" class="mini-btn" id="commercialSave" disabled>حفظ الكوبونات والتكاليف والمكافآت</button><p id="commercialMsg" class="admin-hint" role="status"></p>
     </section>
     <section class="admin-card" id="secOrders">
       <h2>الطلبات</h2>
@@ -206,6 +224,7 @@
   </div>
 </div>
 
-<script src="js/admin.js?v=20261213f"></script>
+<script src="js/admin.js?v=20261213g"></script>
+  <script src="js/i18n.js?v=20261213g"></script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 /* static info pages: shared header + drawer, store name and WhatsApp links from live config */
 (function () {
+  const esc=s=>String(s||"").replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[m]);
   /* inject the same sticky header (with the ☰ menu) and drawer as the store home */
   document.body.insertAdjacentHTML("afterbegin",
     '<header class="page-head"><div class="wrap page-head-in">'
@@ -47,15 +48,16 @@
 
   fetch("/api/config").then(function (r) { return r.json(); }).then(function (cfg) {
     var s = (cfg && cfg.store) || {};
+    if(s.palette?.enabled){if(/^#[0-9a-f]{6}$/i.test(s.palette.accent))document.body.style.setProperty('--accent',s.palette.accent);if(/^#[0-9a-f]{6}$/i.test(s.palette.secondary))document.body.style.setProperty('--violet',s.palette.secondary);}
     var name = s.name || "المتجر";
     document.querySelectorAll("[data-store]").forEach(function (el) { el.textContent = name; });
     var pn = document.getElementById("pgName"); if (pn) pn.textContent = "أولاد فوزي ستور";
     var pb = document.getElementById("pgBadge"); if (pb) pb.textContent = name.trim().charAt(0);
     var db = document.getElementById("pgDrawerBrand"); if (db) db.textContent = name;
     document.title = document.title + " — " + name;
-    var games = (cfg && cfg.categories) || [];
+    var games = ((cfg && cfg.categories) || []).filter(c=>c.visible!==false);
     document.getElementById("pgGamesSub").innerHTML = games.map(function (c) {
-      return '<a href="index.html#cat-' + c.id + '">' + (c.name || "") + "</a>";
+      return '<a href="index.html#cat-' + encodeURIComponent(c.id) + '">' + esc(c.name) + "</a>";
     }).join("");
   }).catch(function () {});
 

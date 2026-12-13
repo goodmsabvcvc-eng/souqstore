@@ -797,3 +797,14 @@ html,body{overflow-x:clip}
 .sheet-nav .modal-close:not(.modal-menu):not(.modal-home){grid-column:4;grid-row:1}
 #currencySelect{max-width:125px;background:var(--card-2);color:var(--text);border:0;font-family:inherit}
 .ci-qty{width:65px;padding:4px 7px}.cart-foot #cartCoupon{margin:.25rem 0}.cart-foot #cartPay{width:100%;margin-top:.4rem}
+
+@media(prefers-reduced-motion:no-preference){button:not(:disabled):active{transform:scale(.985)}button[aria-busy="true"]{animation:souqBusy 1s ease-in-out infinite alternate}}
+@keyframes souqBusy{to{opacity:.68}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+.language-switch{white-space:nowrap;padding-inline:5px}.page-head-in{position:relative}.page-head-in .language-switch{position:absolute;inset-inline-end:45px;top:13px}@media(max-width:420px){.search-row .language-switch{font-size:10px}}
+html[dir=ltr] .search-input{padding-inline-start:42px;padding-inline-end:12px;min-width:0}
+html[dir=ltr] .search-ic{inset-inline-start:17px}
+
+.ci-info label{display:flex;gap:.35rem;align-items:center;margin-top:.2rem}.ci-info small{display:block}
+html[dir=ltr] #rewardsBox{text-align:start}

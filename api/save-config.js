@@ -45,6 +45,8 @@ export default async function handler(req, res) {
 function validateConfig(c) {
   if (!c || typeof c !== "object" || Array.isArray(c)) return "shape";
   if (!c.store || typeof c.store.name !== "string" || typeof c.store.whatsapp !== "string") return "store";
+  if(c.store.palette && (typeof c.store.palette.enabled!=='boolean'||!/^#[0-9a-f]{6}$/i.test(c.store.palette.accent)||!/^#[0-9a-f]{6}$/i.test(c.store.palette.secondary)))return 'palette';
+  if(c.hero?.cover && !(/^https:\/\//.test(c.hero.cover)||/^assets\//.test(c.hero.cover)))return 'image';
   if (!c.currencies || typeof c.currencies.rate !== "number" || !(c.currencies.rate > 0)) return "currencies";
   const list=c.currencies.list || [];
   if(!Array.isArray(list)||list.length>20||list.some(x=>!x||!/^([A-Z]{3,5})$/.test(x.code)||['USD','SDG'].includes(x.code)||!Number.isFinite(x.rate)||x.rate<=0||typeof x.name!=='string')||new Set(list.map(x=>x.code)).size!==list.length)return 'currencies';

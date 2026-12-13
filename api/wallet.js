@@ -146,10 +146,50 @@ function ledger(a, units, type, id, at) {
   a.balance = (Math.round(a.balance * 100) + units) / 100;
   if (units) (a.transactions ||= []).push({type,amount:units/100,note:'طلب ' + id,orderId:id,at});
 }
+function validRewards(r,cfg){
+  const ids=x=>Array.isArray(x)&&x.length<=200&&x.every(id=>cfg.products.some(p=>p.id===id));
+  const l=r.loyalty,w=r.welcome;
+  return l&&w&&typeof l.enabled==='boolean'&&typeof w.enabled==='boolean'&&ids(l.products)&&ids(w.products)&&(!l.enabled||(Number.isInteger(l.points)&&l.points>=1&&l.points<=1000&&Number.isFinite(l.value)&&l.value>=0.0001&&l.value<=1&&Number.isInteger(l.min)&&l.min>=1&&l.min<=100000&&l.min*l.value>=0.01&&l.min*l.value<=100))&&(!w.enabled||(Number.isFinite(w.amount)&&w.amount>=0.01&&w.amount<=20&&Number.isInteger(w.days)&&w.days>=1&&w.days<=365&&Number.isInteger(w.cap)&&w.cap>=1&&w.cap<=1000));
+}
+function rewardRules(data){return data.commercial?.rewards || {};}
+function grantWelcome(data,account,subject){
+  const w=rewardRules(data).welcome;
+  if(!w?.enabled || !subject || account.welcome || !account.googleJoined) return;
+  const claims=data.welcomeClaims ||= [];
+  if(claims.length>=w.cap || claims.some(x=>x.subject===subject || x.email===account.email))return;
+  account.welcome={units:Math.round(w.amount*100),expires:new Date(Date.now()+w.days*86400000).toISOString(),products:w.products||[]};
+  claims.push({subject,email:account.email,account:account.acctNo,at:new Date().toISOString()});
+}
+function bonuses(a,p){
+  const valid=x=>x?.units>0 && Date.now()<Date.parse(x.expires) && (!(x.products||[]).length || x.products.includes(p));
+  return {welcome:valid(a.welcome)?a.welcome.units:0,loyalty:valid(a.loyaltyCredit)?a.loyaltyCredit.units:0};
+}
+function chargeOrder(account,order,units,at){
+  const bonus=bonuses(account,order.productId), welcome=Math.min(units,bonus.welcome), loyalty=Math.min(units-welcome,bonus.loyalty), paid=units-welcome-loyalty;
+  if(Math.round(account.balance*100)<paid)return false;
+  if(welcome)account.welcome.units-=welcome;
+  if(loyalty)account.loyaltyCredit.units-=loyalty;
+  order.charge={welcome,loyalty,paid};ledger(account,-paid,'buy',order.id,at);return true;
+}
+function refundOrder(account,order,units,at){
+  const charge=order.charge||{paid:units,welcome:0,loyalty:0};
+  if(charge.welcome&&account.welcome)account.welcome.units+=charge.welcome;
+  if(charge.loyalty&&account.loyaltyCredit)account.loyaltyCredit.units+=charge.loyalty;
+  ledger(account,charge.paid,'refund',order.id,at);
+  return charge.paid/100;
+}
+function rewardOrder(data,account,order,at){
+  const l=rewardRules(data).loyalty;
+  if(!l?.enabled || order.pointsAwarded || !(order.charge?.paid>0) || (l.products?.length&&!l.products.includes(order.productId)))return;
+  const points=l.points;
+  if(!Number.isSafeInteger(points)||points<1)return;
+  order.pointsAwarded=points;account.points=(account.points||0)+points;
+  (account.pointsLog ||= []).push({amount:points,kind:'earned',order:order.id,at});
+}
 function catalogItem(cfg, pid, vi) {
   const p = (cfg.products || []).find(x => x.id === pid);
   const v = Number.isInteger(vi) && p?.variants?.[vi];
-  return p && p.available !== false && v ? {p,v} : null;
+  return p && p.available !== false && v && !(cfg.categories||[]).some(c=>c.id===p.category&&c.visible===false) ? {p,v} : null;
 }
 function skuCost(data,p,v,qty) {
   const cost=(data.commercial?.costs||[]).find(x=>x.productId===p.id&&x.variant===v.name)?.usd;
@@ -203,7 +243,10 @@ function cartTerms(cfg,data,account,body) {
     let previous=0, accumulated=0;eligible.forEach(x=>{accumulated+=x.subtotal;const allocated=Math.floor(discount*accumulated/basis);x.discount=allocated-previous;previous=allocated;});
   }
   const total=subtotal-discount;
-  const quote={currency,rate,subtotal,discount,total,lines:items.map(x=>({product:x.p.name,variant:x.v.name,qty:x.qty,unit:x.unit,discount:x.discount,total:x.subtotal-x.discount}))};
+  const availableBonus={welcome:account?.welcome?.units||0,loyalty:account?.loyaltyCredit?.units||0};
+  let promotional=0;
+  for(const x of items){const b=account?bonuses(account,x.p.id):{welcome:0,loyalty:0};const need=x.subtotal-x.discount;const w=Math.min(need,b.welcome,availableBonus.welcome);const l=Math.min(need-w,b.loyalty,availableBonus.loyalty);availableBonus.welcome-=w;availableBonus.loyalty-=l;promotional+=w+l;}
+  const quote={currency,rate,subtotal,discount,total,promotional,paid:total-promotional,lines:items.map(x=>({product:x.p.name,variant:x.v.name,qty:x.qty,unit:x.unit,discount:x.discount,total:x.subtotal-x.discount}))};
   const stamp=createHash('sha256').update(JSON.stringify([quote,key,lines.map(l=>[l.productId,l.variant,l.ref || ''])])).digest('hex');
   return {items,quote,key,stamp};
 }
@@ -252,6 +295,7 @@ function publicAccount(a, data) {
     email: a.email || "",
     acctNo: a.acctNo || "",
     balance: a.balance,
+    rewards:{points:a.points||0,pointsLog:(a.pointsLog||[]).slice(-30).reverse(),welcome:a.welcome&&Date.now()<Date.parse(a.welcome.expires)?{amount:a.welcome.units/100,expires:a.welcome.expires,products:a.welcome.products||[]}:null,loyaltyCredit:a.loyaltyCredit&&Date.now()<Date.parse(a.loyaltyCredit.expires)?a.loyaltyCredit.units/100:0,min:rewardRules(data).loyalty?.enabled?rewardRules(data).loyalty.min:0,value:rewardRules(data).loyalty?.enabled?rewardRules(data).loyalty.value:0},
     canTransfer: transferPolicy(data, a).allowed,
     topups: data.topups.filter(function (t) { return t.phone === contact; }).map(function (t) {
       return { id: t.id, amount: t.amount, currency: t.currency, usd: t.usd, status: t.status, at: t.at };
@@ -349,8 +393,9 @@ export default async function handler(req, res) {
         let a = data.accounts.find(function (x) { return x.email === email; });
         if (!a) {
           data.acctSeq = data.acctSeq || 100000;
-          a = { phone: "", email: email, pinHash: "", name: name, acctNo: String(++data.acctSeq), balance: 0, transactions: [], at: new Date().toISOString() };
+          a = { phone: "", email: email, pinHash: "", name: name, acctNo: String(++data.acctSeq), balance: 0, transactions: [], at: new Date().toISOString(), googleJoined:true };
           data.accounts.push(a);
+          if (typeof gp.sub === "string" && /^[0-9]{8,40}$/.test(gp.sub)) grantWelcome(data,a,gp.sub);
         }
         a.pinHash = pinHash("e|" + email, sessionPin);
         return { account: a };
@@ -414,7 +459,7 @@ export default async function handler(req, res) {
     }
 
     if (action === "buy") {
-      const item = catalogItem(await readConfig(), body.productId, Number(body.variant));
+      const cfg=await readConfig(), item=catalogItem(cfg, body.productId, Number(body.variant));
       if (!item) { res.status(404).json({ok:false,error:"product"}); return; }
       const {p,v}=item, qty=1;
       const units=unitsForVariant(v);
@@ -428,14 +473,20 @@ export default async function handler(req, res) {
         const prev=data.purchases.find(o=>o.account===account.acctNo && o.requestId===key);
         if (prev) return {id:prev.id, status:orderStatus(prev), code:orderStatus(prev)==='complete' ? prev.code : '', balance:account.balance};
         if (body.requestId && body.expectedCents !== units) return reject(409,"price_changed");
-        if (Math.round(account.balance*100)<units) return reject(402,'balance');
+        if (cfg.store?.checkoutMode==='review') return reject(409,'review_required');
+        const credit=bonuses(account,p.id);
+        const due=Math.max(0,units-credit.welcome-credit.loyalty);
+        if(body.expectedPaidCents!==undefined && body.expectedPaidCents!==due) return reject(409,'funding_changed');
+        if(due!==units && body.expectedPaidCents===undefined) return reject(409,'funding_changed');
         const codes=manual ? [] : consumeCodes(data,p.id,v.name,qty);
         if (!codes) return reject(409,'nostock');
         const at=new Date().toISOString(), id='P'+(data.seq++);
         const order={ id, requestId:key, account:account.acctNo, phone:account.phone || account.email, product:p.name, productId:p.id, variant:v.name, vi:Number(body.variant), qty, price:units/100, costUsd:skuCost(data,p,v,1), ref, at, status:manual?'new':'complete', delivery:manual?'manual':'auto', codes, code:codes.join('\n'), rev:1, audit:[] };
         if (!manual) {order.deliveredAt=at;order.deliveredBy='النظام';}
         order.audit.push({at,actor:'customer',kind:'created',status:order.status,price:order.price});
-        data.purchases.push(order);ledger(account,-units,'buy',id,at);
+        if(!chargeOrder(account,order,units,at))return reject(402,'balance');
+        if(!manual)rewardOrder(data,account,order,at);
+        data.purchases.push(order);
         return {id, status:order.status, code:order.code, balance:account.balance};
       });
       if (r.abort) {res.status(r.status).json(r.payload);return;}
@@ -458,7 +509,6 @@ export default async function handler(req, res) {
         const {items,quote,key,stamp}=terms;
         if(quoteOnly)return {quote,stamp};
         if(body.stamp!==stamp)return reject(409,'price_changed');
-        if(Math.round(account.balance*100)<quote.total)return reject(402,'balance');
         const at=new Date().toISOString(), ids=[];
         for(const x of items){
           const {p,v,qty}=x, codes=x.manual?[]:consumeCodes(data,p.id,v.name,qty);
@@ -466,12 +516,32 @@ export default async function handler(req, res) {
           const id='P'+(data.seq++), status=x.manual?'new':'complete';ids.push(id);
           const order={id,checkout:requestId,account:account.acctNo,phone:account.phone||account.email,product:p.name,productId:p.id,variant:v.name,vi:x.variant,qty,price:(x.subtotal-x.discount)/100,costUsd:skuCost(data,p,v,qty),ref:x.ref,at,status,delivery:x.manual?'manual':'auto',codes,code:codes.join('\n'),rev:1,currency:quote.currency,fx:quote.rate,coupon:key||undefined,discount:x.discount/100,audit:[{at,actor:'customer',kind:'created',status}]};
           if(!x.manual){order.deliveredAt=at;order.deliveredBy='النظام';}
-          data.purchases.push(order);ledger(account,x.discount-x.subtotal,'buy',id,at);
+          if(!chargeOrder(account,order,x.subtotal-x.discount,at))return reject(402,'balance');
+          if(!x.manual)rewardOrder(data,account,order,at);
+          data.purchases.push(order);
         }
         if(key)(data.couponUses ||= []).push({code:key,account:account.acctNo,requestId,discount:quote.discount/100,at});
         const answer={ids,balance:account.balance,quote};(data.checkouts ||= []).push({account:account.acctNo,requestId,answer});return answer;
       };
       const r=quoteOnly?run((await readData()).data):await transact('cart checkout',run);
+      if(r.abort){res.status(r.status).json(r.payload);return;}
+      res.status(200).json({ok:true,...r});return;
+    }
+    if(action==='redeem_points'){
+      const r=await transact('redeem points',function(data){
+        const account=authAccount(data,body),l=rewardRules(data).loyalty;
+        if(!account)return reject(401,'auth');
+        if(!l?.enabled)return reject(403,'disabled');
+        const id=String(body.requestId||'');if(!/^[0-9a-f-]{36}$/i.test(id))return reject(400,'fields');
+        if((account.pointsLog||[]).some(x=>x.id===id))return {points:account.points};
+        if((account.points||0)<l.min)return reject(400,'points');
+        const units=Math.round(l.min*l.value*100);if(!Number.isSafeInteger(units)||units<=0)return reject(400,'fields');
+        account.points-=l.min;
+        const credit=account.loyaltyCredit ||= {units:0,expires:'9999-12-31T00:00:00.000Z'};
+        credit.units+=units;
+        (account.pointsLog ||= []).push({id,amount:-l.min,kind:'redeemed',at:new Date().toISOString()});
+        return {points:account.points};
+      });
       if(r.abort){res.status(r.status).json(r.payload);return;}
       res.status(200).json({ok:true,...r});return;
     }
@@ -659,11 +729,13 @@ export default async function handler(req, res) {
         const {data}=await readData();res.status(200).json({ok:true,commercial:data.commercial||{revision:0,coupons:[],costs:[]}});return;
       }
       const cfg=await readConfig(), {coupons,costs}=body;
+      const rewards=body.rewards;
+      if(rewards && !validRewards(rewards,cfg)){res.status(400).json({ok:false,error:'rewards'});return;}
       if(!Array.isArray(coupons)||coupons.length>100||new Set(coupons.map(x=>x?.code)).size!==coupons.length||!Array.isArray(costs)||costs.length>3000){res.status(400).json({ok:false,error:'commercial'});return;}
       if(coupons.some(x=>!x||!/^([A-Z0-9_-]{2,32})$/.test(x.code)||!['percent','fixed'].includes(x.kind)||!Number.isFinite(x.value)||x.value<=0||x.value>(x.kind==='percent'?100:10000)||!Number.isFinite(x.min)||x.min<0||!Number.isSafeInteger(x.max)||x.max<0||!['','product','category'].includes(x.scope)||(x.scope==='product'&&!cfg.products.some(p=>p.id===x.target))||(x.scope==='category'&&!cfg.categories.some(p=>p.id===x.target))||(x.expires&&!Number.isFinite(Date.parse(x.expires))))||costs.some(x=>!x||!Number.isFinite(x.usd)||x.usd<0||x.usd>10000||!cfg.products.some(p=>p.id===x.productId&&p.variants.some(v=>v.name===x.variant)))){res.status(400).json({ok:false,error:'commercial'});return;}
       const r=await transact('commercial settings',function(data){
         const rev=data.commercial?.revision||0;if(body.revision!==rev)return reject(409,'stale');
-        data.commercial={revision:rev+1,coupons:coupons.map(({code,kind,value,min,max,scope,target,expires,enabled,once})=>({code,kind,value,min,max,scope,target,expires,enabled:enabled===true,once:once===true})),costs:costs.map(({productId,variant,usd})=>({productId,variant,usd}))};return {revision:rev+1};
+        data.commercial={revision:rev+1,coupons:coupons.map(({code,kind,value,min,max,scope,target,expires,enabled,once})=>({code,kind,value,min,max,scope,target,expires,enabled:enabled===true,once:once===true})),costs:costs.map(({productId,variant,usd})=>({productId,variant,usd})),rewards:rewards ?? data.commercial?.rewards};return {revision:rev+1};
       });
       if(r.abort){res.status(r.status).json(r.payload);return;}
       res.status(200).json({ok:true,...r});return;
@@ -680,10 +752,10 @@ export default async function handler(req, res) {
         const amount=Number(o.price)||0, q=Number(o.qty)||1, st=orderStatus(o), code=/^[A-Z]{3,5}$/.test(o.currency||'')?o.currency:'USD';
         if(st==='cancelled'){out.cancelled++;out.refundedUsd+=Number(o.refunded)||0;continue;}
         if(st!=='complete'){out.pendingUsd+=amount;continue;}
-        out.complete++;out.completedUsd+=amount;
+        out.complete++;const cash=Number.isFinite(o.charge?.paid)?o.charge.paid/100:amount;out.completedUsd+=cash;
         const product=String(o.product||'');if(!Object.hasOwn(out.products,product)) Object.defineProperty(out.products,product,{value:0,writable:true,enumerable:true});out.products[product]+=q;
-        out.currencies[code] ||= {original:0,usd:0};out.currencies[code].original+=amount*(o.fx||1);out.currencies[code].usd+=amount;
-        if(Number.isFinite(o.costUsd)){out.withCost++;out.profitUsd+=amount-o.costUsd;}
+        out.currencies[code] ||= {original:0,usd:0};out.currencies[code].original+=cash*(o.fx||1);out.currencies[code].usd+=cash;
+        if(Number.isFinite(o.costUsd)){out.withCost++;out.profitUsd+=cash-o.costUsd;}
       }
       out.completedUsd=money(out.completedUsd);out.refundedUsd=money(out.refundedUsd);out.pendingUsd=money(out.pendingUsd);out.profitUsd=money(out.profitUsd);
       for(const sums of Object.values(out.currencies)){sums.original=money(sums.original);sums.usd=money(sums.usd);}
@@ -718,9 +790,11 @@ export default async function handler(req, res) {
         if (!final && (!account || !Number.isSafeInteger(old) || old<0)) return reject(409,'account');
         if (!final && next==='cancelled') {
           releaseReservation(data,order);
-          ledger(account,old,'refund',order.id,at); order.refunded=old/100;
+          order.refunded=refundOrder(account,order,old,at);
         } else if (!final) {
-          if (Math.round(account.balance*100)+old-units<0) return reject(402,'balance');
+          const promoted=Boolean(order.charge?.welcome||order.charge?.loyalty);
+          if(promoted && (units!==old||item.p.id!==order.productId))return reject(409,'promo_edit');
+          if (!promoted && Math.round(account.balance*100)+old-units<0)return reject(402,'balance');
           const ref=String(body.ref || '').trim().slice(0,500);
           if (mode==='manual' && item.p.inputLabel && !ref && next==='complete') return reject(400,'ref');
           const needsCodes=mode==='auto' && ['progress','complete'].includes(next);
@@ -739,9 +813,9 @@ export default async function handler(req, res) {
             if (message.split('\n').some(x=>blocked.has(x.trim()))) return reject(409,'duplicate_delivery');
             order.code=message;
           }
-          ledger(account,old-units,'order_adjust',order.id,at);
+          if(!promoted){ledger(account,old-units,'order_adjust',order.id,at);order.charge={paid:units,welcome:0,loyalty:0};}
           Object.assign(order,{product:item.p.name,productId:item.p.id,variant:item.v.name,vi:Number(body.vi),qty,price:units/100,costUsd:skuCost(data,item.p,item.v,qty),ref,delivery:mode});
-          if (next==='complete') {order.deliveredAt=at;order.deliveredBy='المالك';}
+          if (next==='complete') {order.deliveredAt=at;order.deliveredBy='المالك';rewardOrder(data,account,order,at);}
         }
         order.status=next;order.rev=(order.rev||0)+1;
         const after={status:next,product:order.product,variant:order.variant,qty:order.qty||1,price:order.price,ref:order.ref||'',delivery:order.delivery||'auto',refund:next==='cancelled'?order.refunded:undefined};

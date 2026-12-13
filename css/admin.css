@@ -130,3 +130,9 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .admin-topbar{flex-wrap:wrap}.admin-top-brand{display:block;flex:0 0 100%;text-align:center;font-weight:800}
 .p-variants .var-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;margin:.5rem 0;padding:.45rem;border:1px solid var(--line)}
 .p-variants .var-row input,.p-variants .var-row select{min-width:0}
+
+@media(prefers-reduced-motion:no-preference){button:not(:disabled):active{transform:scale(.985)}button[aria-busy="true"]{animation:souqBusy 1s ease-in-out infinite alternate}}
+@keyframes souqBusy{to{opacity:.68}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+.admin-store-nav .language-switch{margin-inline-start:.55rem}.admin-topbar .language-switch{margin-inline-start:.55rem}
