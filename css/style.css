@@ -901,3 +901,24 @@ button[aria-busy="true"]::after{content:"";display:inline-block;width:.85em;heig
 @media(prefers-reduced-motion:no-preference){.order-confirmation:not([hidden]){animation:souqEnter .2s ease-out}}
 #toast{pointer-events:none}#toastUndo{pointer-events:auto}
 :where(button,a[href],.card[data-id]){-webkit-tap-highlight-color:transparent}
+/* Lightweight catalog and status feedback. */
+.search-suggestions{position:absolute;z-index:12;inset-inline:14px;top:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.search-suggestions button{display:flex;align-items:center;justify-content:space-between;text-align:start;gap:.6rem;width:100%;padding:.7rem .85rem;min-height:44px;color:var(--text);border-bottom:1px solid var(--line)}
+.search-suggestions button:last-child{border:0}.search-suggestions bdi{flex:none;color:var(--muted);font-size:.85em}
+.search-input:focus{outline:2px solid var(--accent);outline-offset:-2px}
+#catalogLoad{color:var(--muted);margin:16px 0 10px}
+.catalog-skeleton{margin-bottom:16px}.catalog-skeleton>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
+.catalog-skeleton i,.catalog-skeleton b{display:block;background:var(--card-2);border-radius:8px}.catalog-skeleton i{aspect-ratio:1.55}.catalog-skeleton b{height:.7rem;width:72%;margin-top:.65rem}.catalog-skeleton b:last-child{width:45%;margin-bottom:.5rem}
+.favorite-toggle{position:absolute;top:.45rem;inset-inline-end:.45rem;display:grid;place-items:center;width:42px;height:42px;z-index:3;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--text);font:700 22px/1 system-ui,sans-serif}
+.favorite-toggle[aria-pressed="true"]{color:var(--accent)}
+.card:has(.badge-sale) .favorite-toggle{top:2.1rem}
+.purchase-timeline{margin-top:.35rem}.purchase-timeline summary{cursor:pointer;padding:.3rem 0;color:var(--accent);font-weight:700}.purchase-timeline ol{padding-inline-start:1.3rem;border-inline-start:2px solid var(--line)}
+.purchase-timeline li{padding:.18rem;font-size:.84rem}.purchase-timeline [aria-current="step"]{font-weight:800}
+#rewardEarned{color:var(--accent);font-weight:800}
+@media(prefers-reduced-motion:no-preference){
+  .search-suggestions:not([hidden]),.purchase-timeline[open] ol,#cartDiscount:not([hidden]){animation:souqEnter .18s ease-out}
+  .catalog-skeleton i,.catalog-skeleton b{animation:catalogPulse .7s ease-in-out 3 alternate}
+}
+@keyframes catalogPulse{to{opacity:.55}}
+.search-suggestions button:focus-visible,.favorite-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.purchase-timeline summary{-webkit-tap-highlight-color:transparent}

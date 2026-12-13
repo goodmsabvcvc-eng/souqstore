@@ -6,7 +6,7 @@
   <title>اولاد فوزي استور — كروت وشحن ألعاب</title>
   <script>
   (function () {
-    var build = "20261213m";
+    var build = "20261213n";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -20,8 +20,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261213m">
-  <script src="js/i18n.js?v=20261213m"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261213n">
+  <script src="js/i18n.js?v=20261213n"></script>
 </head>
 <body>
 
@@ -44,8 +44,9 @@
     </div>
     <div class="wrap search-row">
       <span class="search-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
-      <input id="searchInput" class="search-input" type="search" placeholder="ابحث عن منتج…">
+      <input id="searchInput" class="search-input" type="search" autocomplete="off" aria-controls="searchSuggestions" placeholder="ابحث عن منتج…">
       <label class="cur-toggle" aria-label="العملة"><select id="currencySelect" class="cur-btn" aria-label="عرض الأسعار بعملة"></select></label>
+      <div id="searchSuggestions" class="search-suggestions" hidden></div>
     </div>
   </header>
 
@@ -109,7 +110,7 @@
     </div>
   </section>
 
-  <main class="wrap" id="sections"></main>
+  <main class="wrap" id="sections" aria-busy="true"><p id="catalogLoad" role="status">جارٍ تحميل المنتجات…</p><div class="grid catalog-skeleton" aria-hidden="true"><div><i></i><b></b><b></b></div><div><i></i><b></b><b></b></div><div><i></i><b></b><b></b></div><div><i></i><b></b><b></b></div></div></main>
   <p id="emptyMsg" class="empty wrap" hidden>لا توجد منتجات مطابقة لبحثك.</p>
 
   <section class="feats wrap">
@@ -257,7 +258,7 @@
           <button type="button" data-goto="purchases"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="8" width="17" height="13" rx="2"/><path d="M12 8v13M3.5 12.5h17M12 8s-3.8-.2-4.6-2.2C6.8 4.4 8 3 9.5 3 11.4 3 12 5.5 12 8zm0 0s3.8-.2 4.6-2.2C17.2 4.4 16 3 14.5 3 12.6 3 12 5.5 12 8z"/></svg></i><span>مشترياتي</span></button>
         </div>
         </div>
-        <div class="acct-sec" id="rewardsBox" hidden><h4>المكافآت</h4><p id="rewardsBalance"></p><button type="button" class="mini-btn" id="redeemPoints" hidden>استبدال النقاط</button><p id="rewardMsg" role="status"></p><details><summary>سجل النقاط</summary><div id="pointsLog"></div></details></div>
+        <div class="acct-sec" id="rewardsBox" hidden><h4>المكافآت</h4><p id="rewardsBalance"></p><p id="rewardEarned" role="status" hidden></p><button type="button" class="mini-btn" id="redeemPoints" hidden>استبدال النقاط</button><p id="rewardMsg" role="status"></p><details><summary>سجل النقاط</summary><div id="pointsLog"></div></details></div>
         <div class="acct-panel" id="panelWallet" hidden>
           <div class="acct-sec">
             <h4>شحن الرصيد</h4>
@@ -357,6 +358,6 @@
     </div>
   </div>
 
-  <script src="js/app.js?v=20261213m"></script>
+  <script src="js/app.js?v=20261213n"></script>
 </body>
 </html>
