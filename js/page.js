@@ -72,6 +72,8 @@
   fetch("/api/config").then(function (r) { return r.json(); }).then(function (cfg) {
     window.souqSideMenu(drawer.querySelector('.drawer-list'),cfg?.sideMenu);
     var s = (cfg && cfg.store) || {};
+    const main=document.querySelector('.page-main');
+    if(main){const footer=document.createElement('footer');footer.className='store-contacts page-contacts';main.append(footer);window.souqContacts.render(footer,window.souqContacts.store(s));}
     if(s.palette?.enabled){if(/^#[0-9a-f]{6}$/i.test(s.palette.accent))document.body.style.setProperty('--accent',s.palette.accent);if(/^#[0-9a-f]{6}$/i.test(s.palette.secondary))document.body.style.setProperty('--violet',s.palette.secondary);}
     var name = window.souqCopy(s,"name") || window.souqT("المتجر");
     document.querySelectorAll("[data-store]").forEach(function (el) { el.textContent = name; });

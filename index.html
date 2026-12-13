@@ -6,7 +6,7 @@
   <title>اولاد فوزي استور — كروت وشحن ألعاب</title>
   <script>
   (function () {
-    var build = "20261213aa";
+    var build = "20261213ab";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -20,8 +20,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261213aa">
-  <script src="js/i18n.js?v=20261213aa"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261213ab">
+  <script src="js/i18n.js?v=20261213ab"></script>
 </head>
 <body>
 
@@ -122,6 +122,7 @@
 
   <footer class="site-foot" id="homeFooter">
     <div class="wrap">
+      <div id="storeContacts" class="store-contacts" hidden></div>
       <p class="foot-note" id="footNote">جميع الحقوق محفوظة © اولاد فوزي استور</p>
     </div>
   </footer>
@@ -155,6 +156,7 @@
       <div class="id-box coupon-box" id="mCouponBox"><label for="mCoupon">كوبون الخصم (اختياري)</label><div><input id="mCoupon" class="id-input" maxlength="32" dir="ltr" autocomplete="off" placeholder="SAVE10"><button type="button" id="mCouponApply" class="mini-btn">تفعيل</button></div><p id="mCouponResult" class="modal-note" role="status" hidden></p></div>
       <button id="mAddCart" class="add-btn" type="button">أضف للسلة</button>
       <button id="mBuy" class="buy-btn" hidden></button>
+      <div id="productContacts" class="store-contacts product-contacts" hidden></div>
       <p id="mOrderMsg" class="modal-note" role="status" hidden></p>
       <div class="sim-sec" id="mSim" hidden>
         <div class="sim-head">منتجات مشابهة</div>
@@ -370,7 +372,8 @@
       <div><button type="submit" value="cancel" class="mini-btn" id="storeConfirmCancel" autofocus>إلغاء</button><button type="submit" value="confirm" class="mini-btn od-primary" id="storeConfirmGo">تأكيد</button></div>
     </form>
   </dialog>
-  <script src="js/side-menu.js?v=20261213aa"></script>
-  <script src="js/app.js?v=20261213aa"></script>
+  <script src="js/contacts.js?v=20261213ab"></script>
+  <script src="js/side-menu.js?v=20261213ab"></script>
+  <script src="js/app.js?v=20261213ab"></script>
 </body>
 </html>

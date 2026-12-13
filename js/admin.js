@@ -150,6 +150,17 @@
     return out;
   }
 
+  function contactRow(c={}){
+    return '<div class="contact-edit-row"><label>اسم الرقم<input class="admin-input contact-label" maxlength="60" value="'+esc(c.label||'')+'"></label><label>رقم الهاتف<input class="admin-input contact-number" inputmode="tel" dir="ltr" maxlength="25" value="'+esc(c.phone||'')+'"></label><button type="button" class="mini-btn danger contact-remove">حذف الرقم</button></div>';
+  }
+  function collectContacts(root){
+    return [...root.querySelectorAll('.contact-edit-row')].flatMap(row=>{
+      const label=val(row,'.contact-label'),raw=val(row,'.contact-number'),phone=window.souqContacts.phone(raw);
+      if(!label&&!raw)return [];
+      if(!label||!phone)throw Error('أدخل اسماً واضحاً ورقم هاتف صحيحاً لكل رقم تواصل، أو احذف السطر.');
+      return [{label,phone}];
+    });
+  }
   function sideMenuEditor(cfg){
     const menu=window.souqSideMenu.normalize(cfg.sideMenu);
     $('#sideMenuEditor').innerHTML=menu.order.map(key=>{
@@ -183,6 +194,7 @@
       $("#edSlogan").value = cfg.store.slogan || "";
       for(const [id,key] of [["#edNameEn","name"],["#edSloganEn","slogan"],["#edTopupWarnEn","topupWarning"],["#edTopupEtaEn","topupEta"]])$(id).value=cfg.store.en?.[key]||"";
       $("#edSupport").value = cfg.store.support || "";
+      $("#storeContactsEditor .contact-rows").innerHTML=(cfg.store.contacts||[]).map(contactRow).join('');
       $("#edTopupWarn").value = cfg.store.topupWarning || "";
       $("#edTopupEta").value = cfg.store.topupEta || "";
       config.paymentMethods = getMethods(cfg);
@@ -387,6 +399,7 @@
         + '<div style="flex:1"><button class="mini-btn p-upimg" type="button">رفع صورة</button><input type="file" class="p-imgfile" accept="image/*" hidden></div>'
         + "</div>"
         + (p.image ? '<img class="p-imgprev" src="' + esc(imgUrl(p.image)) + '" alt="">' : "")
+        + '<fieldset class="product-order-fields product-contacts-editor"><legend>أرقام التواصل لهذا المنتج</legend><p class="admin-hint">تظهر في صفحة هذا المنتج فقط.</p><div class="contact-rows">'+(p.contacts||[]).map(contactRow).join('')+'</div><button type="button" class="mini-btn contact-add">+ إضافة رقم</button></fieldset>'
         + '<label class="admin-label">ملاحظة تظهر للعميل (اختياري)</label><input class="admin-input p-note" value="' + esc(p.note || "") + '">'
         + '<label class="admin-label">حقل إدخال يطلبه من العميل (مثل: اكتب الايدي هنا) — اتركه فارغا لإخفائه</label><input class="admin-input p-inputlabel" value="' + esc(p.inputLabel || "") + '">'
         + enInput("name",p.en?.name,"Product name in English") + enInput("note",p.en?.note,"Customer note in English") + enInput("desc",p.en?.desc,"Description in English") + enInput("inputLabel",p.en?.inputLabel,"Customer input label in English")
@@ -415,7 +428,11 @@
     cfg.store.name = $("#edName").value.trim();
     cfg.store.slogan = $("#edSlogan").value.trim();
     cfg.store.en={name:$("#edNameEn").value.trim(),slogan:$("#edSloganEn").value.trim(),topupWarning:$("#edTopupWarnEn").value.trim(),topupEta:$("#edTopupEtaEn").value.trim()};
-    cfg.store.support = $("#edSupport").value.replace(/[^0-9]/g, "");
+    const support=val(document,'#edSupport');
+    const oldSupport=cfg.store.support||'';
+    if(support!==oldSupport&&support&&!window.souqContacts.phone(support))throw Error('راجع رقم الدعم الفني.');
+    cfg.store.support=support===oldSupport?support:window.souqContacts.phone(support);
+    cfg.store.contacts=collectContacts($('#storeContactsEditor'));
     cfg.store.topupWarning = $("#edTopupWarn").value.trim().slice(0, 200);
     const logo=$("#storeLogo").value.trim();if(logo)cfg.store.logo=logo;else delete cfg.store.logo;
     cfg.store.checkoutMode=$("#salesFlow").value;
@@ -468,6 +485,7 @@
       if(!p.orderFields.length)delete p.orderFields;
       p.delivery = el.querySelector(".p-delivery").value === "auto" ? "auto" : "manual";
       p.available = el.querySelector(".p-available").checked;
+      p.contacts=collectContacts(el.querySelector('.product-contacts-editor'));
       p.showStock=el.querySelector(".p-show-stock").checked;
       p.showCoupon=el.querySelector(".p-show-coupon").checked;
       p.featured=el.querySelector(".p-featured").checked;
@@ -510,7 +528,7 @@
         _curList=cfg.currencies.list||[];
         status("تم الحفظ — تظهر التعديلات في الموقع خلال دقيقة تقريبا", "ok");
       } else {
-        status(({stale:"الإعدادات تغيّرت في جلسة أخرى. حدّث الصفحة قبل الحفظ.",coupons:"راجع رموز الكوبونات والنسب والنطاق.",currencies:"راجع رموز العملات وأسعارها.",payment:"راجع حقول الدفع والرابط (HTTPS).",home:"راجع نصوص وترتيب الصفحة الرئيسية.",side_menu:"راجع إعدادات القائمة الجانبية.",hero_slides:"راجع الشرائح: حد ١٢ شريحة، والصورة رابط HTTPS أو صورة مرفوعة.",order_fields:"اكتب اسماً لكل متطلب مخصص وتأكد من نوعه.",logo:"أدخل رابط شعار HTTPS أو ارفع صورة.",translation:"راجع النصوص الإنجليزية."})[res.j.error] || "فشل الحفظ، حاول مرة أخرى", "bad");
+        status(({stale:"الإعدادات تغيّرت في جلسة أخرى. حدّث الصفحة قبل الحفظ.",coupons:"راجع رموز الكوبونات والنسب والنطاق.",currencies:"راجع رموز العملات وأسعارها.",payment:"راجع حقول الدفع والرابط (HTTPS).",home:"راجع نصوص وترتيب الصفحة الرئيسية.",contacts:"راجع أرقام التواصل والأسماء.",side_menu:"راجع إعدادات القائمة الجانبية.",hero_slides:"راجع الشرائح: حد ١٢ شريحة، والصورة رابط HTTPS أو صورة مرفوعة.",order_fields:"اكتب اسماً لكل متطلب مخصص وتأكد من نوعه.",logo:"أدخل رابط شعار HTTPS أو ارفع صورة.",translation:"راجع النصوص الإنجليزية."})[res.j.error] || "فشل الحفظ، حاول مرة أخرى", "bad");
       }
     }).catch(function () { status("فشل الاتصال، حاول مرة أخرى", "bad"); });
   }
@@ -817,6 +835,12 @@
     $("#loginBtn").addEventListener("click", login);
     $("#passInput").addEventListener("keydown", function (e) { if (e.key === "Enter") login(); });
     $("#logoutBtn").addEventListener("click", function () { location.reload(); });
+    document.addEventListener('click',e=>{
+      const b=e.target.closest('.contact-add,.contact-remove');if(!b)return;
+      if(b.matches('.contact-remove')){const field=b.closest('fieldset');b.closest('.contact-edit-row').remove();field.querySelector('.contact-add').focus();return;}
+      const rows=b.closest('fieldset').querySelector('.contact-rows');if(rows.children.length>=12){status('حد أقصى ١٢ رقماً لكل مكان.','bad');return;}
+      rows.insertAdjacentHTML('beforeend',contactRow());rows.lastElementChild.querySelector('input').focus();
+    });
     $("#saveBtn").addEventListener("click", save);
 
     $("#addCatBtn").addEventListener("click", function () {

@@ -85,6 +85,7 @@
     $("#brandBadge").textContent = s.name.trim().charAt(0);
     window.souqLogo($("#brandBadge"),s.logo);
     $("#drawerBrand").textContent = copy(s,"name");
+    window.souqContacts.render($("#storeContacts"),window.souqContacts.store(s));
     $("#footNote").textContent = en("جميع الحقوق محفوظة © ","All rights reserved © ") + copy(s,"name");
   }
 
@@ -345,6 +346,7 @@
     $("#mInputWrap").hidden = !hasInput;
     productFields(p);
     $("#mCouponBox").hidden=p.showCoupon===false;
+    window.souqContacts.render($("#productContacts"),p.contacts);
     if (hasInput) { $("#mInputLabel").textContent = copy(p,"inputLabel"); $("#mInput").value = ""; $("#mInput").placeholder = copy(p,"inputLabel"); }
     renderVariants();
     updateBuyBtn();

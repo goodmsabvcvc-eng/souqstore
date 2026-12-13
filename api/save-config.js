@@ -45,6 +45,8 @@ export default async function handler(req, res) {
 function validateConfig(c) {
   if (!c || typeof c !== "object" || Array.isArray(c)) return "shape";
   if (!c.store || typeof c.store.name !== "string" || typeof c.store.whatsapp !== "string") return "store";
+  const validContacts=rows=>rows===undefined||(Array.isArray(rows)&&rows.length<=12&&rows.every(x=>x&&typeof x.label==='string'&&x.label.trim()&&x.label.length<=60&&typeof x.phone==='string'&&/^\+?[0-9]{7,15}$/.test(x.phone)));
+  if(!validContacts(c.store.contacts))return 'contacts';
   if(c.store.logo){
     const logo=c.store.logo;
     if(typeof logo!=='string'||logo.length>1024)return 'logo';
@@ -80,6 +82,7 @@ function validateConfig(c) {
   }
   for (const p of c.products) {
     if (!p || typeof p.id !== "string" || typeof p.name !== "string") return "products";
+    if(!validContacts(p.contacts))return 'contacts';
     if(p.orderFields!==undefined&&(!Array.isArray(p.orderFields)||p.orderFields.length>6||new Set(p.orderFields.map(f=>f?.id)).size!==p.orderFields.length||p.orderFields.some(f=>!f||typeof f.id!=='string'||!/^f_[a-z0-9]{8,30}$/.test(f.id)||typeof f.label!=='string'||!f.label.trim()||f.label.length>80||!['text','tel','email','url'].includes(f.type)||typeof f.required!=='boolean'||(f.en?.label!==undefined&&(typeof f.en.label!=='string'||f.en.label.length>80)))))return 'order_fields';
     if (!Array.isArray(p.variants)||[p.showStock,p.showCoupon].some(x=>x!==undefined&&typeof x!=='boolean')) return "products";
     for (const v of p.variants) {
