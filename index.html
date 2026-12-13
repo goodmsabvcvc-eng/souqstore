@@ -6,7 +6,7 @@
   <title>اولاد فوزي استور — كروت وشحن ألعاب</title>
   <script>
   (function () {
-    var build = "20261213l";
+    var build = "20261213m";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -20,8 +20,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261213l">
-  <script src="js/i18n.js?v=20261213l"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261213m">
+  <script src="js/i18n.js?v=20261213m"></script>
 </head>
 <body>
 
@@ -186,7 +186,8 @@
     </div>
   </div>
 
-  <div id="toast" class="toast" hidden>أضيف إلى السلة</div>
+  <div id="toast" class="toast" hidden><span id="toastLabel" aria-hidden="true"></span><button type="button" id="toastUndo" class="mini-btn" hidden>تراجع</button></div>
+  <span id="storeStatus" class="store-visually-hidden" role="status"></span>
 
   <div id="acctModal" class="modal" hidden>
     <div class="modal-card acct-card">
@@ -291,7 +292,7 @@
             <input id="tpReceipt" type="file" accept="image/*" hidden>
             <img id="tpPreview" class="receipt-preview" alt="" hidden>
             <button id="topupGo" class="add-btn">رفع الطلب</button>
-            <p class="modal-note" id="topupMsg" hidden></p>
+            <p class="modal-note" id="topupMsg" role="status" hidden></p>
             <div class="topup-done" id="topupDone" hidden>
               <div class="td-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m8 12.4 2.8 2.8L16.4 9"/></svg></div>
               <b>تم استلام طلبك</b>
@@ -311,6 +312,7 @@
         <div class="acct-panel" id="panelPurchases" hidden>
           <div class="acct-sec">
             <h4>مشترياتي</h4>
+            <div id="orderConfirmation" class="order-confirmation" role="status" hidden><b id="orderConfirmationTitle"></b><p id="orderConfirmationIds" dir="ltr"></p><button type="button" id="orderConfirmationTrack" class="mini-btn">متابعة الطلب</button></div>
             <div id="purchasesList" class="mini-list"></div>
           </div>
         </div>
@@ -348,12 +350,13 @@
       <div class="code-success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m8 12.4 2.8 2.8L16.4 9"/></svg></div>
       <h3>تم الشراء بنجاح</h3>
       <p class="modal-note" id="codeProduct"></p>
+      <p id="codeOrderId" dir="ltr" class="modal-note" hidden></p>
       <div class="code-box" id="codeValue" data-no-translate></div>
       <button id="codeCopy" class="add-btn">نسخ الكود</button>
       <p class="modal-note">الكود محفوظ في حسابك تحت "مشترياتي" في أي وقت.</p>
     </div>
   </div>
 
-  <script src="js/app.js?v=20261213l"></script>
+  <script src="js/app.js?v=20261213m"></script>
 </body>
 </html>
