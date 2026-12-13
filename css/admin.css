@@ -147,3 +147,11 @@ html[dir=ltr] .admin-body label{text-align:start}
 #secSalesReport,#storeLogo{scroll-margin-block-start:235px}
 
 .pm-extra-wrap{flex:1 1 100%;min-width:0}.pm-extra-wrap textarea{width:100%}
+
+.product-order-fields{margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:14px}.product-order-fields legend{font-weight:800;padding-inline:8px}
+.order-field-editor{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));align-items:end;gap:8px;padding:9px;background:var(--bg);border-radius:10px;margin-block:6px}
+.order-field-editor label{font-size:12px}.order-field-editor input,.order-field-editor select{width:100%;min-width:0}.order-field-editor input[type=checkbox]{width:auto}
+.admin-order-submitted{padding:8px 12px;border:1px solid var(--line);border-radius:12px}.admin-order-submitted>div{display:flex;flex-wrap:wrap;gap:8px}.admin-order-submitted dd{margin:0;font-weight:800;overflow-wrap:anywhere}
+.home-block-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:5px 8px;border-bottom:1px solid var(--line)}
+.home-block-row button{min-width:40px;min-height:40px}.home-copy-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-top:9px}.home-copy-row label{font-size:12px}.home-copy-row input{width:100%;min-width:0}
+.product-order-fields{min-width:0}.home-copy-row label{display:block}.home-block-row button,.of-add{background:var(--card);border:1px solid var(--line);border-radius:10px;padding-inline:8px}.of-add{margin-block-start:6px}

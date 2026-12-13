@@ -6,7 +6,7 @@
   <title>اولاد فوزي استور — كروت وشحن ألعاب</title>
   <script>
   (function () {
-    var build = "20261213s";
+    var build = "20261213t";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -20,8 +20,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261213s">
-  <script src="js/i18n.js?v=20261213s"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261213t">
+  <script src="js/i18n.js?v=20261213t"></script>
 </head>
 <body>
 
@@ -74,7 +74,7 @@
   </nav>
   <div id="drawerOverlay" class="drawer-overlay" hidden></div>
 
-  <section class="hero wrap">
+  <section class="hero wrap" id="homeHero">
     <div class="slider" id="slider"></div>
     <div class="dots" id="dots"></div>
   </section>
@@ -83,11 +83,11 @@
   <section class="cats wrap" id="catCards" aria-label="الأقسام"></section>
 
   <section class="best wrap" id="bestSec" hidden>
-    <div class="sec-head"><span class="sec-title"><svg class="si" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.8 3.2-.6 5-2.3 6.6C8 10.2 7 11.9 7 14a5 5 0 0 0 10 0c0-1.2-.4-2.3-1-3.2-.5 1-1.2 1.7-2.2 2.2.4-2.7-.6-5.4-2.3-7.4C11.9 4.9 11.9 3.5 12 2z"/></svg> الأكثر مبيعاً</span></div>
+    <div class="sec-head"><span class="sec-title"><svg class="si" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.8 3.2-.6 5-2.3 6.6C8 10.2 7 11.9 7 14a5 5 0 0 0 10 0c0-1.2-.4-2.3-1-3.2-.5 1-1.2 1.7-2.2 2.2.4-2.7-.6-5.4-2.3-7.4C11.9 4.9 11.9 3.5 12 2z"/></svg> <span id="homeBestTitle">الأكثر مبيعاً</span></span></div>
     <div class="best-row" id="bestRow"></div>
   </section>
 
-  <section class="wrap hw-sec">
+  <section class="wrap hw-sec" id="homeWallet">
     <div class="hw-card" id="hwIn" hidden>
       <div class="hw-info">
         <span class="hw-label">محفظتك الآن</span>
@@ -110,16 +110,17 @@
     </div>
   </section>
 
+  <p class="wrap home-announcement" id="homeAnnouncement" hidden></p>
   <main class="wrap" id="sections" aria-busy="true"><p id="catalogLoad" role="status">جارٍ تحميل المنتجات…</p><div class="grid catalog-skeleton" aria-hidden="true"><div><i></i><b></b><b></b></div><div><i></i><b></b><b></b></div><div><i></i><b></b><b></b></div><div><i></i><b></b><b></b></div></div></main>
   <p id="emptyMsg" class="empty wrap" hidden>لا توجد منتجات مطابقة لبحثك.</p>
 
-  <section class="feats wrap">
+  <section class="feats wrap" id="homeFeatures">
     <div class="feat-box"><span class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 5.8v5.4c0 4.3 2.9 7.3 7 8.8 4.1-1.5 7-4.5 7-8.8V5.8z"/><path d="m9.3 11.8 2 2 3.6-3.8"/></svg></span><div><b>دفع آمن ومضمون</b><small>حماية كاملة لكل عملية 100%</small></div></div>
     <div class="feat-box"><span class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H13z"/></svg></span><div><b>تسليم فوري ومضمون</b><small>طلبك يوصل في دقائق</small></div></div>
     <div class="feat-box"><span class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4.5" height="6.5" rx="2"/><rect x="17" y="13" width="4.5" height="6.5" rx="2"/><path d="M19 19.5a3 3 0 0 1-3 2.5h-2.5"/></svg></span><div><b>دعم محلي متميز</b><small>تابع حالة طلبك من حسابك</small></div></div>
   </section>
 
-  <footer class="site-foot">
+  <footer class="site-foot" id="homeFooter">
     <div class="wrap">
       <p class="foot-note" id="footNote">جميع الحقوق محفوظة © اولاد فوزي استور</p>
     </div>
@@ -150,6 +151,7 @@
         <label id="mInputLabel" for="mInput"></label>
         <input id="mInput" class="id-input" type="text">
       </div>
+      <div id="mOrderFields" class="id-box" hidden></div>
       <button id="mAddCart" class="add-btn" type="button">أضف للسلة</button>
       <button id="mBuy" class="buy-btn" hidden></button>
       <p id="mOrderMsg" class="modal-note" role="status" hidden></p>
@@ -350,6 +352,6 @@
     </div>
   </div>
 
-  <script src="js/app.js?v=20261213s"></script>
+  <script src="js/app.js?v=20261213t"></script>
 </body>
 </html>

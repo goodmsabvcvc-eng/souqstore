@@ -53,6 +53,10 @@ function validateConfig(c) {
     }
   }
   if(c.store.palette && (typeof c.store.palette.enabled!=='boolean'||!/^#[0-9a-f]{6}$/i.test(c.store.palette.accent)||!/^#[0-9a-f]{6}$/i.test(c.store.palette.secondary)))return 'palette';
+  if(c.home!==undefined){
+    const h=c.home,blocks=['hero','categories','featured','wallet','features'],keys=['bestTitle','bannerNote','feat1Title','feat1Text','feat2Title','feat2Text','feat3Title','feat3Text','footerNote'];
+    if(!h||typeof h!=='object'||!Array.isArray(h.order)||h.order.length!==blocks.length||new Set(h.order).size!==blocks.length||h.order.some(x=>!blocks.includes(x))||!Array.isArray(h.hidden)||h.hidden.length>blocks.length||h.hidden.some(x=>!blocks.includes(x))||!h.copy||typeof h.copy!=='object'||Array.isArray(h.copy)||Object.entries(h.copy).some(([key,v])=>!keys.includes(key)||!v||typeof v.ar!=='string'||typeof v.en!=='string'||v.ar.length>220||v.en.length>220))return 'home';
+  }
   if(c.hero?.cover && !(/^https:\/\//.test(c.hero.cover)||/^assets\//.test(c.hero.cover)))return 'image';
   if (!c.currencies || typeof c.currencies.rate !== "number" || !(c.currencies.rate > 0)) return "currencies";
   const list=c.currencies.list || [];
@@ -64,6 +68,7 @@ function validateConfig(c) {
   }
   for (const p of c.products) {
     if (!p || typeof p.id !== "string" || typeof p.name !== "string") return "products";
+    if(p.orderFields!==undefined&&(!Array.isArray(p.orderFields)||p.orderFields.length>6||new Set(p.orderFields.map(f=>f?.id)).size!==p.orderFields.length||p.orderFields.some(f=>!f||typeof f.id!=='string'||!/^f_[a-z0-9]{8,30}$/.test(f.id)||typeof f.label!=='string'||!f.label.trim()||f.label.length>80||!['text','tel','email','url'].includes(f.type)||typeof f.required!=='boolean'||(f.en?.label!==undefined&&(typeof f.en.label!=='string'||f.en.label.length>80)))))return 'order_fields';
     if (!Array.isArray(p.variants)) return "products";
     for (const v of p.variants) {
       if (!v || typeof v.name !== "string" || typeof v.price !== "number" || !(v.price >= 0)) return "variants";

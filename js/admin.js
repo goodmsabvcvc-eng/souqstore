@@ -150,6 +150,18 @@
     return out;
   }
 
+  const homeBlocks={hero:'البانر',categories:'الأقسام',featured:'الأكثر مبيعاً',wallet:'المحفظة',features:'مزايا المتجر'};
+  const homeKeys={bestTitle:'عنوان الأكثر مبيعاً',bannerNote:'إعلان قصير أعلى المنتجات',feat1Title:'عنوان الميزة ١',feat1Text:'وصف الميزة ١',feat2Title:'عنوان الميزة ٢',feat2Text:'وصف الميزة ٢',feat3Title:'عنوان الميزة ٣',feat3Text:'وصف الميزة ٣',footerNote:'النص أسفل الصفحة'};
+  function homeEditor(cfg){
+    const h=cfg.home||{},order=h.order||Object.keys(homeBlocks);
+    $('#homeBlocksEditor').innerHTML=order.map(key=>'<div class="home-block-row" data-block="'+key+'"><label><input type="checkbox"'+(h.hidden?.includes(key)?'':' checked')+'> '+homeBlocks[key]+'</label><button type="button" class="mini-btn" data-home-move="up" aria-label="نقل للأعلى">↑</button><button type="button" class="mini-btn" data-home-move="down" aria-label="نقل للأسفل">↓</button></div>').join('');
+    $('#homeCopyEditor').innerHTML=Object.entries(homeKeys).map(([key,label])=>'<div class="home-copy-row" data-home-copy="'+key+'"><label>'+label+'<input class="admin-input" dir="auto" maxlength="220" value="'+esc(h.copy?.[key]?.ar||'')+'"></label><label>النص بالإنجليزية (اختياري)<input class="admin-input" dir="auto" maxlength="220" value="'+esc(h.copy?.[key]?.en||'')+'"></label></div>').join('');
+  }
+  function collectHome(){
+    const order=$$('#homeBlocksEditor [data-block]'),copy={};
+    for(const row of $$('#homeCopyEditor [data-home-copy]')){const [a,e]=row.querySelectorAll('input'),ar=a.value.trim(),en=e.value.trim();if(ar||en)copy[row.dataset.homeCopy]={ar,en};}
+    return {order:order.map(x=>x.dataset.block),hidden:order.filter(x=>!x.querySelector('input').checked).map(x=>x.dataset.block),copy};
+  }
   var configRevision = "";
   function loadConfig() {
     $("#saveBtn").disabled=true;
@@ -168,7 +180,7 @@
       _curList = (cfg.currencies && Array.isArray(cfg.currencies.list)) ? cfg.currencies.list : [];
       renderCurList();
       if (!config.hero || !Array.isArray(config.hero.slides) || !config.hero.slides.length) config.hero = { slides: defaultHero() };
-      renderHero();
+      renderHero();homeEditor(cfg);
       $("#storeLogo").value=cfg.store.logo||'';previewLogo();
       $("#heroCover").value=cfg.hero.cover||'';$("#salesFlow").value=cfg.store.checkoutMode==='review'?'review':'direct';
       $("#featuredCustom").checked=cfg.store.featuredControlled===true;
@@ -329,6 +341,13 @@
     +'<label>نهاية العرض<input class="admin-input v-end" type="datetime-local" value="'+esc(sudanInput(v.saleEnd))+'"></label>'
     +'<button class="mini-btn danger var-del" type="button">✕</button></div>';}
 
+  function orderFieldEditor(f){
+    return '<div class="order-field-editor" data-id="'+esc(f.id)+'">'
+      +'<label>اسم الحقل<input class="admin-input of-label" maxlength="80" value="'+esc(f.label||'')+'"></label>'
+      +'<label>الاسم بالإنجليزية (اختياري)<input class="admin-input of-en" maxlength="80" value="'+esc(f.en?.label||'')+'"></label>'
+      +'<label>نوع الحقل<select class="admin-input of-type">'+Object.entries({text:'اسم أو معرّف',email:'بريد إلكتروني',tel:'رقم هاتف',url:'رابط HTTPS'}).map(([type,label])=>'<option value="'+type+'"'+(type===f.type?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'
+      +'<label class="check-row"><input class="of-required" type="checkbox"'+(f.required!==false?' checked':'')+'> مطلوب</label><button class="mini-btn danger of-delete" type="button">حذف الحقل</button></div>';
+  }
   function renderProducts() {
     var html = "";
     config.products.forEach(function (p, i) {
@@ -353,6 +372,7 @@
         + enInput("name",p.en?.name,"Product name in English") + enInput("note",p.en?.note,"Customer note in English") + enInput("desc",p.en?.desc,"Description in English") + enInput("inputLabel",p.en?.inputLabel,"Customer input label in English")
         + '<label class="pm-on"><input type="checkbox" class="p-required"'+(p.inputRequired!==false?' checked':'')+'> مطلوب من العميل</label>'
         + '<label class="admin-label">نوع بيانات الطلب<select class="admin-input p-inputtype"><option value="text">نص أو معرف</option><option value="url"'+(p.inputType==='url'?' selected':'')+'>رابط</option><option value="tel"'+(p.inputType==='tel'?' selected':'')+'>هاتف</option></select></label>'
+        + '<fieldset class="product-order-fields"><legend>متطلبات الطلب المخصصة</legend><p class="admin-hint">حتى ٦ حقول إضافية لهذا المنتج. اطلب فقط البيانات اللازمة للتسليم. لا تطلب كلمات مرور أو رموز تحقق أو بيانات بطاقات.</p><div class="of-list">'+(p.orderFields||[]).map(orderFieldEditor).join('')+'</div><button type="button" class="mini-btn of-add">+ إضافة متطلب</button></fieldset>'
         + '<label class="admin-label">الباقات والأسعار (مواعيد العرض بتوقيت السودان)</label>'
         + '<div class="p-variants">' + (p.variants || []).map(v=>variantRow({...v,costUsd:v.costUsd ?? commercialCosts.find(x=>x.productId===p.id&&x.variant===v.name)?.usd})).join('') + '</div>'
         + '<button class="mini-btn var-add" type="button">+ إضافة فئة</button>'
@@ -397,6 +417,7 @@
       if (v) cfg.categories[i].image = v; else delete cfg.categories[i].image;
     });
     $$(".cat-visible").forEach(el=>{cfg.categories[Number(el.dataset.i)].visible=el.checked;});
+    cfg.home=collectHome();
     cfg.hero = { slides: [] };
     document.querySelectorAll(".hero-ed").forEach(function (ed) {
       var slide = {
@@ -420,6 +441,8 @@
       p.inputLabel = el.querySelector(".p-inputlabel").value.trim();
       p.inputType=el.querySelector(".p-inputtype").value;
       p.inputRequired=el.querySelector(".p-required").checked;
+      p.orderFields=Array.from(el.querySelectorAll('.order-field-editor'),row=>({id:row.dataset.id,label:val(row,'.of-label'),en:{label:val(row,'.of-en')},type:row.querySelector('.of-type').value,required:row.querySelector('.of-required').checked}));
+      if(!p.orderFields.length)delete p.orderFields;
       p.delivery = el.querySelector(".p-delivery").value === "auto" ? "auto" : "manual";
       p.available = el.querySelector(".p-available").checked;
       p.featured=el.querySelector(".p-featured").checked;
@@ -457,7 +480,7 @@
         _curList=cfg.currencies.list||[];
         status("تم الحفظ — تظهر التعديلات في الموقع خلال دقيقة تقريبا", "ok");
       } else {
-        status(({stale:"الإعدادات تغيّرت في جلسة أخرى. حدّث الصفحة قبل الحفظ.",coupons:"راجع رموز الكوبونات والنسب والنطاق.",currencies:"راجع رموز العملات وأسعارها.",payment:"راجع حقول الدفع والرابط (HTTPS).",logo:"أدخل رابط شعار HTTPS أو ارفع صورة.",translation:"راجع النصوص الإنجليزية."})[res.j.error] || "فشل الحفظ، حاول مرة أخرى", "bad");
+        status(({stale:"الإعدادات تغيّرت في جلسة أخرى. حدّث الصفحة قبل الحفظ.",coupons:"راجع رموز الكوبونات والنسب والنطاق.",currencies:"راجع رموز العملات وأسعارها.",payment:"راجع حقول الدفع والرابط (HTTPS).",home:"راجع نصوص وترتيب الصفحة الرئيسية.",order_fields:"اكتب اسماً لكل متطلب مخصص وتأكد من نوعه.",logo:"أدخل رابط شعار HTTPS أو ارفع صورة.",translation:"راجع النصوص الإنجليزية."})[res.j.error] || "فشل الحفظ، حاول مرة أخرى", "bad");
       }
     }).catch(function () { status("فشل الاتصال، حاول مرة أخرى", "bad"); });
   }
@@ -729,7 +752,7 @@
       +'<label class="admin-label">بيانات التسليم للعميل (اختياري عند إتمام التسليم اليدوي)<textarea class="admin-input o-delivered" maxlength="1000"></textarea></label>';}
     form+='<label class="admin-label">سبب التغيير<input class="admin-input o-reason" required maxlength="250"></label><label class="admin-label">ملاحظة إدارية<textarea class="admin-input o-note" maxlength="500"></textarea></label><button type="submit" class="mini-btn">حفظ الطلب</button><p class="admin-hint o-msg" role="status"></p></form>';
     var audit=(x.audit||[]).slice().reverse().map(function(e){var a=e.after,b=e.before;return '<li>'+esc(e.at)+' · '+esc(e.actor)+' · '+esc(e.reason||"إنشاء الطلب")+(e.note?' · '+esc(e.note):'')+(a?'<div>'+esc(orderStates[b.status])+' / '+esc(b.product)+' / '+esc(b.variant)+' / '+esc(b.qty)+' / $'+esc(b.price)+' / '+esc(b.delivery)+' / '+esc(b.ref)+' ← '+esc(orderStates[a.status])+' / '+esc(a.product)+' / '+esc(a.variant)+' / '+esc(a.qty)+' / $'+esc(a.price)+' / '+esc(a.delivery)+' / '+esc(a.ref)+(a.refund!==undefined?' · مسترد $'+esc(a.refund):'')+'</div>':'')+'</li>';}).join("");
-    return '<details class="order-card" data-order="'+esc(x.id)+'"><summary>'+esc(x.id)+' · '+esc(window.souqIsEnglish?(x.productEn||T(x.product)):x.product)+' · '+esc(T(orderStates[st]))+' · $'+esc(x.price)+'</summary><p class="admin-hint">'+esc(window.souqIsEnglish?(x.variantEn||T(x.variant)):x.variant)+' · '+esc(T('حساب'))+' '+esc(x.account||x.phone)+' · '+esc(x.at)+(x.deliveredAt?' · '+esc(T('تم التسليم'))+' '+esc(x.deliveredAt)+' '+esc(T('بواسطة'))+' '+esc(T(x.deliveredBy)):'')+'</p>'+form+'<details><summary>سجل التعديلات</summary><ul>'+audit+'</ul></details></details>';
+    return '<details class="order-card" data-order="'+esc(x.id)+'"><summary>'+esc(x.id)+' · '+esc(window.souqIsEnglish?(x.productEn||T(x.product)):x.product)+' · '+esc(T(orderStates[st]))+' · $'+esc(x.price)+'</summary><p class="admin-hint">'+esc(window.souqIsEnglish?(x.variantEn||T(x.variant)):x.variant)+' · '+esc(T('حساب'))+' '+esc(x.account||x.phone)+' · '+esc(x.at)+(x.deliveredAt?' · '+esc(T('تم التسليم'))+' '+esc(x.deliveredAt)+' '+esc(T('بواسطة'))+' '+esc(T(x.deliveredBy)):'')+'</p>'+((x.orderFields||[]).length?'<dl class="admin-order-submitted">'+x.orderFields.map(f=>'<div><dt>'+esc(window.souqIsEnglish?(f.labelEn||f.label):f.label)+'</dt><dd><bdi data-no-translate>'+esc(f.value)+'</bdi></dd></div>').join('')+'</dl>':'')+form+'<details><summary>سجل التعديلات</summary><ul>'+audit+'</ul></details></details>';
   }
   function loadOrders(openId){
     var box=$("#ordersList");
@@ -783,6 +806,11 @@
       config.categories.splice(parseInt(b.getAttribute("data-i"), 10), 1);
       renderCats(); renderProducts();
     });
+    $('#homeBlocksEditor').addEventListener('click',e=>{
+      const b=e.target.closest('[data-home-move]');if(!b)return;
+      const row=b.closest('[data-block]'),next=b.dataset.homeMove==='up'?row.previousElementSibling:row.nextElementSibling;
+      if(next){if(b.dataset.homeMove==='up')next.before(row);else next.after(row);b.focus();}
+    });
     $("#addProdBtn").addEventListener("click", function () {
       config = collectConfig();
       config.products.push({
@@ -800,7 +828,11 @@
       var d = e.target.closest(".prod-editor");
       if (!d) return;
       var i = parseInt(d.getAttribute("data-i"), 10);
-      if (e.target.closest(".p-del")) {
+      if(e.target.closest('.of-add')){
+        const root=d.querySelector('.of-list');if(root.children.length>=6)return;
+        root.insertAdjacentHTML('beforeend',orderFieldEditor({id:'f_'+crypto.randomUUID().replaceAll('-','').slice(0,20)}));root.lastElementChild.querySelector('input').focus();
+      } else if(e.target.closest('.of-delete')) e.target.closest('.order-field-editor').remove();
+      else if (e.target.closest(".p-del")) {
         if (ask("حذف هذا المنتج نهائيا؟")) { config = collectConfig(); config.products.splice(i, 1); renderProducts(); }
       } else if (e.target.closest(".p-up")) {
         if (i > 0) { config = collectConfig(); var t = config.products[i - 1]; config.products[i - 1] = config.products[i]; config.products[i] = t; renderProducts(); }

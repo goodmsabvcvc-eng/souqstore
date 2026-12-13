@@ -1001,3 +1001,5 @@ body:not(.light) .search-row .language-switch{color:var(--text)}
 .profile-form{display:grid;text-align:start;gap:8px;padding:11px;border-radius:14px;background:var(--card-2);margin-block:8px}
 .profile-form input{min-width:0;width:100%;font:inherit;color:var(--text);border-radius:10px;border:1px solid var(--line);padding:8px 10px;background:var(--card)}
 .profile-form>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.profile-form button{min-height:44px;padding-inline:12px}
+#mOrderFields{display:grid;gap:7px;margin-block:9px}#mOrderFields label{margin-block-start:3px}#mOrderFields input{width:100%}
+.home-announcement{padding:11px 14px;color:var(--text);background:var(--card);border-radius:12px;border-inline-start:3px solid var(--accent);margin-block:8px;font-weight:700;overflow-wrap:anywhere}
