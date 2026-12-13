@@ -6,7 +6,7 @@
   <title>اولاد فوزي استور — كروت وشحن ألعاب</title>
   <script>
   (function () {
-    var build = "20261213w";
+    var build = "20261213x";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -20,8 +20,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261213w">
-  <script src="js/i18n.js?v=20261213w"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261213x">
+  <script src="js/i18n.js?v=20261213x"></script>
 </head>
 <body>
 
@@ -321,15 +321,18 @@
         <div class="acct-panel" id="panelProfile" hidden>
           <div class="acct-sec">
             <h4>بيانات الحساب</h4>
-            <div id="profileList" class="mini-list"></div>
-            <button id="profileEdit" type="button" class="mini-btn profile-edit-btn">تعديل الاسم</button>
-            <form id="profileForm" class="profile-form" hidden>
+            <form id="profileForm" class="profile-form">
               <label for="profileName">الاسم المعروض</label>
               <input id="profileName" class="acct-input" dir="auto" autocomplete="name" maxlength="80" required>
-              <p class="modal-note" id="profileLocked">بيانات تسجيل الدخول لا تتغير من هنا.</p>
-              <div><button type="submit" class="mini-btn od-primary" id="profileSave">حفظ الاسم</button><button type="button" class="mini-btn" id="profileCancel">إلغاء</button></div>
+              <label for="profileContact">رقم تواصل بديل</label><input id="profileContact" class="acct-input" dir="ltr" type="tel" maxlength="25" autocomplete="tel">
+              <label for="profileCity">المدينة</label><input id="profileCity" class="acct-input" dir="auto" maxlength="80" autocomplete="address-level2">
+              <label for="profileAddress">العنوان</label><input id="profileAddress" class="acct-input" dir="auto" maxlength="160" autocomplete="street-address">
+              <div id="profilePasswordArea" class="profile-password" hidden><label for="profilePassword">كلمة المرور الحالية لتغيير رقم التواصل</label><input id="profilePassword" class="acct-input" type="password" maxlength="80" autocomplete="current-password"></div>
+              <p class="modal-note" id="profileLocked">رقم التواصل البديل لا يغيّر بيانات تسجيل الدخول.</p>
+              <div><button type="submit" class="mini-btn od-primary" id="profileSave">حفظ البيانات</button><button type="button" class="mini-btn" id="profileCancel">تراجع عن التعديلات</button></div>
             </form>
             <p id="profileStatus" class="modal-note" role="status" hidden></p>
+            <div id="profileList" class="mini-list"></div>
             <button id="acctOpenWallet" type="button" class="switch-btn">محفظتي</button>
           </div>
         </div>
@@ -368,6 +371,6 @@
       <div><button type="submit" value="cancel" class="mini-btn" id="storeConfirmCancel" autofocus>إلغاء</button><button type="submit" value="confirm" class="mini-btn od-primary" id="storeConfirmGo">تأكيد</button></div>
     </form>
   </dialog>
-  <script src="js/app.js?v=20261213w"></script>
+  <script src="js/app.js?v=20261213x"></script>
 </body>
 </html>

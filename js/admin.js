@@ -646,10 +646,13 @@
     });
   }
 
+  function adminProfileContact(a){
+    return [['رقم تواصل بديل','Alternate contact number',a?.contactPhone],['المدينة','City',a?.city],['العنوان','Address',a?.address]].filter(row=>row[2]).map(([ar,en,value])=>'<small class="admin-profile-contact">'+esc(window.souqIsEnglish?en:ar)+': <bdi data-no-translate>'+esc(value)+'</bdi></small>').join('');
+  }
   function renderAccounts(accounts) {
     if (!accounts.length) { $("#accountsList").innerHTML = '<p class="admin-hint">لا حسابات بعد.</p>'; return; }
     $("#accountsList").innerHTML = accounts.map(function (a) {
-      return '<div class="topup-row-item acct-row" data-phone="' + escHtml(a.phone || ("acct:" + a.acctNo)) + '"><div><b>' + escHtml(a.name) + "</b> <small>" + escHtml(a.phone || a.email || "") + (a.acctNo ? " · حساب " + escHtml(a.acctNo) : "") + (a.canTransfer ? ' · وكيل تحويل' : "") + "</small></div><span class=\"t-usd\">$" + escHtml(a.balance) + "</span></div>";
+      return '<div class="topup-row-item acct-row" data-phone="' + escHtml(a.phone || ("acct:" + a.acctNo)) + '"><div><b>' + escHtml(a.name) + "</b> <small>" + escHtml(a.phone || a.email || "") + (a.acctNo ? " · حساب " + escHtml(a.acctNo) : "") + (a.canTransfer ? ' · وكيل تحويل' : "") + "</small>"+adminProfileContact(a)+"</div><span class=\"t-usd\">$" + escHtml(a.balance) + "</span></div>";
     }).join("");
     applyAcctFilter();
   }
@@ -753,7 +756,7 @@
       +'<label class="admin-label">بيانات التسليم للعميل (اختياري عند إتمام التسليم اليدوي)<textarea class="admin-input o-delivered" maxlength="1000"></textarea></label>';}
     form+='<label class="admin-label">سبب التغيير<input class="admin-input o-reason" required maxlength="250"></label><label class="admin-label">ملاحظة إدارية<textarea class="admin-input o-note" maxlength="500"></textarea></label><button type="submit" class="mini-btn">حفظ الطلب</button><p class="admin-hint o-msg" role="status"></p></form>';
     var audit=(x.audit||[]).slice().reverse().map(function(e){var a=e.after,b=e.before;return '<li>'+esc(e.at)+' · '+esc(e.actor)+' · '+esc(e.reason||"إنشاء الطلب")+(e.note?' · '+esc(e.note):'')+(a?'<div>'+esc(orderStates[b.status])+' / '+esc(b.product)+' / '+esc(b.variant)+' / '+esc(b.qty)+' / $'+esc(b.price)+' / '+esc(b.delivery)+' / '+esc(b.ref)+' ← '+esc(orderStates[a.status])+' / '+esc(a.product)+' / '+esc(a.variant)+' / '+esc(a.qty)+' / $'+esc(a.price)+' / '+esc(a.delivery)+' / '+esc(a.ref)+(a.refund!==undefined?' · مسترد $'+esc(a.refund):'')+'</div>':'')+'</li>';}).join("");
-    return '<details class="order-card" data-order="'+esc(x.id)+'"><summary>'+esc(x.id)+' · '+esc(window.souqIsEnglish?(x.productEn||T(x.product)):x.product)+' · '+esc(T(orderStates[st]))+' · $'+esc(x.price)+'</summary><p class="admin-hint">'+esc(window.souqIsEnglish?(x.variantEn||T(x.variant)):x.variant)+' · '+esc(T('حساب'))+' '+esc(x.account||x.phone)+' · '+esc(x.at)+(x.deliveredAt?' · '+esc(T('تم التسليم'))+' '+esc(x.deliveredAt)+' '+esc(T('بواسطة'))+' '+esc(T(x.deliveredBy)):'')+'</p>'+((x.orderFields||[]).length?'<dl class="admin-order-submitted">'+x.orderFields.map(f=>'<div><dt>'+esc(window.souqIsEnglish?(f.labelEn||f.label):f.label)+'</dt><dd><bdi data-no-translate>'+esc(f.value)+'</bdi></dd></div>').join('')+'</dl>':'')+form+'<details><summary>سجل التعديلات</summary><ul>'+audit+'</ul></details></details>';
+    return '<details class="order-card" data-order="'+esc(x.id)+'"><summary>'+esc(x.id)+' · '+esc(window.souqIsEnglish?(x.productEn||T(x.product)):x.product)+' · '+esc(T(orderStates[st]))+' · $'+esc(x.price)+'</summary><p class="admin-hint">'+esc(window.souqIsEnglish?(x.variantEn||T(x.variant)):x.variant)+' · '+esc(T('حساب'))+' '+esc(x.account||x.phone)+' · '+esc(x.at)+(x.deliveredAt?' · '+esc(T('تم التسليم'))+' '+esc(x.deliveredAt)+' '+esc(T('بواسطة'))+' '+esc(T(x.deliveredBy)):'')+'</p>'+adminProfileContact(x.customerProfile)+((x.orderFields||[]).length?'<dl class="admin-order-submitted">'+x.orderFields.map(f=>'<div><dt>'+esc(window.souqIsEnglish?(f.labelEn||f.label):f.label)+'</dt><dd><bdi data-no-translate>'+esc(f.value)+'</bdi></dd></div>').join('')+'</dl>':'')+form+'<details><summary>سجل التعديلات</summary><ul>'+audit+'</ul></details></details>';
   }
   function loadOrders(openId){
     var box=$("#ordersList");

@@ -155,3 +155,4 @@ html[dir=ltr] .admin-body label{text-align:start}
 .home-block-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:5px 8px;border-bottom:1px solid var(--line)}
 .home-block-row button{min-width:40px;min-height:40px}.home-copy-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-top:9px}.home-copy-row label{font-size:12px}.home-copy-row input{width:100%;min-width:0}
 .product-order-fields{min-width:0}.home-copy-row label{display:block}.home-block-row button,.of-add{background:var(--card);border:1px solid var(--line);border-radius:10px;padding-inline:8px}.of-add{margin-block-start:6px}
+.admin-profile-contact{display:block;color:var(--muted);overflow-wrap:anywhere}

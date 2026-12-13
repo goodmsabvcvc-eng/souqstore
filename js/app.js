@@ -914,13 +914,18 @@
     }).join('');
     var prof = $("#profileList");
     if (prof) {
-      $('#profileEdit').textContent=en('تعديل الاسم','Edit name');
-      $('label[for="profileName"]').textContent=en('الاسم المعروض','Display name');
-      $('#profileLocked').textContent=en('بيانات تسجيل الدخول لا تتغير من هنا.','Sign-in details cannot be changed here.');
-      $('#profileSave').textContent=en('حفظ الاسم','Save name');$('#profileCancel').textContent=en('إلغاء','Cancel');
+      $('#profileLocked').textContent=acctData.profileContactRequiresGoogle?en('تغيير رقم التواصل غير متاح لحساب Google من هنا.','Contact number changes are not available here for Google sign-in.') :en('رقم التواصل البديل لا يغيّر بيانات تسجيل الدخول.','Your alternate contact number does not change your sign-in details.');
+      $('#profileSave').textContent=en('حفظ البيانات','Save details');$('#profileCancel').textContent=en('تراجع عن التعديلات','Reset edits');
+      const form=$('#profileForm');
+      for(const [id,value,ar,english] of [['profileName',acctData.name,'الاسم المعروض','Display name'],['profileContact',acctData.contactPhone,'رقم تواصل بديل','Alternate contact number'],['profileCity',acctData.city,'المدينة','City'],['profileAddress',acctData.address,'العنوان','Address']]){
+        if(form.dataset.dirty!=='true')$('#'+id).value=value||'';
+        $('label[for="'+id+'"]').textContent=en(ar,english);
+      }
+      $('#profileContact').readOnly=!!acctData.profileContactRequiresGoogle;
+      $('label[for="profilePassword"]').textContent=en('كلمة المرور الحالية لتغيير رقم التواصل','Current password to change contact number');
       var pr = '<div class="mini-item"><b>' + esc(acctData.name) + "</b><small>الاسم</small></div>";
       if (acctData.email) pr += '<div class="mini-item"><b class="ltr">' + esc(acctData.email) + "</b><small>الإيميل</small></div>";
-      if (acctData.phone) pr += '<div class="mini-item"><b class="ltr">' + esc(acctData.phone) + "</b><small>رقم الهاتف</small></div>";
+      if (acctData.phone) pr += '<div class="mini-item"><b class="ltr">' + esc(acctData.phone) + "</b><small>رقم تسجيل الدخول</small></div>";
       if (acctData.acctNo) pr += '<div class="mini-item"><b>' + esc(acctData.acctNo) + "</b><small>رقم الحساب</small></div>";
       prof.innerHTML = pr;
     }
@@ -967,7 +972,7 @@
   function closeAcct() { $("#acctModal").hidden = true; document.body.style.overflow = $("#modal").hidden ? "" : "hidden"; }
 
   function logout() {
-    $('#profileForm').hidden=true;$('#profileName').value='';$('#profileStatus').hidden=true;$('#profileStatus').textContent='';
+    $('#profileForm').reset();delete $('#profileForm').dataset.dirty;$('#profilePassword').required=false;$('#profilePasswordArea').hidden=true;$('#profileStatus').hidden=true;$('#profileStatus').textContent='';
     acct = null; acctData = null;
     for(const line of state.cart)if(line.fields){if(Object.keys(line.fields).length)line.restoreFields=true;delete line.fields;}
     saveCart();
@@ -1294,25 +1299,26 @@
     const profileForm=$('#profileForm'),profileName=$('#profileName'),profileSave=$('#profileSave'),profileStatus=$('#profileStatus');
     let profileSaving=false;
     const statusProfile=text=>{profileStatus.hidden=!text;profileStatus.textContent=text;};
-    $('#profileEdit').addEventListener('click',()=>{
-      if(!acctData||profileSaving)return;
-      statusProfile('');profileName.value=acctData.name||'';
-      profileForm.hidden=false;profileName.focus();
-    });
-    $('#profileCancel').addEventListener('click',()=>{profileForm.hidden=true;statusProfile('');$('#profileEdit').focus();});
+    const profileContact=$('#profileContact'),profilePassword=$('#profilePassword'),profilePassArea=$('#profilePasswordArea');
+    function contactChanged(){return profileContact.value.trim().replace(/[^0-9+]/g,'')!==(acctData?.contactPhone||'');}
+    profileForm.addEventListener('input',()=>{profileForm.dataset.dirty='true';profilePassArea.hidden=!contactChanged()||profileContact.readOnly;profilePassword.required=!profilePassArea.hidden;});
+    $('#profileCancel').addEventListener('click',()=>{delete profileForm.dataset.dirty;profilePassword.value='';profilePassword.required=false;profilePassArea.hidden=true;statusProfile('');renderAccount();});
     profileForm.addEventListener('submit',async e=>{
-      e.preventDefault();if(!acct||profileSaving)return;
-      const name=profileName.value.trim();if(!name){profileName.focus();return;}
-      const owner=acct;profileSaving=true;profileSave.disabled=true;profileName.readOnly=true;$('#profileCancel').disabled=true;
+      e.preventDefault();if(!acct||!acctData||profileSaving)return;
+      const name=profileName.value.trim(),phone=profileContact.value.trim(),changed=contactChanged();if(!name){profileName.focus();return;}
+      if(changed&&!profilePassword.value){profilePassArea.hidden=false;profilePassword.focus();return;}
+      const owner=acct, payload=Object.assign(acctCred(),{name,city:$('#profileCity').value,address:$('#profileAddress').value},changed?{contactPhone:phone,reAuth:profilePassword.value}:{});
+      profilePassword.value='';profileSaving=true;profileSave.disabled=true;$('#profileCancel').disabled=true;
+      for(const input of profileForm.querySelectorAll('input'))input.disabled=true;
       profileForm.setAttribute('aria-busy','true');statusProfile(en('جارٍ الحفظ…','Saving…'));
       try{
-        const result=await walletCall('profile_update',Object.assign(acctCred(),{name}));
+        const result=await walletCall('profile_update',payload);
         if(owner!==acct)return;
-        if(!result.ok){statusProfile(result.error==='auth'?en('سجّل الدخول من جديد لحفظ الاسم.','Sign in again to save your name.'):en('تعذّر حفظ الاسم. راجع الاسم وحاول مرة أخرى.','Could not save your name. Check it and try again.'));return;}
-        ++refreshVersion;if(acctData){acctData={...acctData,name:result.name};renderAccount();}
-        profileForm.hidden=true;statusProfile(en('تم حفظ الاسم','Name saved'));$('#profileEdit').focus({preventScroll:true});refreshAccount();
+        if(!result.ok){statusProfile(result.error==='profile_reauth'?en('كلمة المرور غير صحيحة أو لا يمكن تعديل رقم التواصل لهذا الحساب.','Incorrect password, or contact number changes are unavailable for this account.'):result.error==='auth'?en('سجّل الدخول من جديد لحفظ البيانات.','Sign in again to save your details.'):en('راجع بيانات الحساب وحاول مرة أخرى.','Check your details and try again.'));return;}
+        ++refreshVersion;delete profileForm.dataset.dirty;profilePassword.required=false;profilePassArea.hidden=true;acctData={...acctData,name:result.name,city:result.city,address:result.address,contactPhone:result.contactPhone};renderAccount();
+        statusProfile(en('تم حفظ البيانات','Details saved'));refreshAccount();
       }catch{if(owner===acct)statusProfile(en('تعذّر الاتصال. حاول مرة أخرى.','Could not connect. Try again.'));}
-      finally{profileSaving=false;profileSave.disabled=false;profileName.readOnly=false;$('#profileCancel').disabled=false;profileForm.removeAttribute('aria-busy');}
+      finally{profileSaving=false;profileSave.disabled=false;$('#profileCancel').disabled=false;for(const input of profileForm.querySelectorAll('input'))input.disabled=false;profileForm.removeAttribute('aria-busy');}
     });
     $("#toastUndo").addEventListener("click",()=>{const undo=undoAdd;undoAdd=null;undo?.();});
     applyTheme(localStorage.getItem("theme") || "light");

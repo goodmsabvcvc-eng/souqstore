@@ -313,12 +313,15 @@ function consumeCodes(data, pid, vn, qty) {
   return selected;
 }
 
+function profileContact(a){return {contactPhone:a?.contactPhone||'',address:a?.address||'',city:a?.city||''};}
 function publicAccount(a, data) {
   const contact = a.phone || a.email || "";
   const activity=(a.transactions||[]).reduce((out,t)=>{if(Number.isFinite(t.amount)){const cents=Math.round(t.amount*100);if(cents>=0)out.incoming+=cents;else out.outgoing-=cents;out.count++;}return out;},{incoming:0,outgoing:0,count:0});
   return {
     activity,
     name: a.name,
+    ...profileContact(a),
+    profileContactRequiresGoogle:a.googleJoined===true,
     phone: a.phone || "",
     email: a.email || "",
     acctNo: a.acctNo || "",
@@ -413,16 +416,24 @@ export default async function handler(req, res) {
     }
 
     if (action === "profile_update") {
-      const name=typeof body.name==='string'?body.name.trim().normalize('NFC'):'';
-      if(!name||Array.from(name).length>80||/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(name)||Object.keys(body).some(key=>!['action','pin','email','phone','name'].includes(key))){res.status(400).json({ok:false,error:'fields'});return;}
-      const r=await transact('Update customer profile name',data=>{
-        const a=authAccount(data,body);
-        if(!a)return reject(401,'auth');
-        a.name=name;
-        return {name:a.name};
+      const fields=['name','contactPhone','address','city'];
+      const clean=(key,max)=>{if(!Object.hasOwn(body,key))return undefined;if(typeof body[key]!=='string')return null;const value=body[key].trim().normalize('NFC');return Array.from(value).length>max||/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(value)?null:value;};
+      const name=clean('name',80),phone=clean('contactPhone',25),address=clean('address',160),city=clean('city',80);
+      const nextPhone=phone?.replace(/[^0-9+]/g,'');
+      if([name,phone,address,city].includes(null)||name===''||(phone&&(!/^\+?[0-9 ().-]+$/.test(phone)||!/^\+?\d{7,15}$/.test(nextPhone)))||Object.keys(body).some(key=>!['action','pin','email','phone','reAuth',...fields].includes(key))){res.status(400).json({ok:false,error:'fields'});return;}
+      const r=await transact('Update customer contact profile',data=>{
+        const a=authAccount(data,body);if(!a)return reject(401,'auth');
+        if(nextPhone!==undefined&&nextPhone!==(a.contactPhone||'')){
+          if(a.googleJoined||typeof body.reAuth!=='string'||!body.reAuth||body.reAuth.length>80||authAccount(data,{phone:body.phone,email:body.email,pin:body.reAuth})!==a)return reject(403,'profile_reauth');
+          a.contactPhone=nextPhone;
+        }
+        if(name!==undefined)a.name=name;
+        if(address!==undefined)a.address=address;
+        if(city!==undefined)a.city=city;
+        return {name:a.name,...profileContact(a)};
       });
       if(r.abort){res.status(r.status).json(r.payload);return;}
-      res.status(200).json({ok:true,name:r.name});return;
+      res.status(200).json({ok:true,...r});return;
     }
 
     if (action === "google_auth") {
@@ -739,7 +750,7 @@ export default async function handler(req, res) {
       await ensureAcctNos();
       const { data } = await readData();
       const accounts = data.accounts.map(function (x) {
-        return { name: x.name, phone: x.phone || "", email: x.email || "", acctNo: x.acctNo || "", balance: x.balance, at: x.at || "", canTransfer: transferPolicy(data, x).allowed, transferManaged: transferPolicy(data, x).managed, transactions: (x.transactions || []).slice(-30).reverse() };
+        return { name: x.name, ...(perms.accounts?profileContact(x):{}), phone: x.phone || "", email: x.email || "", acctNo: x.acctNo || "", balance: x.balance, at: x.at || "", canTransfer: transferPolicy(data, x).allowed, transferManaged: transferPolicy(data, x).managed, transactions: (x.transactions || []).slice(-30).reverse() };
       });
       const stock = {};
       let stockCodes = 0;
@@ -843,7 +854,7 @@ export default async function handler(req, res) {
       const rows=action==='admin_orders' ? data.purchases : (data.transfers || []);
       const offset=Math.min(1000000,Math.max(0,parseInt(body.offset,10)||0));
       const page=rows.slice(Math.max(0,rows.length-offset-25),Math.max(0,rows.length-offset)).reverse();
-      res.status(200).json({ok:true,rows:action==='admin_orders'?page.map(({reservation,...o})=>({...o,reserved:reservation?.codes.length || 0})):page,total:rows.length,offset});return;
+      res.status(200).json({ok:true,rows:action==='admin_orders'?page.map(({reservation,...o})=>({...o,customerProfile:profileContact(orderOwner(data,o)),reserved:reservation?.codes.length || 0})):page,total:rows.length,offset});return;
     }
     if (action === 'admin_order_edit') {
       if (!perms.accounts) {res.status(403).json({ok:false,error:'perm'});return;}

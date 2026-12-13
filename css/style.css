@@ -1025,3 +1025,4 @@ body:not(.light) .search-row .language-switch{color:var(--text)}
 .cart-items{min-height:0}.cart-foot{flex:0 0 auto;max-height:66%;overflow:auto}
 .cart-coupon-line,.coupon-box>div,.m-quantity{display:flex;align-items:center;gap:8px}.cart-coupon-line input,.coupon-box input{flex:1;min-width:0;width:100%;margin:0}.cart-coupon-line button,.coupon-box button{min-height:44px;padding-inline:12px;border:1px solid var(--line);border-radius:10px;flex:none;font-weight:800}
 .m-quantity{justify-content:space-between}.m-quantity input{width:76px}.coupon-box p{margin-block-start:6px}
+.profile-form{border:1px solid var(--line);background:var(--card-2);padding:14px;margin-block:14px}.profile-form label{font-weight:800}.profile-form input{min-height:44px}.profile-form .profile-password{display:grid;gap:6px}.profile-form #profileSave{background:var(--accent);color:#fff;font-weight:900}
