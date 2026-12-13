@@ -147,7 +147,9 @@
       },
       "inputType": "text",
       "inputRequired": true,
-      "featured": false
+      "featured": false,
+      "showStock": true,
+      "showCoupon": true
     },
     {
       "id": "ff-diamonds",
@@ -195,7 +197,9 @@
       },
       "inputType": "text",
       "inputRequired": true,
-      "featured": false
+      "featured": false,
+      "showStock": true,
+      "showCoupon": true
     },
     {
       "id": "efootball",
@@ -234,7 +238,9 @@
       },
       "inputType": "text",
       "inputRequired": true,
-      "featured": false
+      "featured": false,
+      "showStock": true,
+      "showCoupon": true
     },
     {
       "id": "tiktok-coins",
@@ -273,7 +279,9 @@
       },
       "inputType": "text",
       "inputRequired": true,
-      "featured": false
+      "featured": false,
+      "showStock": true,
+      "showCoupon": true
     },
     {
       "id": "itunes",
@@ -321,7 +329,9 @@
       },
       "inputType": "text",
       "inputRequired": true,
-      "featured": false
+      "featured": false,
+      "showStock": true,
+      "showCoupon": true
     },
     {
       "id": "psn",
@@ -369,7 +379,9 @@
       },
       "inputType": "text",
       "inputRequired": true,
-      "featured": false
+      "featured": false,
+      "showStock": true,
+      "showCoupon": true
     },
     {
       "id": "gplay",
@@ -417,7 +429,9 @@
       },
       "inputType": "text",
       "inputRequired": true,
-      "featured": false
+      "featured": false,
+      "showStock": true,
+      "showCoupon": true
     },
     {
       "id": "razer",
@@ -456,7 +470,9 @@
       },
       "inputType": "text",
       "inputRequired": true,
-      "featured": false
+      "featured": false,
+      "showStock": true,
+      "showCoupon": true
     },
     {
       "id": "gemini",
@@ -486,7 +502,9 @@
       },
       "inputType": "text",
       "inputRequired": true,
-      "featured": false
+      "featured": false,
+      "showStock": true,
+      "showCoupon": true
     },
     {
       "id": "chatgpt",
@@ -516,7 +534,9 @@
       },
       "inputType": "text",
       "inputRequired": true,
-      "featured": false
+      "featured": false,
+      "showStock": true,
+      "showCoupon": true
     },
     {
       "id": "netflix",
@@ -546,7 +566,9 @@
       },
       "inputType": "text",
       "inputRequired": true,
-      "featured": false
+      "featured": false,
+      "showStock": true,
+      "showCoupon": true
     },
     {
       "id": "mastercard",
@@ -585,7 +607,9 @@
       },
       "inputType": "text",
       "inputRequired": true,
-      "featured": false
+      "featured": false,
+      "showStock": true,
+      "showCoupon": true
     },
     {
       "id": "pmxhg0ulf",
@@ -660,7 +684,9 @@
       },
       "inputType": "text",
       "inputRequired": true,
-      "featured": false
+      "featured": false,
+      "showStock": true,
+      "showCoupon": true
     },
     {
       "id": "pmxihpyqw",
@@ -753,7 +779,9 @@
       },
       "inputType": "text",
       "inputRequired": true,
-      "featured": false
+      "featured": false,
+      "showStock": true,
+      "showCoupon": true
     }
   ],
   "paymentMethods": [
