@@ -73,6 +73,8 @@ function validateConfig(c) {
     for (const v of p.variants) {
       if (!v || typeof v.name !== "string" || typeof v.price !== "number" || !(v.price >= 0)) return "variants";
       if(v.manualLimit!=null&&(!Number.isSafeInteger(v.manualLimit)||v.manualLimit<0||v.manualLimit>1000000))return "variants";
+      if(v.compareAt!==undefined&&(!Number.isFinite(v.compareAt)||v.compareAt<=v.price))return 'variants';
+      if(v.compareAtInput!==undefined&&(!Number.isFinite(v.compareAtInput)||v.compareAtInput<=0||!Number.isFinite(v.compareAt)))return 'variants';
       if(v.salePercent!=null&&(!Number.isFinite(v.salePercent)||v.salePercent<=0||v.salePercent>=100))return "variants";
     }
   }

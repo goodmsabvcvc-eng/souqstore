@@ -332,14 +332,17 @@
   function variantRow(v){return '<div class="var-row">'
     +'<input class="admin-input v-name" placeholder="اسم الفئة" value="'+esc(v.name||'')+'">'
     +enInput('name',v.en?.name,'Package name in English')
-    +'<input class="admin-input v-price" inputmode="decimal" value="'+esc(rawPrice(v,'price'))+'" placeholder="السعر الأصلي">'
-    +'<input class="admin-input v-sale" inputmode="decimal" value="'+esc(rawPrice(v,'sale'))+'" placeholder="السعر المخفض">'
+    +'<label class="admin-label v-pricing">سعر البيع<input class="admin-input v-price" inputmode="decimal" value="'+esc(rawPrice(v,'price'))+'" placeholder="السعر الذي يدفعه الزبون"></label>'
+    +'<label class="admin-label v-pricing">السعر قبل التخفيض (اختياري)<input class="admin-input v-compare" inputmode="decimal" value="'+esc(rawPrice(v,'compareAt'))+'" placeholder="اتركه فارغاً لإخفاء السعر المشطوب"></label>'
+    +'<label class="admin-label v-pricing">عملة التسعير<select class="admin-input v-cur">'+curOptsHtml(v.entryCurrency||'USD')+'</select></label>'
+    +'<p class="admin-hint v-price-hint">السعر قبل التخفيض يظهر مشطوباً ولا يُخصم من المحفظة. الحقلان بنفس العملة.</p>'
     +'<label class="admin-label">حد كمية الباقة اليدوية (القديم والجديد، فارغ = بلا حد)<input class="admin-input v-manual-limit" type="number" min="0" max="1000000" step="1" value="'+esc(v.manualLimit??'')+'"></label>'
-    +'<label class="admin-label">نسبة تخفيض الباقة<input class="admin-input v-percent" type="number" min="0.01" max="99.99" step="0.01" value="'+esc(v.salePercent??'')+'"></label>'
     +'<input class="admin-input v-cost" inputmode="decimal" value="'+esc(v.costUsd ?? '')+'" placeholder="التكلفة بالدولار (اختياري)">'
-    +'<select class="admin-input v-cur" aria-label="عملة التسعير">'+curOptsHtml(v.entryCurrency||'USD')+'</select>'
+    +'<details class="v-advanced"'+(v.sale?' open':'')+'><summary>عرض مؤقت أو نسبة تخفيض (اختياري)</summary><div>'
+    +'<label>سعر العرض<input class="admin-input v-sale" inputmode="decimal" value="'+esc(rawPrice(v,'sale'))+'"></label>'
+    +'<label>نسبة التخفيض %<input class="admin-input v-percent" type="number" min="0.01" max="99.99" step="0.01" value="'+esc(v.salePercent??'')+'"></label>'
     +'<label>بداية العرض<input class="admin-input v-start" type="datetime-local" value="'+esc(sudanInput(v.saleStart))+'"></label>'
-    +'<label>نهاية العرض<input class="admin-input v-end" type="datetime-local" value="'+esc(sudanInput(v.saleEnd))+'"></label>'
+    +'<label>نهاية العرض<input class="admin-input v-end" type="datetime-local" value="'+esc(sudanInput(v.saleEnd))+'"></label></div></details>'
     +'<button class="mini-btn danger var-del" type="button">✕</button></div>';}
 
   function orderFieldEditor(f){
@@ -461,6 +464,11 @@
         const maxText=val(row,'.v-manual-limit'),max=Number(maxText);
         if(maxText){if(!Number.isSafeInteger(max)||max<0||max>1000000)throw Error('أدخل حد كمية صحيحاً.');out.manualLimit=max;}
         if(out.price<=0)throw Error('سعر الباقة أقل من سنت.');
+        const compareTxt=val(row,'.v-compare');
+        if(compareTxt){const compare=Number(compareTxt), usd=Math.round(compare/rate*100)/100;
+          if(!Number.isFinite(usd)||usd<=out.price)throw Error('السعر قبل التخفيض لازم يكون أعلى من سعر البيع.');
+          out.compareAt=usd;out.compareAtInput=compare;
+        }
         var saleTxt=row.querySelector('.v-sale').value.trim(), percentTxt=row.querySelector('.v-percent').value.trim(), percent=Number(percentTxt), sale=Number(saleTxt), start=sudanIso(row.querySelector('.v-start').value), end=sudanIso(row.querySelector('.v-end').value);
         if(percentTxt){if(!Number.isFinite(percent)||percent<=0||percent>=100)throw Error('نسبة التخفيض يجب أن تكون أكبر من صفر وأقل من 100.');sale=price*(1-percent/100);saleTxt=String(sale);out.salePercent=percent;}
         if(saleTxt){var usd=Math.round(sale/rate*100)/100;if(!Number.isFinite(usd)||usd<0.01||usd>=out.price)throw Error('السعر المخفض يجب أن يكون أقل من السعر الأصلي.');out.sale=usd;out.saleInput=sale;if(start)out.saleStart=start;if(end)out.saleEnd=end;if(start&&end&&start>end)throw Error('نهاية العرض تسبق البداية.');}
@@ -854,7 +862,7 @@
       } else if (e.target.closest(".var-del")) {
         var vr = e.target.closest(".var-row");
         if (vr && d.querySelectorAll(".var-row").length > 1) vr.remove();
-        else if (vr) { vr.querySelector(".v-name").value = ""; vr.querySelector(".v-price").value = ""; vr.querySelector(".v-sale").value = ""; }
+        else if (vr) { vr.querySelector(".v-name").value = ""; vr.querySelector(".v-price").value = ""; vr.querySelectorAll(".v-sale,.v-compare,.v-percent,.v-start,.v-end").forEach(el=>{el.value="";}); }
       } else if (e.target.closest(".p-down")) {
         if (i < config.products.length - 1) { config = collectConfig(); var t2 = config.products[i + 1]; config.products[i + 1] = config.products[i]; config.products[i] = t2; renderProducts(); }
       }

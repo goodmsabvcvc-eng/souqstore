@@ -62,6 +62,7 @@
   function fmtAlt(price) { return state.cur === "usd" ? fmtCur(price, "sdg") : fmtCur(price, "usd"); }
   function effPrice(v) { return onSale(v) ? v.sale : (v ? v.price : 0); }
   function onSale(v) { return v && typeof v.sale === "number" && v.sale > 0 && v.sale < v.price && (!v.saleStart || Date.now()>=Date.parse(v.saleStart)) && (!v.saleEnd || Date.now()<=Date.parse(v.saleEnd)); }
+  function comparePrice(v) { return Number.isFinite(v?.compareAt)&&v.compareAt>effPrice(v)?v.compareAt:onSale(v)?v.price:null; }
   function minPrice(p) {
     if (!p.variants || !p.variants.length) return null;
     var m = Infinity;
@@ -72,7 +73,7 @@
     if (!p.variants || !p.variants.length) return null;
     var best = null, m = Infinity;
     p.variants.forEach(function (v) { var e = effPrice(v); if (e < m) { m = e; best = v; } });
-    return best && onSale(best) ? best.price : null;
+    return comparePrice(best);
   }
 
   function applyBranding() {
@@ -369,20 +370,20 @@
     var html = "";
     (p.variants || []).forEach(function (v, i) {
       var stock = variantStock(p, v);
-      var ep = effPrice(v);
+      var ep = effPrice(v), compare=comparePrice(v);
       html += '<button class="variant chip' + (i === state.variant ? " sel" : "") + (stock === 0 ? " out" : "") + '" data-i="' + i + '">'
         + '<span class="v-line1">' + esc(copy(v,"name")) + "</span>"
         + (stock !== null&&(stock===0||p.showStock!==false) ? '<span class="v-stock">' + (stock > 0 ? "متبقي " + stock : "نفد") + "</span>" : "")
-        + '<span class="v-price2">' + fmtMain(ep) + (onSale(v) ? ' <s>' + fmtMain(v.price) + "</s>" : "") + "</span></button>";
+        + '<span class="v-price2">' + fmtMain(ep) + (compare ? ' <s>' + fmtMain(compare) + "</s>" : "") + "</span></button>";
     });
     $("#mVariants").innerHTML = html;
     const add=$("#mAddCart");add.disabled=variantStock(p,p.variants?.[state.variant])===0;add.textContent=T(add.disabled?"نفد المخزون حاليا":"أضف للسلة");
     var v = (p.variants || [])[state.variant];
     if (v) {
-      const qty=productQuantity()||1, ep=effPrice(v)*qty, quoted=productQuote?.quote;
+      const qty=productQuantity()||1, ep=effPrice(v)*qty, quoted=productQuote?.quote, compare=comparePrice(v);
       $("#mPriceMain").textContent = fmtMain(quoted?quoted.total/100:ep);
-      $("#mPriceOld").hidden = !(onSale(v)||quoted?.discount>0);
-      if (!$("#mPriceOld").hidden) $("#mPriceOld").textContent = fmtMain((onSale(v)?v.price:effPrice(v))*qty);
+      $("#mPriceOld").hidden = !compare;
+      if (!$("#mPriceOld").hidden) $("#mPriceOld").textContent = fmtMain(compare*qty);
       var stock = variantStock(p, v);
       var stockEl = $("#mStock");
       const available=(p.delivery==='auto'&&stock!==null)?(stock===0?en('نفد مؤقتاً','Temporarily out of stock'):p.showStock!==false?en('متوفر في المخزون (','In stock (')+stock+')':''):'';
