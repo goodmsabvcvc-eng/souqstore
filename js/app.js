@@ -466,6 +466,7 @@
   function setCur(cur) {
     state.cur = cur;
     localStorage.setItem("cur", cur);
+    if (!state.config) return;
     document.querySelectorAll(".cur-toggle .cur-btn").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-code") === cur); });
     renderSections();
     renderBest();
@@ -527,6 +528,7 @@
     state.config = cfg;
     applyBranding();
     renderCurToggle();
+    setCur(state.cur);
     renderConditions();
     renderHero();
     renderSections();
