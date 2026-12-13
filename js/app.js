@@ -765,6 +765,7 @@
     $("#storeStatus").textContent=en('تم تسجيل طلبك. راجع حالة التسليم في مشترياتي.','Order placed. See delivery status in My purchases.');
   }
   function openAcct(goto) {
+    $("#codeModal").hidden=true;
     goto = typeof goto === "string" ? goto : "profile";
     $("#topupDone").hidden=true;$("#orderConfirmation").hidden=true;
     $("#acctAuth").hidden = !!acct;
@@ -1043,8 +1044,9 @@
     bindPressFeedback();drawerState(false);
     const top=$('.site-head');
   document.body.classList.add('shared-store-header');
-    const placePanels=()=>document.documentElement.style.setProperty('--store-header-height',top.getBoundingClientRect().height+'px');
-    placePanels();if('ResizeObserver' in window)new ResizeObserver(placePanels).observe(top);else window.addEventListener('resize',placePanels);
+    const bottom=$('#bnav');
+    const placePanels=()=>{const st=document.documentElement.style;st.setProperty('--store-header-height',top.getBoundingClientRect().height+'px');st.setProperty('--store-nav-height',bottom.getBoundingClientRect().height+'px');};
+    placePanels();if('ResizeObserver' in window){const layout=new ResizeObserver(placePanels);layout.observe(top);layout.observe(bottom);}else window.addEventListener('resize',placePanels);
     $("#orderConfirmationTrack").addEventListener("click",()=>{
       const row=$$("#purchasesList [data-order-id]").find(x=>confirmedOrderIds.includes(x.dataset.orderId));
       if(row){const timeline=row.querySelector("details");if(timeline)timeline.open=true;row.focus({preventScroll:true});row.scrollIntoView({block:'nearest',behavior:'instant'});}
@@ -1335,7 +1337,7 @@
       $$("#bnav .bn-item").forEach(function (x) { x.classList.toggle("on", x.id === id); });
     }
     $("#bnHome").addEventListener("click", function () { bnActivate("bnHome"); goHome(); });
-    $("#bnCats").addEventListener("click", function () { bnActivate("bnCats"); openDrawer(); });
+    $("#bnCats").addEventListener("click", function () { if(!$("#drawer").hidden){closeAll();bnActivate("bnHome");return;}bnActivate("bnCats");openDrawer(); });
     $("#bnOrders").addEventListener("click", function () { bnActivate("bnOrders"); openAcct("purchases"); });
     $("#bnWallet").addEventListener("click", function () { bnActivate("bnWallet"); openAcct("wallet"); });
     $("#bnAcct").addEventListener("click", function () { bnActivate("bnAcct"); openAcct("profile"); });

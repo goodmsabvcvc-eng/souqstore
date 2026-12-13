@@ -947,3 +947,8 @@ html[dir=ltr] .view-back::before{transform:scaleX(-1)}
 body.shared-store-header{padding-top:var(--store-header-height,100px)}
 body.shared-store-header>.site-head{position:fixed;inset:0 0 auto}
 @media(hover:none){.site-head .head-ic:hover:not([data-pressed]){transform:none}}
+/* Keep the original mobile navigation alongside the shared fixed header. */
+body:has(>#bnav) #bnav{z-index:142}
+body:has(>#bnav) :is(#modal,#acctModal,#codeModal,#drawer,#cartDrawer,#drawerOverlay){bottom:var(--store-nav-height,0px)}
+body:has(>#bnav) #toast{bottom:calc(var(--store-nav-height,0px) + 10px)}
+@media(max-width:679px){body:has(>#bnav){padding-bottom:var(--store-nav-height,62px)}}
