@@ -1022,3 +1022,6 @@ body:not(.light) .search-row .language-switch{color:var(--text)}
 .checkout-review-actions{display:flex;gap:8px;align-items:stretch}.checkout-review-actions .add-btn{flex:1;margin:0}.checkout-review-actions .mini-btn{min-height:44px;padding-inline:14px;border:1px solid var(--line);border-radius:12px}
 .checkout-review-error{padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:700}
 @media(prefers-reduced-motion:no-preference){#checkoutReview:not([hidden]) .checkout-sheet{animation:souqEnter .18s ease-out}}
+.cart-items{min-height:0}.cart-foot{flex:0 0 auto;max-height:66%;overflow:auto}
+.cart-coupon-line,.coupon-box>div,.m-quantity{display:flex;align-items:center;gap:8px}.cart-coupon-line input,.coupon-box input{flex:1;min-width:0;width:100%;margin:0}.cart-coupon-line button,.coupon-box button{min-height:44px;padding-inline:12px;border:1px solid var(--line);border-radius:10px;flex:none;font-weight:800}
+.m-quantity{justify-content:space-between}.m-quantity input{width:76px}.coupon-box p{margin-block-start:6px}

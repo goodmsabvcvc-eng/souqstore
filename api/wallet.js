@@ -154,7 +154,7 @@ function validRewards(r,cfg){
 function rewardRules(data){return data.commercial?.rewards || {};}
 function grantWelcome(data,account,subject){
   const w=rewardRules(data).welcome;
-  if(!w?.enabled || !subject || account.welcome || !account.googleJoined) return;
+  if(!(w?.amount>0)||!w?.enabled || !subject || account.welcome || !account.googleJoined) return;
   const claims=data.welcomeClaims ||= [];
   if(claims.length>=w.cap || claims.some(x=>x.subject===subject || x.email===account.email))return;
   account.welcome={units:Math.round(w.amount*100),expires:new Date(Date.now()+w.days*86400000).toISOString(),products:w.products||[]};
@@ -257,13 +257,14 @@ function cartTerms(cfg,data,account,body) {
   if(key){
     if(!account)return reject(401,'auth');
     coupon=(data.commercial?.coupons||[]).find(x=>x.code===key && x.enabled===true);
-    if(!coupon || (coupon.expires && Date.now()>Date.parse(coupon.expires)) || subtotal<Math.round((coupon.min||0)*100))return reject(400,'coupon');
+    const denom=coupon?adminRate(cfg,coupon.currency||'USD'):null;
+    if(!coupon||!denom||(coupon.expires&&Date.now()>Date.parse(coupon.expires))||subtotal<Math.round((coupon.min||0)/denom*100))return reject(400,'coupon');
     const uses=(data.couponUses||[]).filter(x=>x.code===key);
     if((coupon.max>0 && uses.length>=coupon.max)||(coupon.once && uses.some(x=>x.account===account.acctNo)))return reject(409,'coupon_limit');
     const eligible=items.filter(x=>!(coupon.scope||'').length||(coupon.scope==='product'&&x.p.id===coupon.target)||(coupon.scope==='category'&&x.p.category===coupon.target)||(coupon.scope==='selected'&&((coupon.products||[]).includes(x.p.id)||(coupon.categories||[]).includes(x.p.category))));
     const basis=eligible.reduce((n,x)=>n+x.subtotal,0);
     if(!basis)return reject(400,'coupon');
-    discount=Math.min(basis, coupon.kind==='percent'?Math.round(basis*coupon.value/100):Math.round(coupon.value*100));
+    discount=Math.min(basis, coupon.kind==='percent'?Math.round(basis*coupon.value/100):Math.round(coupon.value/denom*100));
     if(!Number.isSafeInteger(discount)||discount<0)return reject(400,'coupon');
     let previous=0, accumulated=0;eligible.forEach(x=>{accumulated+=x.subtotal;const allocated=Math.floor(discount*accumulated/basis);x.discount=allocated-previous;previous=allocated;});
   }
@@ -793,12 +794,13 @@ export default async function handler(req, res) {
       }
       const cfg=await readConfig(), {coupons,costs}=body;
       const rewards=body.rewards;
+      if(rewards?.welcome?.amount===0)rewards.welcome.enabled=false;
       if(rewards && !validRewards(rewards,cfg)){res.status(400).json({ok:false,error:'rewards'});return;}
       if(!Array.isArray(coupons)||coupons.length>100||new Set(coupons.map(x=>x?.code)).size!==coupons.length||!Array.isArray(costs)||costs.length>3000){res.status(400).json({ok:false,error:'commercial'});return;}
-      if(coupons.some(x=>!x||!/^([A-Z0-9_-]{2,32})$/.test(x.code)||!['percent','fixed'].includes(x.kind)||!Number.isFinite(x.value)||x.value<=0||x.value>(x.kind==='percent'?100:10000)||!Number.isFinite(x.min)||x.min<0||!Number.isSafeInteger(x.max)||x.max<0||!['','product','category','selected'].includes(x.scope)||(x.scope==='selected'&&(!Array.isArray(x.products)||!Array.isArray(x.categories)||x.products.length+x.categories.length<1||x.products.length>200||x.categories.length>30||x.products.some(id=>!cfg.products.some(p=>p.id===id))||x.categories.some(id=>!cfg.categories.some(c=>c.id===id))))||(x.scope==='product'&&!cfg.products.some(p=>p.id===x.target))||(x.scope==='category'&&!cfg.categories.some(p=>p.id===x.target))||(x.expires&&!Number.isFinite(Date.parse(x.expires))))||costs.some(x=>!x||!Number.isFinite(x.usd)||x.usd<0||x.usd>10000||!cfg.products.some(p=>p.id===x.productId&&p.variants.some(v=>v.name===x.variant)))){res.status(400).json({ok:false,error:'commercial'});return;}
+      if(coupons.some(x=>!x||!/^([A-Z0-9_-]{2,32})$/.test(x.code)||!['percent','fixed'].includes(x.kind)||!Number.isFinite(x.value)||x.value<=0||!Number.isFinite(adminRate(cfg,x.currency||'USD'))||x.value>(x.kind==='percent'?100:10000*adminRate(cfg,x.currency||'USD'))||!Number.isFinite(x.min)||x.min<0||!Number.isSafeInteger(x.max)||x.max<0||!['','product','category','selected'].includes(x.scope)||(x.scope==='selected'&&(!Array.isArray(x.products)||!Array.isArray(x.categories)||x.products.length+x.categories.length<1||x.products.length>200||x.categories.length>30||x.products.some(id=>!cfg.products.some(p=>p.id===id))||x.categories.some(id=>!cfg.categories.some(c=>c.id===id))))||(x.scope==='product'&&!cfg.products.some(p=>p.id===x.target))||(x.scope==='category'&&!cfg.categories.some(p=>p.id===x.target))||(x.expires&&!Number.isFinite(Date.parse(x.expires))))||costs.some(x=>!x||!Number.isFinite(x.usd)||x.usd<0||x.usd>10000||!cfg.products.some(p=>p.id===x.productId&&p.variants.some(v=>v.name===x.variant)))){res.status(400).json({ok:false,error:'commercial'});return;}
       const r=await transact('commercial settings',function(data){
         const rev=data.commercial?.revision||0;if(body.revision!==rev)return reject(409,'stale');
-        data.commercial={revision:rev+1,coupons:coupons.map(({code,kind,value,min,max,scope,target,products,categories,expires,enabled,once})=>({code,kind,value,min,max,scope,target,products:scope==='selected'?[...new Set(products)]:undefined,categories:scope==='selected'?[...new Set(categories)]:undefined,expires,enabled:enabled===true,once:once===true})),costs:costs.map(({productId,variant,usd})=>({productId,variant,usd})),rewards:rewards ?? data.commercial?.rewards};return {revision:rev+1};
+        data.commercial={revision:rev+1,coupons:coupons.map(({code,kind,value,currency,min,max,scope,target,products,categories,expires,enabled,once})=>({code,kind,value,currency:currency||'USD',min,max,scope,target,products:scope==='selected'?[...new Set(products)]:undefined,categories:scope==='selected'?[...new Set(categories)]:undefined,expires,enabled:enabled===true,once:once===true})),costs:costs.map(({productId,variant,usd})=>({productId,variant,usd})),rewards:rewards ?? data.commercial?.rewards};return {revision:rev+1};
       });
       if(r.abort){res.status(r.status).json(r.payload);return;}
       res.status(200).json({ok:true,...r});return;
