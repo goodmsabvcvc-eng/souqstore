@@ -6,7 +6,7 @@
   <title>اولاد فوزي استور — كروت وشحن ألعاب</title>
   <script>
   (function () {
-    var build = "20261213o";
+    var build = "20261213p";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -20,8 +20,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261213o">
-  <script src="js/i18n.js?v=20261213o"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261213p">
+  <script src="js/i18n.js?v=20261213p"></script>
 </head>
 <body>
 
@@ -135,12 +135,7 @@
 
   <div id="modal" class="modal" hidden>
     <div class="modal-card">
-      <div class="sheet-nav">
-        <a class="sheet-store-name" href="index.html">أولاد فوزي ستور</a>
-      <button id="modalMenu" class="modal-close modal-menu" aria-label="القائمة">☰</button>
-      <button id="modalHome" class="modal-close modal-home" aria-label="الرئيسية"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></button>
-      <button id="modalClose" class="modal-close" aria-label="إغلاق">✕</button>
-      </div>
+      <div class="view-nav"><button type="button" id="modalClose" class="view-back">العودة للصفحة السابقة</button></div>
       <div class="modal-tile" id="mTile"></div>
       <h3 id="mName"></h3>
       <p id="mFulfill" class="fulfill-badge"></p>
@@ -170,12 +165,7 @@
   </div>
 
   <div id="cartDrawer" class="cart-drawer" hidden>
-    <div class="cart-head">
-      <a href="index.html" class="sheet-store-name">أولاد فوزي ستور</a>
-      <button id="cartMenu" class="drawer-close" aria-label="القائمة">☰</button>
-      <button id="cartHome" class="drawer-close modal-home" aria-label="الرئيسية"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></button>
-      <button id="cartClose" class="drawer-close" aria-label="إغلاق">✕</button>
-    </div>
+    <div class="cart-head"><b>السلة</b><button type="button" id="cartClose" class="view-back">العودة للصفحة السابقة</button></div>
     <div id="cartItems" class="cart-items"></div>
     <div class="cart-foot">
       <label for="cartCoupon">كوبون الخصم (اختياري)</label><input id="cartCoupon" class="id-input" maxlength="32" dir="ltr" placeholder="مثال: SAVE10">
@@ -192,11 +182,7 @@
 
   <div id="acctModal" class="modal" hidden>
     <div class="modal-card acct-card">
-      <div class="sheet-nav">
-        <button id="acctMenu" class="modal-close modal-menu" aria-label="القائمة">☰</button>
-        <a class="sheet-store-name" id="walletBrandHome" href="index.html"><span class="wallet-brand-mark" id="walletBrandMark" aria-hidden="true"></span><span>أولاد فوزي ستور</span></a>
-        <button id="acctCart" class="modal-close modal-cart" aria-label="السلة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2.2l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.2L20.5 7H6"/></svg><span id="acctCartCount" class="cart-badge" hidden>0</span></button>
-      </div>
+      <div class="view-nav account-exit"><button type="button" id="acctExit" class="view-back">العودة للصفحة السابقة</button></div>
 
       <div id="acctAuth">
         <div class="auth-tabs">
@@ -343,12 +329,7 @@
 
   <div id="codeModal" class="modal" hidden>
     <div class="modal-card">
-      <div class="sheet-nav">
-        <a class="sheet-store-name" href="index.html">أولاد فوزي ستور</a>
-        <button id="codeMenu" class="modal-close modal-menu" aria-label="القائمة">☰</button>
-      <button id="codeHome" class="modal-close modal-home" aria-label="الرئيسية"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></button>
-      <button id="codeClose" class="modal-close" aria-label="إغلاق">✕</button>
-      </div>
+      <div class="view-nav"><button type="button" id="codeClose" class="view-back">العودة للصفحة السابقة</button></div>
       <div class="code-success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m8 12.4 2.8 2.8L16.4 9"/></svg></div>
       <h3>تم الشراء بنجاح</h3>
       <p class="modal-note" id="codeProduct"></p>
@@ -359,6 +340,6 @@
     </div>
   </div>
 
-  <script src="js/app.js?v=20261213o"></script>
+  <script src="js/app.js?v=20261213p"></script>
 </body>
 </html>

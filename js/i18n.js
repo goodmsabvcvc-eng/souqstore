@@ -455,6 +455,7 @@ for(const [a,b] of [['حقول إضافية لوسيلة الدفع','Additional
 dictionary.set('تحذير ⚠ اي عملية احتيال يعرض حسابك للحظر','Warning: Fraud may lead to an account ban.');
 dictionary.set('تحذير  ⚠️ اي عملية احتيال يعرض حسابك للحظر','Warning: Fraud may lead to an account ban.');
 for(const [a,b] of [['العودة إلى حسابي','Back to my account'],['العودة إلى محفظتي','Back to my wallet'],['محفظتي','My wallet'],['حسابي','My account'],['رصيدك، شحن محفظتك، عملياتك ومشترياتك في مكان واحد.','Your balance, top-ups, transactions and purchases in one place.'],['طلبات شحن الرصيد','Top-up requests']])dictionary.set(a,b);
+dictionary.set('العودة للصفحة السابقة','Back to previous page');
 const patterns=[
  [/^(\d+) بنود$/,m=>m[1]+' order lines'],
  [/^(\d+) (عملية|شحنة|حساب|شحن معلق)$/,m=>m[1]+' '+({'عملية':'transactions','شحنة':'top-ups','حساب':'accounts','شحن معلق':'pending top-ups'})[m[2]]],

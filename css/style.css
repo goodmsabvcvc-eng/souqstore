@@ -927,3 +927,23 @@ button[aria-busy="true"]::after{content:"";display:inline-block;width:.85em;heig
 @media(prefers-reduced-motion:no-preference){#drawer:not([hidden]) .drawer-head{animation:souqEnter .17s ease-out}}
 .auth-tab.on{background:var(--card-2);color:var(--accent);border-color:var(--accent)}
 #authGo[aria-busy="true"]{box-shadow:none}
+/* One storefront header; every view begins below that same sticky element. */
+.site-head{z-index:140}
+body:not(.admin-body) .modal,body:not(.admin-body) .drawer,body:not(.admin-body) .cart-drawer,body:not(.admin-body) .drawer-overlay{top:var(--store-header-height,100px)}
+#modal{display:block;background:var(--bg);backdrop-filter:none;overflow:hidden}
+#modal>.modal-card{max-width:none;max-height:none;width:100%;height:100%;border:0;border-radius:0;overscroll-behavior:contain;padding:16px max(18px,calc((100% - 680px)/2)) 24px;background:var(--bg)}
+#acctModal>.acct-card,#codeModal>.modal-card{max-height:100%}
+#acctModal>.acct-card{padding-top:14px}
+#codeModal>.modal-card{overflow:auto}
+.view-nav{display:flex;justify-content:flex-start;margin-bottom:12px}
+.view-back{min-height:40px;padding:5px 8px;color:var(--accent);font-weight:800;cursor:pointer;white-space:nowrap}
+.view-back::before{content:'→';display:inline-block;margin-inline-end:8px}
+html[dir=ltr] .view-back::before{transform:scaleX(-1)}
+.cart-head .view-back{font-size:12px}
+#drawerOverlay{z-index:125}
+#cartDrawer,#drawer{z-index:130}
+#acctModal,#codeModal{z-index:135}
+@media(max-width:560px){.page-body .head-in #headRegister,.page-body .head-in #headWallet{display:none}}
+body.shared-store-header{padding-top:var(--store-header-height,100px)}
+body.shared-store-header>.site-head{position:fixed;inset:0 0 auto}
+@media(hover:none){.site-head .head-ic:hover:not([data-pressed]){transform:none}}
