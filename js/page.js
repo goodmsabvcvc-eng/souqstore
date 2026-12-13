@@ -41,6 +41,7 @@
     + '<div id="pgOverlay" class="drawer-overlay" hidden></div>');
 
   var drawer = document.getElementById("pgDrawer"), overlay = document.getElementById("pgOverlay");
+  document.querySelectorAll('#pgAcctSub a').forEach(link=>{const url=new URL(link.href);url.searchParams.set('from',location.pathname.split('/').pop());link.href=url.href;});
   function closeDrawer() { drawer.hidden = true; overlay.hidden = true; document.getElementById("menuBtn").setAttribute("aria-expanded","false"); }
   document.getElementById("menuBtn").addEventListener("click", function () { if(!drawer.hidden){closeDrawer();return;} drawer.hidden = false; overlay.hidden = false; this.setAttribute("aria-expanded","true"); });
   document.getElementById("pgDrawerClose").addEventListener("click", closeDrawer);

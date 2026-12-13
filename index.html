@@ -6,12 +6,17 @@
   <title>اولاد فوزي استور — كروت وشحن ألعاب</title>
   <script>
   (function () {
-    var build = "20261213ad";
+    var build = "20261213ae";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
       if (url.searchParams.get("u") === v.v) return;
       url.searchParams.set("u",v.v);
+      try {
+        var ref=new URL(document.referrer), prior=url.searchParams.get("from");
+        if(ref.origin===location.origin && ["about.html","usage.html","privacy.html","agents.html","app.html"].includes(prior) && ref.pathname==="/"+prior)
+          sessionStorage.setItem("souq-reload-origin", prior);
+      } catch (_) {}
       location.replace(url.href);
     }).catch(function () {});
   })();
@@ -20,8 +25,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261213ad">
-  <script src="js/i18n.js?v=20261213ad"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261213ae">
+  <script src="js/i18n.js?v=20261213ae"></script>
 </head>
 <body>
 
@@ -386,8 +391,8 @@
       <div><button type="submit" value="cancel" class="mini-btn" id="storeConfirmCancel" autofocus>إلغاء</button><button type="submit" value="confirm" class="mini-btn od-primary" id="storeConfirmGo">تأكيد</button></div>
     </form>
   </dialog>
-  <script src="js/contacts.js?v=20261213ad"></script>
-  <script src="js/side-menu.js?v=20261213ad"></script>
-  <script src="js/app.js?v=20261213ad"></script>
+  <script src="js/contacts.js?v=20261213ae"></script>
+  <script src="js/side-menu.js?v=20261213ae"></script>
+  <script src="js/app.js?v=20261213ae"></script>
 </body>
 </html>

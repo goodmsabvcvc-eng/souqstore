@@ -316,7 +316,36 @@
     }catch{if(seq===productQuoteSeq)msg.textContent=cartError();return null;}
     finally{if(seq===productQuoteSeq)button.disabled=false;}
   }
+  const acctViews=['wallet','topup','purchases','txns','profile','order'];
+  const scrollRoot=()=>$('#acctModal .modal-card');
+  const priorPages=['about.html','usage.html','privacy.html','agents.html','app.html'];
+  let navScrollTimer, restoringNav=false, pendingAcctScroll=null, catalogPending=true;
+  function saveNavigation(){
+    if(restoringNav||catalogPending&&!state.config)return;
+    const view=history.state||{};
+    if(view.souqLayer==='checkoutReview')return;
+    const snap={...view,y:window.scrollY,search:state.search.slice(0,160)};
+    if(view.souqLayer==='modal'&&!$('#modal').hidden)snap.scroll=$('#modal .modal-card').scrollTop;
+    if(view.souqLayer==='account'&&!$('#acctModal').hidden&&!pendingAcctScroll)snap.scroll=scrollRoot().scrollTop;
+    try{history.replaceState(snap,'');}catch{}
+  }
+  function pushNavigation(view){
+    clearTimeout(navScrollTimer);navScrollTimer=null;saveNavigation();
+    history.pushState({...view,y:window.scrollY,search:state.search.slice(0,160)},'');
+  }
+  function scrollCatalog(view){
+    if(Number.isFinite(view.y))window.scrollTo({top:view.y,behavior:'instant'});
+  }
+  function restoreAccountScroll(){
+    const pending=pendingAcctScroll;
+    if(!pending||$('#acctModal').hidden||history.state?.souqLayer!=='account'||$('#acctView').dataset.view!==pending.view)return;
+    if(!acct||acctData){
+      pendingAcctScroll=null;scrollRoot().scrollTop=pending.scroll;
+      if(pending.focus)$$('#purchasesList [data-open-order]').find(x=>x.dataset.openOrder===pending.focus)?.focus({preventScroll:true});
+    }
+  }
   function openModal(p, restored) {
+    if(!restored)pushNavigation({souqLayer:'modal',product:p.id});
     state.product = p; state.variant = 0;state.stock=null;
     var tile = $("#mTile");
     tile.className = "modal-tile tile-img";
@@ -337,7 +366,6 @@
         sim.hidden = false;
       } else sim.hidden = true;
     }
-    if (!restored) history.pushState({ souqLayer: "modal", product: p.id }, "");
     $("#modal .modal-card").scrollTop = 0;
     state.stock = null;
     var hasInput = p.delivery !== "auto" && !!(p.inputLabel && p.inputLabel.trim());
@@ -418,14 +446,13 @@
     $("#cartDrawer").hidden = true; $("#drawer").hidden = true; $("#drawerOverlay").hidden = true;
     $("#modal").hidden = true; state.product = null; document.body.style.overflow = "";
   }
-  function closeModal() { hideLayers(); if (history.state && history.state.souqLayer === "modal") history.back(); }
+  function closeModal() { if(history.state?.souqLayer==='modal'){saveNavigation();history.back();}else hideLayers(); }
   function openDrawer(restored) {
+    if(!restored)pushNavigation({souqLayer:"drawer"});
     closeAcct(); hideLayers(); $("#codeModal").hidden=true;
     $("#drawer").hidden = false; $("#drawerOverlay").hidden = false;drawerState(true);
     $("#drawerClose").focus({preventScroll:true});
-    if (!restored) {
-      history.pushState({ souqLayer: "drawer" }, "");
-    }
+
   }
 
   /* ---------- cart ---------- */
@@ -479,7 +506,8 @@
     const background=reviewBackground().filter(node=>!node.inert);
     checkoutReview={origin:history.state,focus:document.activeElement,submit,background};
     for(const node of background)node.inert=true;
-    history.pushState({souqLayer:'checkoutReview'},'');
+    pushNavigation({souqLayer:'checkoutReview',parent:{souqLayer:checkoutReview.origin?.souqLayer,product:checkoutReview.origin?.product,scroll:$('#modal').hidden?undefined:$('#modal .modal-card').scrollTop}});
+    checkoutReview.origin={...checkoutReview.origin,y:window.scrollY,search:state.search.slice(0,160)};
     const page=$('#checkoutReview');
     $('#checkoutReviewTitle').innerHTML=ic('receipt')+esc(en('مراجعة الطلب','Review order'));
     $('#checkoutReviewBack').textContent=en('الرجوع لتعديل الطلب','Back to edit order');$('#checkoutReviewCancel').textContent=en('إلغاء','Cancel');
@@ -562,8 +590,18 @@
     const dx=end.left+end.width/2-x,dy=end.top+end.height/2-y;
     fly.animate([{transform:'translate(-50%,-50%) scale(1)',opacity:.95},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.3)`,opacity:.35}],{duration:225,easing:'cubic-bezier(.2,.7,.4,1)'}).finished.then(()=>fly.remove(),()=>fly.remove());
   }
-  function openCart() { closeReview();if(!$("#cartDrawer").hidden)return;closeAcct();$("#codeModal").hidden=true;$("#drawer").hidden=true;drawerState(false);renderCart(); $("#cartDrawer").hidden = false; $("#drawerOverlay").hidden = false; history.pushState({ souqLayer: "cart" }, ""); }
-  function closeAll() { hideLayers(); if (history.state?.returnPage) location.assign(history.state.returnPage); else if (history.state?.souqLayer) history.back(); }
+  function openCart(restored=false) {
+    closeReview();if(!$("#cartDrawer").hidden)return;
+    if(restored!==true)pushNavigation({souqLayer:'cart'});
+    closeAcct();hideLayers();$("#codeModal").hidden=true;
+    renderCart();$("#cartDrawer").hidden=false;$("#drawerOverlay").hidden=false;
+  }
+  function closeAll() {
+    const view=history.state||{};
+    if(view.fromPage)history.back();
+    else if(view.souqLayer&&!view.direct){saveNavigation();history.back();}
+    else{hideLayers();closeAcct();history.replaceState({y:window.scrollY,search:state.search},'',location.pathname);}
+  }
 
   let undoAdd=null;
   function toast(msg,undo) {
@@ -871,8 +909,14 @@
   }
   function openOrder(id){
     if(!acct||!id)return;
-    orderSelection=String(id);orderMarkup='';
-    showAcctView('order');renderOrderDetail(true);$('#panelOrder h3')?.focus({preventScroll:true});refreshAccount();
+    if(history.state?.view==='order'&&orderSelection===String(id)){refreshAccount();return;}
+    if(history.state?.view==='purchases')history.replaceState({...history.state,focus:String(id)},'');
+    showAcctView('order',String(id));
+    $('#panelOrder h3')?.focus({preventScroll:true});refreshAccount();
+  }
+  function returnToOrders(){
+    if(history.state?.souqLayer==='account'&&history.state.view==='order'){saveNavigation();history.back();}
+    else showAcctView('purchases');
   }
   function renderAccount() {
     if (!acctData || !state.config) return;
@@ -935,11 +979,15 @@
       prof.innerHTML = pr;
     }
     renderOrderDetail(true);
+    restoreAccountScroll();
     renderHomeWallet();
   }
 
-  function showAcctView(goto){
-    if(!['wallet','topup','purchases','txns','profile','order'].includes(goto))goto='wallet';
+  function showAcctView(goto, order=null, restored=false){
+    if(!acctViews.includes(goto))goto='wallet';
+    if(goto==='order'&&!order)goto='purchases';
+    if(!restored&&(history.state?.view!==goto||goto==='order'))pushNavigation({souqLayer:'account',view:goto,...(order?{order}:{})});
+    if(goto==='order'){orderSelection=order;orderMarkup='';}
     if(goto!=='order'){orderSelection=null;orderMarkup='';$('#panelOrder').replaceChildren();}
     const label={order:'تفاصيل الطلب',wallet:'محفظتي',topup:'شحن الرصيد',txns:'سجل العمليات',purchases:'مشترياتي',profile:'حسابي'};
     $("#acctViewTitle").textContent=T(label[goto]);
@@ -950,7 +998,8 @@
     $("#acctView").dataset.view=goto;
     document.querySelectorAll('.wallet-actions button').forEach(x=>{const active=x.dataset.goto===goto;x.classList.toggle('on',active);if(active)x.setAttribute('aria-current','true');else x.removeAttribute('aria-current');});
     for(const [k,id] of Object.entries({topup:'panelWallet',purchases:'panelPurchases',txns:'panelTxns',profile:'panelProfile',order:'panelOrder'}))$("#"+id).hidden=goto!==k;
-    $("#acctModal .modal-card").scrollTop=0;
+    scrollRoot().scrollTop=0;
+    if(goto==='order')renderOrderDetail(!restored);
   }
   let confirmedOrderIds=[];
   function showOrderConfirmation(ids){
@@ -962,19 +1011,31 @@
     if(confirmedOrderIds.length===1)openOrder(confirmedOrderIds[0]);
     $("#storeStatus").textContent=en('تم تسجيل طلبك. راجع حالة التسليم في مشترياتي.','Order placed. See delivery status in My purchases.');
   }
-  function openAcct(goto) {
+  function openAcct(goto, nav=null){
     closeReview();
+    if(!acctViews.includes(goto))goto='profile';
+    if(!nav){
+      const view=history.state||{};
+      if(view.souqLayer==='drawer'){
+        nav={souqLayer:'account',view:goto,y:window.scrollY,search:state.search};
+        history.replaceState(nav,'');hideLayers();
+      }else if(view.souqLayer!=='account'||view.view!==goto)pushNavigation({souqLayer:'account',view:goto});
+    }
     $("#codeModal").hidden=true;
-    goto = typeof goto === "string" ? goto : "profile";
-    $("#topupDone").hidden=true;$("#orderConfirmation").hidden=true;
-    $("#acctAuth").hidden = !!acct;
-    $("#acctView").hidden = !acct;
-    $("#acctModal").hidden = false;
-    document.body.style.overflow = "hidden";
-    showAcctView(goto);
-    if (acct) refreshAccount();
+    $("#topupDone").hidden=true;$("#orderConfirmation").hidden=goto!=='purchases'||!confirmedOrderIds.length;
+    $("#acctAuth").hidden=!!acct;$("#acctView").hidden=!acct;
+    $("#acctModal").hidden=false;document.body.style.overflow='hidden';
+    showAcctView(goto,acct?nav?.order:null,true);
+    if(nav&&Number.isFinite(nav.scroll))pendingAcctScroll={view:$('#acctView').dataset.view,scroll:nav.scroll,focus:nav.focus};
+    restoreAccountScroll();
+    if(acct)refreshAccount();
   }
-  function closeAcct() { $("#acctModal").hidden = true; document.body.style.overflow = $("#modal").hidden ? "" : "hidden"; }
+  function closeAcct(){pendingAcctScroll=null;$("#acctModal").hidden=true;document.body.style.overflow=$("#modal").hidden?'':'hidden';}
+  function exitAccount(){
+    if($('#acctView').dataset.view==='order'&&acct)returnToOrders();
+    else if(history.state?.souqLayer==='account')closeAll();
+    else closeAcct();
+  }
 
   function logout() {
     $('#profileForm').reset();delete $('#profileForm').dataset.dirty;$('#profilePassword').required=false;$('#profilePasswordArea').hidden=true;$('#profileStatus').hidden=true;$('#profileStatus').textContent='';
@@ -986,6 +1047,7 @@
     updateBuyBtn();
     renderHomeWallet();
     updateAuthUI();
+    if(history.state?.souqLayer==='account')history.replaceState({y:window.scrollY,search:state.search},'',location.pathname);
     closeAcct();
   }
 
@@ -1023,7 +1085,7 @@
         localStorage.setItem("souq_acct", JSON.stringify(acct));
         acctData = res.account;
         updateAuthUI();
-        closeAcct(); openAcct(); updateBuyBtn();toast(en("تم تسجيل الدخول","Signed in"));
+        openAcct(history.state?.view==='order'?'purchases':history.state?.view); updateBuyBtn();toast(en("تم تسجيل الدخول","Signed in"));
       } else {
         err.textContent = res.error === "disabled" ? "الدخول بقوقل غير مفعل بعد." : "تعذر الدخول بقوقل، حاول مجددا.";
         err.hidden = false;
@@ -1062,7 +1124,7 @@
           acct = { email: email, pin: pin };
           localStorage.setItem("souq_acct", JSON.stringify(acct));
           updateAuthUI();
-          closeAcct(); openAcct();toast(en("تم إنشاء الحساب","Account created"));
+          openAcct(history.state?.view==='order'?'purchases':history.state?.view);toast(en("تم إنشاء الحساب","Account created"));
         } else {
           err.textContent = res.error === "exists" ? "هذا الإيميل مسجل بالفعل، جرب الدخول." : (res.error === "exists_phone" ? "رقم الهاتف مسجل بحساب آخر." : "تأكد من الاسم والإيميل وكلمة المرور (4 أحرف فأكثر).");
           err.hidden = false;
@@ -1076,7 +1138,7 @@
           localStorage.setItem("souq_acct", JSON.stringify(acct));
           acctData = res.account;
           updateAuthUI();
-          closeAcct(); openAcct(); updateBuyBtn();toast(en("تم تسجيل الدخول","Signed in"));
+          openAcct(history.state?.view==='order'?'purchases':history.state?.view); updateBuyBtn();toast(en("تم تسجيل الدخول","Signed in"));
         } else {
           err.textContent = "بيانات الدخول غير صحيحة.";
           err.hidden = false;
@@ -1304,7 +1366,7 @@
     $('#panelOrder').addEventListener('click',async e=>{
       const b=e.target.closest('[data-order-action]');if(!b||!orderSelection)return;
       const action=b.dataset.orderAction,id=orderSelection;
-      if(action==='list'){showAcctView('purchases');$('[data-open-order]')?.focus({preventScroll:true});return;}
+      if(action==='list'){returnToOrders();return;}
       if(action==='refresh'){b.disabled=true;b.setAttribute('aria-busy','true');const ok=await refreshAccount();b.disabled=false;b.removeAttribute('aria-busy');if(orderSelection===id)toast(ok?en('تم التحقق من حالة الطلب','Checked order status'):en('تعذّر تحديث حالة الطلب','Could not refresh order status'));return;}
       const value=action==='copy-id'?id:$('#panelOrder .code-line')?.textContent;
       if(!value)return;
@@ -1361,7 +1423,7 @@
 
     const configFrom=url=>fetch(url).then(r=>{if(!r.ok)throw Error('catalog');return r.json();}).then(cfg=>{if(!Array.isArray(cfg?.products))throw Error('catalog');return cfg;});
     const remoteUrl="/api/config?t="+Date.now();
-    configFrom("config.json").then(local=>{
+    const catalogReady=configFrom("config.json").then(local=>{
       applyConfig(local);initGoogle();
       return configFrom(remoteUrl).then(remote=>{if(JSON.stringify(remote)!==JSON.stringify(local)){applyConfig(remote);initGoogle();}}).catch(()=>{});
     },()=>configFrom(remoteUrl).then(cfg=>{applyConfig(cfg);initGoogle();})).catch(()=>{
@@ -1371,20 +1433,45 @@
 
     $("#currencySelect").addEventListener("change",function(){setCur(this.value);});
     $("#walletCurrency").addEventListener("change",function(){setCur(this.value);});
-    window.addEventListener("popstate", function (e) {
-      if($("#storeConfirm").open)$("#storeConfirm").close("cancel");
+    function restoreView(view){
+      clearTimeout(navScrollTimer);navScrollTimer=null;restoringNav=true;
+      try{
+        if(typeof view.search==='string'&&view.search!==state.search){
+          state.search=view.search;$('#searchInput').value=state.search;$('#searchSuggestions').hidden=true;
+          if(state.config)renderSections();
+        }
+        closeAcct();
+        if(view.souqLayer==='modal'&&state.product?.id===view.product&&!$('#modal').hidden){
+          if(Number.isFinite(view.scroll))$('#modal .modal-card').scrollTop=view.scroll;
+        }else{
+          hideLayers();$('#codeModal').hidden=true;
+          if(view.souqLayer==='drawer')openDrawer(true);
+          if(view.souqLayer==='cart')openCart(true);
+          if(view.souqLayer==='account')openAcct(view.view,view);
+          if(view.souqLayer==='modal'&&state.config){
+            const product=visibleProducts().find(p=>p.id===view.product&&p.available!==false);
+            if(product){openModal(product,true);if(Number.isFinite(view.scroll))$('#modal .modal-card').scrollTop=view.scroll;}
+          }
+        }
+        if(state.config)scrollCatalog(view);
+        if(!view.souqLayer)backMotion($('#sections'));
+        const active={drawer:'bnCats',account:view.view==='purchases'||view.view==='order'?'bnOrders':view.view==='profile'?'bnAcct':'bnWallet'}[view.souqLayer]||'bnHome';
+        bnActivate(active);
+      }finally{restoringNav=false;}
+    }
+    window.addEventListener('popstate',e=>{
+      if($('#storeConfirm').open)$('#storeConfirm').close('cancel');
       if(checkoutReview){const same=e.state?.souqLayer===checkoutReview.origin?.souqLayer&&e.state?.product===checkoutReview.origin?.product;closeReview(true);if(same)return;}
-      if(e.state?.souqLayer==='checkoutReview'){history.replaceState(null,'');}
-      hideLayers();
-      var view = e.state || {};
-      if (view.souqLayer === "drawer") openDrawer(true);
-      if (view.souqLayer === "cart") { renderCart(); $("#cartDrawer").hidden = false; $("#drawerOverlay").hidden = false; }
-      if(!view.souqLayer)backMotion($("#sections"));
-      if (view.souqLayer === "modal" && state.config) {
-        var p = (state.config.products || []).find(function (x) { return x.id === view.product && x.available !== false; });
-        if (p) openModal(p, true);
-      }
+      if(e.state?.souqLayer==='checkoutReview'){history.replaceState({...e.state.parent,y:e.state.y,search:e.state.search},'');}
+      restoreView(history.state||{});
     });
+    const queueScrollSave=()=>{if(restoringNav||navScrollTimer)return;navScrollTimer=setTimeout(()=>{navScrollTimer=null;saveNavigation();},300);};
+    window.addEventListener('scroll',queueScrollSave,{passive:true});
+    scrollRoot().addEventListener('scroll',queueScrollSave,{passive:true});
+    $('#modal .modal-card').addEventListener('scroll',queueScrollSave,{passive:true});
+    window.addEventListener('pagehide',saveNavigation);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNavigation();});
+    history.scrollRestoration='manual';
     var simRowEl = $("#mSimRow");
     if (simRowEl) simRowEl.addEventListener("click", function (e) {
       var c = e.target.closest(".sim-card");
@@ -1441,7 +1528,7 @@
     function goHome(e) {
       if (e) e.preventDefault();
       hideLayers(); closeAcct();
-      if (history.state && history.state.souqLayer) history.replaceState(null, "");
+      history.replaceState({y:0,search:state.search},"",location.pathname);
       $("#modal").hidden = true; $("#codeModal").hidden = true;
       document.body.style.overflow = "";
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1469,12 +1556,11 @@
       var b = e.target.closest("button");
       if (!b) return;
       if (b.id === "dAuthBtn") {
-        closeAll();
-        if (acct) logout(); else openAcct();
+        if (acct) {logout();closeAll();} else openAcct();
         return;
       }
       var g = b.getAttribute("data-goto");
-      if (g) { closeAll(); openAcct(g); }
+      if (g) openAcct(g);
     });
     var dGamesBtn = $("#dGamesBtn"), dGamesSub = $("#dGamesSub");
     if (dGamesBtn) dGamesBtn.addEventListener("click", function () {
@@ -1497,8 +1583,8 @@
     $("#cartClose").addEventListener("click", closeAll);
 
     $("#acctBtn").addEventListener("click", openAcct);
-    $("#acctExit").addEventListener("click",()=>{if($("#acctView").dataset.view==='order'){showAcctView('purchases');return;}closeAcct();backMotion($("#modal").hidden?$("#sections"):$("#modal .modal-card"));});
-    $("#acctModal").addEventListener("click", function (e) { if (e.target === $("#acctModal")) closeAcct(); });
+    $("#acctExit").addEventListener("click",exitAccount);
+    $("#acctModal").addEventListener("click", function (e) { if (e.target === $("#acctModal")) exitAccount(); });
     $("#authGo").addEventListener("click", authGo);
     $("#authSwitch").addEventListener("click", function () { setAuthMode(authMode === "login" ? "signup" : "login"); });
     $("#acctLogout").addEventListener("click", logout);
@@ -1594,20 +1680,30 @@
     if (acct) refreshAccount();
     renderHomeWallet();
 
-    /* deep links from the info pages: ?go=wallet|purchases|profile|login, #cat-<id> */
-    var q = new URLSearchParams(location.search);
-    var go = q.get("go");
-    if (go) {
-      if (go === "cart") {
-        const prior=q.get('from'), allowed=['about.html','usage.html','privacy.html','agents.html','app.html'];
-        if(allowed.includes(prior)){renderCart();$('#cartDrawer').hidden=false;$('#drawerOverlay').hidden=false;history.replaceState({souqLayer:'cart',returnPage:prior},'');}
-        else openCart();
-      }
-      else if (go === "signup") {setAuthMode("signup");openAcct();}
-      else if (go === "login") { setAuthMode("login"); openAcct(); }
-      else openAcct(go);
+    /* Restore this tab's current entry after catalog layout is ready. */
+    const q=new URLSearchParams(location.search),go=q.get('go');
+    const prior=q.get('from');
+    let fromPage=false;
+    if(priorPages.includes(prior)&&document.referrer){
+      const ref=new URL(document.referrer);
+      fromPage=ref.origin===location.origin&&ref.pathname==='/'+prior;
+      try{if(!fromPage&&ref.origin===location.origin&&q.has('u')&&sessionStorage.getItem('souq-reload-origin')===prior)fromPage=true;sessionStorage.removeItem('souq-reload-origin');}catch{}
     }
-    if (location.hash && location.hash.indexOf("#cat-") === 0) {
+    let initialView=history.state;
+    if(initialView?.souqLayer==='checkoutReview'){
+      initialView={...initialView.parent,y:initialView.y,search:initialView.search};
+      history.replaceState(initialView,'');
+    }
+    if(!initialView&&go){
+      if(go==='signup')setAuthMode('signup');
+      initialView={...(go==='cart'?{souqLayer:'cart'}:{souqLayer:'account',view:acctViews.includes(go)&&go!=='order'?go:'profile'}),direct:true,fromPage};
+      history.replaceState(initialView,'');
+    }
+    catalogReady.then(()=>{
+      catalogPending=false;
+      if(initialView&&history.state?.souqLayer===initialView.souqLayer&&history.state?.product===initialView.product&&history.state?.view===initialView.view&&history.state?.order===initialView.order)restoreView(initialView);
+    });
+    if (!Number.isFinite(initialView?.y)&&location.hash && location.hash.indexOf("#cat-") === 0) {
       var catId = location.hash.slice(1), tries = 0;
       var catTimer = setInterval(function () {
         var t = document.getElementById(catId);
