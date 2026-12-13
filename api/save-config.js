@@ -45,6 +45,13 @@ export default async function handler(req, res) {
 function validateConfig(c) {
   if (!c || typeof c !== "object" || Array.isArray(c)) return "shape";
   if (!c.store || typeof c.store.name !== "string" || typeof c.store.whatsapp !== "string") return "store";
+  if(c.store.logo){
+    const logo=c.store.logo;
+    if(typeof logo!=='string'||logo.length>1024)return 'logo';
+    if(!/^assets\/[a-z0-9][a-z0-9._-]*\.(?:jpg|jpeg|png|webp|avif|gif)$/i.test(logo)){
+      try{const u=new URL(logo);if(!/^https:\/\//i.test(logo)||u.protocol!=='https:'||u.username||u.password)return 'logo';}catch{return 'logo';}
+    }
+  }
   if(c.store.palette && (typeof c.store.palette.enabled!=='boolean'||!/^#[0-9a-f]{6}$/i.test(c.store.palette.accent)||!/^#[0-9a-f]{6}$/i.test(c.store.palette.secondary)))return 'palette';
   if(c.hero?.cover && !(/^https:\/\//.test(c.hero.cover)||/^assets\//.test(c.hero.cover)))return 'image';
   if (!c.currencies || typeof c.currencies.rate !== "number" || !(c.currencies.rate > 0)) return "currencies";
@@ -67,6 +74,8 @@ function validateConfig(c) {
     if(m.detailType&&!['text','tel','url'].includes(m.detailType))return 'payment';
     if(m.link){try{if(new URL(m.link).protocol!=='https:')return 'payment';}catch{return 'payment';}}
   }
+  const localized=[c.store,...c.categories,...c.products,...c.products.flatMap(p=>p.variants),...(c.hero?.slides||[]),...(c.paymentMethods||[])];
+  if(localized.some(x=>x.en!=null && (typeof x.en!=='object'||Array.isArray(x.en)||Object.keys(x.en).length>8||Object.values(x.en).some(y=>typeof y!=='string'||y.length>500))))return 'translation';
   if (JSON.stringify(c).length > 200000) return "size";
   return null;
 }

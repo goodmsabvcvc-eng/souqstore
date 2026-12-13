@@ -6,7 +6,7 @@
   <title>اولاد فوزي استور — كروت وشحن ألعاب</title>
   <script>
   (function () {
-    var build = "20261213g";
+    var build = "20261213h";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -20,7 +20,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261213g">
+  <link rel="stylesheet" href="css/style.css?v=20261213h">
+  <script src="js/i18n.js?v=20261213h"></script>
 </head>
 <body>
 
@@ -339,13 +340,12 @@
       <div class="code-success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m8 12.4 2.8 2.8L16.4 9"/></svg></div>
       <h3>تم الشراء بنجاح</h3>
       <p class="modal-note" id="codeProduct"></p>
-      <div class="code-box" id="codeValue"></div>
+      <div class="code-box" id="codeValue" data-no-translate></div>
       <button id="codeCopy" class="add-btn">نسخ الكود</button>
       <p class="modal-note">الكود محفوظ في حسابك تحت "مشترياتي" في أي وقت.</p>
     </div>
   </div>
 
-  <script src="js/app.js?v=20261213g"></script>
-  <script src="js/i18n.js?v=20261213g"></script>
+  <script src="js/app.js?v=20261213h"></script>
 </body>
 </html>

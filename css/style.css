@@ -808,3 +808,8 @@ html[dir=ltr] .search-ic{inset-inline-start:17px}
 
 .ci-info label{display:flex;gap:.35rem;align-items:center;margin-top:.2rem}.ci-info small{display:block}
 html[dir=ltr] #rewardsBox{text-align:start}
+
+.brand-badge{position:relative}.brand-badge img{display:none}.brand-badge.has-store-logo img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:inherit;background:var(--card)}
+@media(max-width:560px){.head-in .brand-badge.has-store-logo{display:grid;width:25px;height:25px;flex:none}}
+
+html[dir=ltr] .cart-badge{inset-inline-end:0;left:auto}

@@ -49,15 +49,15 @@
   fetch("/api/config").then(function (r) { return r.json(); }).then(function (cfg) {
     var s = (cfg && cfg.store) || {};
     if(s.palette?.enabled){if(/^#[0-9a-f]{6}$/i.test(s.palette.accent))document.body.style.setProperty('--accent',s.palette.accent);if(/^#[0-9a-f]{6}$/i.test(s.palette.secondary))document.body.style.setProperty('--violet',s.palette.secondary);}
-    var name = s.name || "المتجر";
+    var name = window.souqCopy(s,"name") || window.souqT("المتجر");
     document.querySelectorAll("[data-store]").forEach(function (el) { el.textContent = name; });
     var pn = document.getElementById("pgName"); if (pn) pn.textContent = "أولاد فوزي ستور";
-    var pb = document.getElementById("pgBadge"); if (pb) pb.textContent = name.trim().charAt(0);
+    var pb = document.getElementById("pgBadge"); if (pb) {pb.textContent=(s.name||"المتجر").trim().charAt(0);window.souqLogo(pb,s.logo);}
     var db = document.getElementById("pgDrawerBrand"); if (db) db.textContent = name;
-    document.title = document.title + " — " + name;
+    document.title = window.souqT(document.title) + " | " + name;
     var games = ((cfg && cfg.categories) || []).filter(c=>c.visible!==false);
     document.getElementById("pgGamesSub").innerHTML = games.map(function (c) {
-      return '<a href="index.html#cat-' + encodeURIComponent(c.id) + '">' + esc(c.name) + "</a>";
+      return '<a href="index.html#cat-' + encodeURIComponent(c.id) + '">' + esc(window.souqCopy(c,"name")) + "</a>";
     }).join("");
   }).catch(function () {});
 

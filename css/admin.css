@@ -136,3 +136,12 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
 .admin-store-nav .language-switch{margin-inline-start:.55rem}.admin-topbar .language-switch{margin-inline-start:.55rem}
+
+.admin-en{display:block;text-align:start;font-size:.85rem;min-width:0}.admin-en input{display:block;width:100%;margin-bottom:.3rem}.cat-row{flex-wrap:wrap}.cat-row .admin-en{min-width:130px;flex:1}.pm-row .admin-en{min-width:145px;flex:1}
+
+.admin-logo-preview{display:block;max-width:86px;max-height:86px;object-fit:contain;margin-block:.5rem}
+html[dir=ltr] .admin-body label{text-align:start}
+
+.sales-metrics>div{display:flex;flex-wrap:wrap;gap:.2rem .65rem;justify-content:space-between;padding:.42rem 0;border-bottom:1px solid var(--line)}.sales-metrics dd{margin:0;font-weight:800}.sales-metrics dt{flex:1;min-width:13ch}
+
+#secSalesReport,#storeLogo{scroll-margin-block-start:235px}

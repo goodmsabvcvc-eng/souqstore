@@ -92,18 +92,423 @@ dictionary.set("كلمة المرور تُحفظ بشكل مشفر (بصمة ت�
 dictionary.set("تعذر تحميل القائمة حاليا.","Could not load the agent list.");
 dictionary.set("نعمل على بناء شبكة وكلاء معتمدين في مختلف المناطق، وسيتم إعلان قائمة الوكلاء هنا قريبا.","We will list our approved agents here when they are available.");
 dictionary.set("حفظ الكوبونات والتكاليف","Save coupons and costs");
-function tr(text){const key=String(text||'').trim();return dictionary.get(key)||text;}
+dictionary.set("+ إضافة طريقة دفع","+ Add payment method");
+dictionary.set("+ إضافة عملة","+ Add currency");
+dictionary.set("+ إضافة قسم","+ Add category");
+dictionary.set("+ إضافة منتج","+ Add product");
+dictionary.set("+ إضافة وكيل","+ Add agent");
+dictionary.set("+ إضافة فئة","+ Add package");
+dictionary.set("أضف أي عملة ثانية بسعرها مقابل الدولار — تظهر تلقائيا في زر تبديل العملة بالمتجر وفي شحن وسحب الرصيد.","Enter units per US dollar. The currency appears in the store and wallet currency menus.");
+dictionary.set("إدارة مخزون الأكواد","Manage code inventory");
+dictionary.set("إشعار التحويل","Transfer receipt");
+dictionary.set("إضافة للمخزون","Add to inventory");
+dictionary.set("إعدادات المتجر","Store settings");
+dictionary.set("إلغاء التعديل","Cancel edit");
+dictionary.set("ابحث بالاسم أو الهاتف أو رقم الحساب","Search by name, phone or account number");
+dictionary.set("احفظ المنتجات أولاً، ثم احفظ الكوبونات والتكاليف من هنا. القيم الثابتة والحد الأدنى بالدولار.","Save products first, then save coupons and costs here. Fixed discounts and minimum orders are in USD.");
+dictionary.set("اسم المتجر","Store name");
+dictionary.set("اسم الوكيل","Agent name");
+dictionary.set("الأكواد (سطر لكل كود)","Codes (one per line)");
+dictionary.set("الإعدادات الحالية تبقى كما هي حتى تختار أنت تطبيق ألوان مخصصة.","The current colors stay unchanged until you apply custom colors.");
+dictionary.set("الاسم (مثل درهم إماراتي)","Name (for example, UAE dirham)");
+dictionary.set("الباقات: سطر لكل باقة — اسم الباقة | السعر | سعر مخفض (اختياري). مثال: 60 شدة | 0.99 | 0.79","Set the name, regular price and optional sale price for each package.");
+dictionary.set("الرصيد يُحسب بالدولار. أدخل الأسعار بالعملة المحددة، وتُحوّل إلى الدولار وتُقرّب لأقرب سنت. سعر الصرف يدخله المالك.","Wallet balances use USD. Prices entered in another currency are converted at the owner's rate and rounded to the nearest US cent.");
+dictionary.set("الرمز (مثل EGP)","Code (for example, EGP)");
+dictionary.set("الشعار النصي","Tagline");
+dictionary.set("المبلغ","Amount");
+dictionary.set("المدة المتوقعة لشحن الرصيد (تظهر للزبون بعد تسجيل الطلب — مثال: 15 دقيقة)","Expected top-up time, shown after the request (for example, 15 minutes)");
+dictionary.set("المنتجات التلقائية فقط تظهر هنا. أضف الأكواد الجاهزة لكل باقة (سطر لكل كود)، والمشتري يستلم كودا منها لحظيا عند الشراء برصيده. المنتجات اليدوية تظهر في قسم الطلبات ولا تحتاج أكوادا.","Only instant-delivery products appear here. Add one code per line for each package. Customers receive a code after paying. Manual fulfillment orders appear under Orders.");
+dictionary.set("الوكيل يظهر في صفحة \"وكلاءنا\" بالموقع، ويدخل لوحة التحكم بكلمة مرور خاصة به بالصلاحيات اللي تحددها فقط: تأكيد طلبات الشحن و/أو إدارة مخزون الأكواد. لا يستطيع تغيير الإعدادات أو الأسعار أو المنتجات.","Agents use their own passwords and the permissions you assign. They cannot change store settings, prices or products. You can choose whether to list each agent in the store directory.");
+dictionary.set("تأكيد طلبات الشحن","Confirm top-up requests");
+dictionary.set("تحذير يظهر للزبون في نموذج شحن الرصيد (اختياري — مثال: تأكد من رقم الحساب قبل التحويل)","Optional notice on the top-up form");
+dictionary.set("تحويل رصيد من محفظته للزبائن","Allow transfers from this agent's wallet");
+dictionary.set("حوّل من رصيد محفظتك إلى محفظة أي زبون برقم هاتفه أو رقم حسابه. المبلغ يُخصم من رصيدك مباشرة.","Send credit from your wallet to a customer by phone or account number. The transfer is deducted immediately.");
+dictionary.set("رابط HTTPS أو مسار صورة مرفوعة","HTTPS URL or uploaded image path");
+dictionary.set("راجع التحويل في بنكك ثم أكد الطلب ليُضاف الرصيد للزبون فورا.","Verify the bank transfer before confirming the customer's top-up.");
+dictionary.set("رقم الدعم الفني (يظهر للزبائن كدعم فني — اتركه فارغا ليختفي)","Support number (optional)");
+dictionary.set("رقم المحفظة المرتبطة (الهاتف)","Linked wallet phone number");
+dictionary.set("سبب السحب","Reason for removing codes");
+dictionary.set("سحب الكمية","Remove codes");
+dictionary.set("سحب من المخزون","Remove codes from inventory");
+dictionary.set("سعر الدولار بالجنيه (لعرض الأسعار بالجنيه)","Sudanese pounds per US dollar");
+dictionary.set("سعرها مقابل الدولار","Units per US dollar");
+dictionary.set("شرائح البانر الرئيسي في أعلى المتجر (تتحرك تلقائيا). ارفع صورا واسعة وواضحة، واكتب عنوانا قصيرا لكل شريحة. صورة غلاف كل قسم تُرفع من قسم «الأقسام» بجانب اسم القسم.","Upload wide images and add a short title for each rotating banner. Set category cover images in Categories.");
+dictionary.set("طرق استقبال شحن الرصيد","Top-up payment methods");
+dictionary.set("عرض المنتجات المحددة فقط في الأكثر مبيعاً","Show only selected products under Best sellers");
+dictionary.set("عملات أخرى (اختياري)","Additional currencies (optional)");
+dictionary.set("فعّل الطرق اللي تستقبل عليها، وحط رقم الحساب/المحفظة واسم صاحب الحساب لكل طريقة — بتظهر للزبون في صفحة الشحن وبيختار الطريقة اللي حول عليها.","Enable the payment methods you accept. Enter the destination account and account holder for each method.");
+dictionary.set("كلمة المرور غير صحيحة.","Incorrect password.");
+dictionary.set("كلمة مرور (4+ أحرف)","Password (4 or more characters)");
+dictionary.set("مثال: 15 دقيقة","Example: 15 minutes");
+dictionary.set("هاتف الزبون أو رقم حسابه","Customer phone or account number");
+dictionary.set("يظهر في صفحة وكلاءنا","List in the agent directory");
+dictionary.set("example@mail.com أو 09xxxxxxxx","example@mail.com or 09xxxxxxxx");
+dictionary.set("إضافة رصيد","Add credit");
+dictionary.set("اسمك الكامل","Your full name");
+dictionary.set("اضغط هنا لاختيار صورة الإشعار من هاتفك (اختياري إذا كتبت رقم العملية)","Choose a receipt image (optional if you entered a transaction number)");
+dictionary.set("التنقل السفلي","Bottom navigation");
+dictionary.set("باسم:","Account holder:");
+dictionary.set("تابع حالة طلبك من حسابك","Track order status in your account");
+dictionary.set("تسليم فوري ومضمون","Instant delivery");
+dictionary.set("ج.س","SDG");
+dictionary.set("حماية كاملة لكل عملية 100%","Review your payment before confirming");
+dictionary.set("دعم محلي متميز","Local support");
+dictionary.set("دفع آمن ومضمون","Secure payment");
+dictionary.set("رقم العملية (أو أرفق الإشعار — يكفي أحدهما)","Transaction number (or attach a receipt)");
+dictionary.set("سجل الدخول لعرض رصيدك، شحن محفظتك، والشراء الفوري منها.","Sign in to see your balance, top up, or buy with your wallet.");
+dictionary.set("سجل المعاملات","Transaction history");
+dictionary.set("طلبك قيد المراجعة — بيتم شحن رصيدك بعد تأكيد التحويل.","Your request is under review. We will add credit after confirming the transfer.");
+dictionary.set("طلبك يوصل في دقائق","Check fulfillment details before ordering");
+dictionary.set("لا توجد منتجات مطابقة لبحثك.","No products match your search.");
+dictionary.set("مثال: SAVE10","Example: SAVE10");
+dictionary.set("محفظتك","Your wallet");
+dictionary.set("نسخ","Copy");
+dictionary.set("(إلزامي)","(required)");
+dictionary.set("أدخل رقم العملية أو أرفق صورة الإشعار — يكفي أحدهما.","Enter the transaction number or attach a receipt. You only need one.");
+dictionary.set("أدخل مبلغا صحيحا.","Enter a valid amount.");
+dictionary.set("أكمل بيانات وسيلة الدفع.","Fill in the required payment details.");
+dictionary.set("إجمالي الإيداعات","Total deposits");
+dictionary.set("ادفع برصيدك والكود يصلك لحظيا في حسابك","Pay with your wallet and find the code in your account");
+dictionary.set("اطلب الآن","Order now");
+dictionary.set("اطلب من رصيدك وتابع الحالة من حسابك","Pay with your wallet and track the order in your account");
+dictionary.set("اكتب رقم هاتف المستلم والمبلغ.","Enter the recipient's phone or account number and the amount.");
+dictionary.set("الدخول بقوقل غير مفعل بعد.","Google sign-in is not enabled.");
+dictionary.set("الرصيد لا يكفي.","Insufficient balance.");
+dictionary.set("الرقم غير مسجل في المتجر.","That recipient was not found.");
+dictionary.set("السعر أو الرصيد تغيّر. حدّث الصفحة وراجع السعر قبل الطلب.","The price or available credit changed. Refresh and review the total before buying.");
+dictionary.set("السعر أو المخزون تغير. احسب الإجمالي من جديد.","The price or stock changed. Review the total again.");
+dictionary.set("الصورة كبيرة جدا، خذ لقطة أوضح وأصغر.","The image is too large. Try a smaller image.");
+dictionary.set("المبلغ أكبر من الحد المسموح — قسم الطلب على دفعتين أو تواصل مع الدعم.","The amount exceeds the top-up limit. Use a smaller amount or contact support.");
+dictionary.set("المشتريات والمدفوعات","Purchases and payments");
+dictionary.set("انتهت الجلسة — سجل الدخول مجددا.","Your session ended. Sign in again.");
+dictionary.set("تأكد من الاسم والإيميل وكلمة المرور (4 أحرف فأكثر).","Check your name, email and password (at least four characters).");
+dictionary.set("تحقق من مشترياتك قبل طلب منتج آخر. نتيجة الطلب السابق غير مؤكدة.","Check My purchases before placing another order. The earlier order could not be confirmed.");
+dictionary.set("تعذر التحويل، حاول مجددا.","Transfer failed. Try again.");
+dictionary.set("تعذر تأكيد الطلب. راجع مشترياتك قبل المحاولة.","Could not confirm the order. Check My purchases before retrying.");
+dictionary.set("تعذر تأكيد النتيجة. راجع السجل أو أعد نفس الطلب.","Could not confirm the result. Check your history or retry the same request.");
+dictionary.set("تعذر تأكيد النتيجة. راجع مشترياتك ثم أعد المحاولة لنفس الطلب إن لزم.","Could not confirm the result. Check My purchases before retrying the same order.");
+dictionary.set("تعذر تأكيد النتيجة. راجع مشترياتك قبل إعادة المحاولة.","Could not confirm the result. Check My purchases before retrying.");
+dictionary.set("تعذر تسجيل الطلب، حاول مجددا.","Could not submit the request. Try again.");
+dictionary.set("تعذر قراءة الصورة","Could not read the image");
+dictionary.set("تم تسجيل طلبك. يُضاف رصيدك بعد تأكيد التحويل.","Request submitted. Your wallet will be credited after the transfer is confirmed.");
+dictionary.set("تم نسخ الكود","Code copied");
+dictionary.set("تم نسخ رقم الحساب","Account number copied");
+dictionary.set("جاري الإرسال...","Sending…");
+dictionary.set("جارٍ الإرسال…","Sending…");
+dictionary.set("جنيه سوداني","Sudanese pound");
+dictionary.set("حالة التوفر: نفد مؤقتا","Currently out of stock");
+dictionary.set("حول المبلغ ثم سجل طلبك هنا — يُضاف رصيدك بعد تأكيد التحويل.","Send the payment, then submit your request. Your wallet is credited after confirmation.");
+dictionary.set("خصم","Discount");
+dictionary.set("دولار","US dollar");
+dictionary.set("راجع السجل لحسم التحويل السابق أولا.","Check the previous transfer in your history first.");
+dictionary.set("راجع المنتجات والكميات.","Check the products and quantities.");
+dictionary.set("رقم الهاتف مسجل بحساب آخر.","This phone number is already registered.");
+dictionary.set("سجل الدخول لإتمام الطلب.","Sign in to complete the order.");
+dictionary.set("صلاحية التحويل غير مفعلة لحسابك — تواصل مع المتجر.","Transfers are not enabled for your account. Contact the store.");
+dictionary.set("صورة الإشعار غير مقبولة — جرب صورة أوضح وأصغر.","The receipt image was not accepted. Try a smaller, clearer image.");
+dictionary.set("عدد العمليات","Transaction count");
+dictionary.set("فشل الاتصال.","Connection failed.");
+dictionary.set("قريبا","Coming soon");
+dictionary.set("لا مشتريات بعد. المنتجات ذات التسليم الفوري تظهر أكوادها هنا.","No purchases yet. Instant-delivery codes will appear here.");
+dictionary.set("لا معاملات بعد.","No transactions yet.");
+dictionary.set("متبقي","left");
+dictionary.set("نفد","Out of stock");
+dictionary.set("نفد المخزون حاليا.","Out of stock.");
+dictionary.set("هذا الإيميل مسجل بالفعل، جرب الدخول.","This email is already registered. Sign in instead.");
+dictionary.set("اسم الطريقة (بنكك)","Payment method name (e.g. Bankak)");
+dictionary.set("اسم صاحب الحساب","Account holder name");
+dictionary.set("السعر المخفض","Sale price");
+dictionary.set("التكلفة بالدولار (اختياري)","Cost in USD (optional)");
+dictionary.set("العنوان الرئيسي","Headline");
+dictionary.set("بيانات يطلبها هذا الدفع (اختياري)","Extra details for this method (optional)");
+dictionary.set("رابط الصورة أو ارفع صورة","Image URL or upload an image");
+dictionary.set("رابط صورة أو ارفع صورة","Image URL or upload an image");
+dictionary.set("رابط دفع HTTPS (اختياري)","HTTPS payment link (optional)");
+dictionary.set("رقم الحساب / المحفظة","Account or wallet number");
+dictionary.set("نص الزر (مثال: تسوق الآن)","Button label (e.g. Shop now)");
+dictionary.set("وصف قصير (اختياري)","Short description (optional)");
+dictionary.set("تعديل","Edit");
+dictionary.set("رفع صورة","Upload image");
+dictionary.set("تأكيد ✓","Confirm ✓");
+dictionary.set("رفض","Reject");
+dictionary.set("🧾 عرض الإشعار","🧾 View receipt");
+dictionary.set("$ دولار","USD $");
+dictionary.set("حقل إلزامي","Required field");
+dictionary.set("فعّالة","Enabled");
+dictionary.set("متاح للطلب","Available to buy");
+dictionary.set("تلقائي — كود فوري من المخزون","Instant code from inventory");
+dictionary.set("يدوي — من لوحة الطلبات","Manual fulfillment from Orders");
+dictionary.set("أدخل الكمية وسبب السحب.","Enter the quantity and a reason for removal.");
+dictionary.set("أدخل حساب الزبون والمبلغ.","Enter the customer account and amount.");
+dictionary.set("أدخل رقم محفظة مسجلة قبل تفعيل التحويل.","Enter a linked wallet before enabling transfers.");
+dictionary.set("أدخل رقما سريا من 4 إلى 8 أرقام.","Enter a PIN of four to eight digits.");
+dictionary.set("أدخل كودا واحدا على الأقل.","Enter at least one code.");
+dictionary.set("أرصدة الزبائن","Customer balances");
+dictionary.set("أضيفت — اضغط زر الحفظ لتثبيتها في الموقع.","Currency added. Save changes to apply it.");
+dictionary.set("أكمل الرمز والاسم والسعر.","Enter the code, name and exchange rate.");
+dictionary.set("أكمل بيانات العميل.","Enter the customer details.");
+dictionary.set("أكواد بالمخزون","Codes in stock");
+dictionary.set("أوكاش","OCash");
+dictionary.set("إجمالي الطلب بالدولار","Order total in USD");
+dictionary.set("إجمالي المبيعات","Total sales");
+dictionary.set("إعادة تعيين الرقم السري","Reset PIN");
+dictionary.set("إنشاء الطلب","Order created");
+dictionary.set("إيقاف صلاحية التحويل","Disable transfers");
+dictionary.set("اترك كلمة المرور فارغة للإبقاء عليها، أو أدخل واحدة جديدة (4+ أحرف).","Leave the password blank to keep it, or enter a new one of at least four characters.");
+dictionary.set("اتركه فارغا للإبقاء على القديمة","Leave blank to keep the current password");
+dictionary.set("اختر المنتج","Select a product");
+dictionary.set("اختر المنتج والباقة.","Select a product and package.");
+dictionary.set("اسم الفئة","Package name");
+dictionary.set("اسم المنتج","Product name");
+dictionary.set("اكتب اسم الوكيل وكلمة مرور 4 أحرف فأكثر.","Enter the agent name and a password of at least four characters.");
+dictionary.set("الأكواد المتاحة لا تكفي.","Not enough codes are available.");
+dictionary.set("الإعدادات تغيّرت في جلسة أخرى. حدّث الصفحة قبل الحفظ.","Settings changed in another session. Refresh before saving.");
+dictionary.set("الإعدادات تغيّرت؛ حدّث الصفحة.","Settings changed. Refresh the page.");
+dictionary.set("الاسم مسجل لوكيل آخر.","Another agent already uses this name.");
+dictionary.set("الباقات والأسعار (مواعيد العرض بتوقيت السودان)","Packages and prices (sale dates in Sudan time)");
+dictionary.set("الحساب غير موجود.","Account not found.");
+dictionary.set("الرصيد لا يكفي لهذا السحب.","Insufficient balance for this withdrawal.");
+dictionary.set("الرقم مربوط بوكيل آخر.","This number is linked to another agent.");
+dictionary.set("الرمز","Code");
+dictionary.set("السبب (يظهر في سجل الزبون)","Reason (shown in customer history)");
+dictionary.set("السعر الأصلي","Regular price");
+dictionary.set("السعر المخفض يجب أن يكون أقل من السعر الأصلي.","The sale price must be below the regular price.");
+dictionary.set("الشحن المؤكد","Confirmed top-ups");
+dictionary.set("الشريحة","Slide");
+dictionary.set("القسم","Category");
+dictionary.set("القيمة","Value");
+dictionary.set("الكمية أكبر من المخزون المتاح.","The quantity exceeds available stock.");
+dictionary.set("المخزون","Inventory");
+dictionary.set("المشتريات","Purchases");
+dictionary.set("المعاملات","Transactions");
+dictionary.set("النطاق","Applies to");
+dictionary.set("النوع","Type");
+dictionary.set("انتقال الحالة غير مسموح.","That order status change is not allowed.");
+dictionary.set("انتهاء (توقيت السودان)","Expires (Sudan time)");
+dictionary.set("باقة 1","Package 1");
+dictionary.set("بداية العرض","Sale starts");
+dictionary.set("بدون صلاحيات","No permissions");
+dictionary.set("برافو","Bravo");
+dictionary.set("بنكك","Bankak");
+dictionary.set("بيانات التسليم للعميل (اختياري عند إتمام التسليم اليدوي)","Delivery message (optional when completing a manual order)");
+dictionary.set("بيانات الدفع","Payment details");
+dictionary.set("تأكيد سحب الرصيد من هذا الزبون؟","Confirm deducting credit from this customer?");
+dictionary.set("تحويل رصيد","Transfer credit");
+dictionary.set("تعذر التحويل.","Transfer failed.");
+dictionary.set("تعذر التنفيذ.","The action could not be completed.");
+dictionary.set("تعذر التنفيذ، حاول مجددا.","The action failed. Try again.");
+dictionary.set("تعذر الحفظ.","Could not save.");
+dictionary.set("تعذر الحفظ. راجع البيانات.","Could not save. Check the details.");
+dictionary.set("تعذر تأكيد الحفظ.","Could not confirm the save.");
+dictionary.set("تعذر تأكيد النتيجة، راجع السجل قبل إعادة المحاولة.","Could not confirm the result. Check the log before retrying.");
+dictionary.set("تعذر تحميل الإشعار.","Could not load the receipt.");
+dictionary.set("تعذر تحميل الإعدادات الحية؛ حدّث الصفحة قبل التعديل.","Could not load current settings. Refresh before editing.");
+dictionary.set("تعذر تحميل التقرير.","Could not load the report.");
+dictionary.set("تعذر تحميل الطلبات.","Could not load orders.");
+dictionary.set("تعذر تحميل سجل التحويلات.","Could not load the transfer log.");
+dictionary.set("تعذر قراءة المخزون.","Could not load inventory.");
+dictionary.set("تعيين رقم سري جديد لهذا الزبون؟ تأكد من هويته أولا.","Reset this customer's PIN? Verify their identity first.");
+dictionary.set("تغيير اسم الوكيل يتطلب تعيين كلمة مرور جديدة.","Changing the agent name requires a new password.");
+dictionary.set("تغيّر الطلب، حدّث القائمة.","The order changed. Refresh the list.");
+dictionary.set("تكلفة الباقة غير صحيحة.","Invalid package cost.");
+dictionary.set("تم التعيين. أرسل الرقم الجديد للزبون.","PIN reset. Give the new PIN to the customer.");
+dictionary.set("تم الحفظ — تظهر التعديلات في الموقع خلال دقيقة تقريبا","Saved. Changes appear in the store in about a minute.");
+dictionary.set("تم حفظ التعديلات ✓","Changes saved ✓");
+dictionary.set("تم حفظ الكوبونات والتكاليف والمكافآت.","Coupons, costs and rewards saved.");
+dictionary.set("تم رفع الصورة — لا تنسَ حفظ التعديلات","Image uploaded. Save changes to apply it.");
+dictionary.set("تمت إضافة الوكيل ✓ — يظهر الآن في صفحة وكلاءنا بالموقع.","Agent added ✓");
+dictionary.set("ج.س جنيه","SDG");
+dictionary.set("جاري تحميل الإشعار...","Loading receipt…");
+dictionary.set("جارٍ التحويل...","Transferring…");
+dictionary.set("جارٍ التنفيذ...","Working…");
+dictionary.set("جارٍ الحفظ...","Saving…");
+dictionary.set("جارٍ رفع الصورة...","Uploading image…");
+dictionary.set("حد أدنى USD","Minimum order in USD");
+dictionary.set("حد الاستخدام (0 بلا حد)","Usage limit (0 means unlimited)");
+dictionary.set("حذف المنتج","Remove product");
+dictionary.set("حذف هذا المنتج نهائيا؟","Permanently remove this product?");
+dictionary.set("حذف هذا الوكيل؟","Remove this agent?");
+dictionary.set("حساب","Account");
+dictionary.set("حقل إدخال يطلبه من العميل (مثل: اكتب الايدي هنا) — اتركه فارغا لإخفائه","Customer input label (e.g. Player ID). Leave blank to hide it.");
+dictionary.set("رابط","Link");
+dictionary.set("رابط الدفع يجب أن يبدأ بـ https.","The payment link must use HTTPS.");
+dictionary.set("راجع اسم الباقة وسعرها وعملتها.","Check the package name, price and currency.");
+dictionary.set("راجع التحويل السابق أولا.","Check the previous transfer first.");
+dictionary.set("راجع الشروط والقيمة والمدة وحد المنح.","Check the terms, value, expiry and cap.");
+dictionary.set("راجع الفترة أو أعد محاولة تحميل التقرير.","Check the date range or reload the report.");
+dictionary.set("راجع الكوبونات والتكاليف. احفظ المنتجات الجديدة قبل ربطها بالكوبونات.","Check coupons and costs. Save new products before assigning coupons.");
+dictionary.set("راجع تكاليف الباقات.","Check package costs.");
+dictionary.set("راجع رقم حساب المستلم أو هاتفه.","Check the recipient's account number or phone.");
+dictionary.set("راجع رموز العملات وأسعارها.","Check currency codes and exchange rates.");
+dictionary.set("راجع رموز الكوبونات والنسب والنطاق.","Check coupon codes, values and scope.");
+dictionary.set("راجع سجل الطلب قبل إعادة المحاولة.","Check the order history before retrying.");
+dictionary.set("راجع سجل المخزون قبل إعادة العملية.","Check the inventory log before retrying.");
+dictionary.set("رصيد العميل لا يغطي الفرق.","The customer balance cannot cover the difference.");
+dictionary.set("رصيد محفظتك لا يكفي.","Insufficient wallet balance.");
+dictionary.set("رقم سري جديد (4-8 أرقام)","New PIN (4–8 digits)");
+dictionary.set("رمز المنتج أو القسم","Product or category");
+dictionary.set("سحب","Remove");
+dictionary.set("سحب رصيد","Deduct credit");
+dictionary.set("سعر الباقة أقل من سنت.","The package price is below one cent.");
+dictionary.set("شحن معلق","Pending top-ups");
+dictionary.set("شحنة","Top-up");
+dictionary.set("صلاحية التحويل تُدار من قسم الوكلاء","Manage this transfer permission in Agents.");
+dictionary.set("صورة الغلاف (اختياري)","Cover image (optional)");
+dictionary.set("صورة المنتج (اختياري — إن تركتها فارغة تظهر صورة القسم)","Product image (uses the category image if blank)");
+dictionary.set("طلبات الشحن","Top-up requests");
+dictionary.set("عملة التسعير","Pricing currency");
+dictionary.set("عملية","Transaction");
+dictionary.set("غيّر عملة الباقات التي تستخدم هذه العملة قبل حذفها.","Change affected package currencies before removing this currency.");
+dictionary.set("فشل الاتصال، حاول مرة أخرى","Connection failed. Try again.");
+dictionary.set("فشل الحفظ، حاول مرة أخرى","Save failed. Try again.");
+dictionary.set("فشل رفع الصورة","Image upload failed");
+dictionary.set("فوري","Fawry");
+dictionary.set("قسم","Category");
+dictionary.set("قسم جديد","New category");
+dictionary.set("كاشي","Cashi");
+dictionary.set("كل المنتجات","All products");
+dictionary.set("كوبون جديد","New coupon");
+dictionary.set("لا تملك صلاحية التحويل.","You do not have transfer permission.");
+dictionary.set("لا توجد تكاليف مسجلة لحساب الربح.","No costs recorded for profit calculations.");
+dictionary.set("لا حسابات بعد.","No accounts yet.");
+dictionary.set("لا طلبات شحن.","No top-up requests.");
+dictionary.set("لا عملات إضافية — الدولار والجنيه متاحان دائما.","No additional currencies. USD and SDG are always available.");
+dictionary.set("لا عمليات مسجلة لهذه الباقة.","No inventory activity for this package.");
+dictionary.set("لا مبيعات بعد.","No sales yet.");
+dictionary.set("لا مشتريات.","No purchases.");
+dictionary.set("لا معاملات.","No transactions.");
+dictionary.set("لا وكلاء بعد.","No agents yet.");
+dictionary.set("لا يمكن تغيير المنتج أو سعر طلب ممول بمكافآت. ألغِه ثم أنشئ طلباً جديداً عند الحاجة.","You cannot change the product or price of a reward-funded order. Cancel it and place a new order if needed.");
+dictionary.set("لكل USD","Per USD");
+dictionary.set("لوحة الوكيل","Agent dashboard");
+dictionary.set("مؤكد ✓","Confirmed ✓");
+dictionary.set("مبلغ ثابت USD","Fixed amount in USD");
+dictionary.set("متاح","Available");
+dictionary.set("محفظتك غير مرتبطة — اطلب من صاحب المتجر تسجيل رقم هاتفك في بيانات الوكيل.","Your wallet is not linked. Ask the owner to add your wallet phone number to your agent profile.");
+dictionary.set("مرة واحدة لكل حساب","Once per account");
+dictionary.set("مرفوض","Rejected");
+dictionary.set("معلق","Pending");
+dictionary.set("ملاحظة تظهر للعميل (اختياري)","Customer note (optional)");
+dictionary.set("من المخزون","From inventory");
+dictionary.set("منتج","Product");
+dictionary.set("منتج جديد","New product");
+dictionary.set("منح صلاحية التحويل","Enable transfers");
+dictionary.set("نسبة %","Percentage %");
+dictionary.set("نص / معرف","Text or ID");
+dictionary.set("نص أو معرف","Text or ID");
+dictionary.set("نهاية العرض تسبق البداية.","The sale end is before the start.");
+dictionary.set("نوع بيانات الطلب","Customer input type");
+dictionary.set("هاتف","Phone");
+dictionary.set("هذه الصلاحية للمالك فقط.","Only the owner can do this.");
+dictionary.set("هذه العملة موجودة.","This currency already exists.");
+dictionary.set("يدوي","Manual");
+dictionary.set("• مخفي من الموقع","• Hidden from storefront");
+dictionary.set("• يظهر بوكلاءنا","• Listed in agent directory");
+dictionary.set("↑ أعلى","↑ Move up");
+dictionary.set("↓ أسفل","↓ Move down");
+dictionary.set("اولاد فوزي استور","Awlad Fawzi Store");
+dictionary.set("اولاد فوزي استور — كروت وشحن ألعاب","Awlad Fawzi Store | Digital cards and game top-ups");
+dictionary.set("كروت وشحن ألعاب واشتراكات — بسرعة وأمان","Digital cards, game top-ups and subscriptions");
+dictionary.set("آيتونز، جوجل بلاي، بلايستيشن وأكثر","iTunes, Google Play, PlayStation and more");
+dictionary.set("نتفليكس، شاهد، يوتيوب بريميوم وأكثر","Netflix, Shahid, YouTube Premium and more");
+dictionary.set("شدات ببجي موبايل","PUBG Mobile UC");
+dictionary.set("جواهر فري فاير","Free Fire Diamonds");
+dictionary.set("كوينز eFootball","eFootball Coins");
+dictionary.set("عملات تيك توك","TikTok Coins");
+dictionary.set("بطاقات آيتونز","iTunes Gift Cards");
+dictionary.set("بطاقات بلايستيشن","PlayStation Gift Cards");
+dictionary.set("بطاقات جوجل بلاي","Google Play Gift Cards");
+dictionary.set("ريزر جولد","Razer Gold");
+dictionary.set("اشتراك Gemini Pro","Gemini Pro Subscription");
+dictionary.set("اشتراك ChatGPT Plus","ChatGPT Plus Subscription");
+dictionary.set("اشتراك نتفليكس","Netflix Subscription");
+dictionary.set("ماستركارد افتراضية","Virtual Mastercard");
+dictionary.set("سداد فاتورة استارلينك","Starlink Bill Payment");
+dictionary.set("شحن فوري على مدار الساعة","Instant top-ups around the clock");
+dictionary.set("الشحن بالآيدي","Top up by ID");
+dictionary.set("الشحن بالآيدي فقط، بدون تسجيل دخول","Top up with your player ID. No game sign-in required.");
+dictionary.set("اكتب id بينانس هنا","Enter Binance ID");
+dictionary.set("اكتب الايدي هنا","Enter your ID");
+dictionary.set("اكتب يوزر التيك توك هنا","Enter TikTok username");
+dictionary.set("كود رقمي","Digital code");
+dictionary.set("كود رقمي يصلك فورا","Receive a digital code instantly");
+dictionary.set("العملات الرقمية","Digital currencies");
+dictionary.set("عملات رقمية","Digital currencies");
+dictionary.set("اشتراك رسمي","Official subscription");
+dictionary.set("اشتراك رسمي على حسابك","Official subscription on your account");
+dictionary.set("بروفيل خاص","Private profile");
+dictionary.set("بطاقة افتراضية للشراء أونلاين","Virtual card for online purchases");
+dictionary.set("شهر واحد","One month");
+dictionary.set("بيزو","Bezo");
+dictionary.set("يورو","Euro");
+dictionary.set("خلال 24 ساعة","Within 24 hours");
+dictionary.set("تحذير  ⚠️ اي عملية احتيال يعرض حسابك للحظر. اي عمليه دفع يجيب يتم خلال ال24 ساعه عدم ارسل إشعار اليوم الثاني","Warning: Fraud may lead to an account ban. Submit your payment notice within 24 hours, not the following day.");
+dictionary.set('نصوص المتجر بالإنجليزية','English store copy');
+dictionary.set('مطلوب من العميل','Required from customer');
+for(const [a,b] of [['شعار المتجر (اختياري)','Store logo (optional)'],['رفع شعار المتجر','Upload store logo'],['معاينة الشعار','Logo preview'],['اتركه فارغاً للإبقاء على العلامة الحالية.','Leave blank to keep the current badge.'],['أدخل رابط شعار HTTPS أو ارفع صورة.','Enter an HTTPS logo URL or upload an image.'],['راجع النصوص الإنجليزية.','Check the English text.']])dictionary.set(a,b);
+dictionary.set('دخول الوكيل','Agent sign-in');
+for(const [a,b] of [['نهاية العرض','Sale ends'],['مفعّل','Enabled'],['جنيه مصري','Egyptian pound'],['اختر','Select'],['المالك','Owner'],['النظام','System'],['حساب اختبار','Test account']])dictionary.set(a,b);
+for(const [a,b] of [['إجمالي قيمة الطلبات قبل الكوبونات','Gross order value before coupons'],['تم التسليم','Delivered'],['بواسطة','by']])dictionary.set(a,b);
+const patterns=[
+ [/^(\d+) بنود$/,m=>m[1]+' order lines'],
+ [/^(\d+) (عملية|شحنة|حساب|شحن معلق)$/,m=>m[1]+' '+({'عملية':'transactions','شحنة':'top-ups','حساب':'accounts','شحن معلق':'pending top-ups'})[m[2]]],
+ [/^(.+) · حساب (\d+)( · وكيل تحويل)?$/,m=>m[1]+' · Account '+m[2]+(m[3]?' · Transfers enabled':'')],
+ [/^(EGP|EUR|SDG|USTD) (.+)$/,m=>m[1]+' '+tr(m[2])],
+
+ [/^متبقي (\d+)$/,m=>m[1]+' left'],
+ [/^دخلت كوكيل(.*) — صلاحياتك محددة من صاحب المتجر$/,m=>'Signed in as agent'+m[1]+'. Your permissions are set by the owner.'],
+ [/^تم التحويل إلى (.+) ✓ — رصيدك الآن (.+)$/,m=>'Transferred to '+m[1]+' ✓ · New balance: '+m[2]],
+ [/^(.+) · الاستخدام (\d+)$/,m=>tr(m[1])+' · Uses: '+m[2]],
+
+ [/^(\d+) شدة$/,m=>m[1]+' UC'],[/^(\d+) جوهرة$/,m=>m[1]+' Diamonds'],[/^(\d+) كوينز$/,m=>m[1]+' Coins'],[/^(\d+) عملة$/,m=>m[1]+' Coins'],[/^باق(?:ة|ية) (\d+)$/,m=>'Package '+m[1]],
+ [/^بطاقة (\d+)\$$/,m=>'$'+m[1]+' card'],[/^رصيد (\d+)\$$/,m=>'$'+m[1]+' credit'],
+ [/^الشريحة (\d+)$/,m=>'Slide '+m[1]],
+ [/^شراء فوري — (.+)$/,m=>'Buy now · '+m[1]],[/^طلب من رصيدك — (.+)$/,m=>'Pay from wallet · '+m[1]],
+ [/^تم تسجيل طلبك (.+)$/,m=>'Order placed: '+m[1]],[/^تم تسجيل الطلبات: (.+)$/,m=>'Orders placed: '+m[1]],
+ [/^حالة التوفر: متوفر في المخزون \((.+)\)$/,m=>'In stock ('+m[1]+')'],
+ [/^تم التحويل إلى (.+)\. المرجع: (.+)$/,m=>'Transferred to '+m[1]+'. Reference: '+m[2]],
+ [/^طلب (P\d+)$/,m=>'Order '+m[1]],
+ [/^شحن رصيد (.+)$/,m=>'Top-up '+m[1]],[/^تحويل رصيد (إلى|من) (.+)$/,m=>'Wallet transfer '+(m[1]==='إلى'?'to ':'from ')+m[2]],
+ [/^(إضافة رصيد من الإدارة|سحب رصيد من الإدارة)(.*)$/,m=>(m[1].startsWith('إضافة')?'Admin credit':'Admin deduction')+m[2]],
+ [/^إجمالي الطلبات: (.+)$/,m=>'Orders: '+m[1]],[/^مكتمل: (.+) · ملغي: (.+)$/,m=>'Complete: '+m[1]+' · Cancelled: '+m[2]],
+ [/^صافي المكتمل: (.+)$/,m=>'Completed revenue: '+m[1]],[/^استردادات: (.+) · قيمة قيد التنفيذ: (.+)$/,m=>'Refunds: '+m[1]+' · Pending order value: '+m[2]],
+ [/^ربح الطلبات المسجلة تكلفتها \((.+)\): (.+)$/,m=>'Profit on orders with costs ('+m[1]+'): '+m[2]],
+ [/^متاح: (.+) · مستخدم: (.+) · محجوز: (.+)$/,m=>'Available: '+m[1]+' · Used: '+m[2]+' · Reserved: '+m[3]],
+ [/^(أضيف|سُحب): (\d+)(?: · مكرر لم يضف: (\d+))?$/,m=>(m[1]==='أضيف'?'Added: ':'Removed: ')+m[2]+(m[3]?' · Duplicates skipped: '+m[3]:'')],
+ [/^تأكيد تحويل (.+) إلى الحساب أو الهاتف (.+)؟$/,m=>'Confirm transfer of '+m[1]+' to account or phone '+m[2]+'?'],
+ [/^إلغاء الطلب (.+) وإرجاع المدفوع إلى رصيد المحفظة وأي مكافآت إلى رصيدها الأصلي؟$/,m=>'Cancel order '+m[1]+' and return paid and promotional credit to their original balances?'],
+ [/^تأكيد إتمام الطلب (.+)؟$/,m=>'Mark order '+m[1]+' complete?'],
+ [/^سحب (.+) من أكواد (.+)؟ لن تظهر الأكواد المسحوبة للشراء\.$/,m=>'Remove '+m[1]+' codes for '+m[2]+'? They will no longer be available for purchase.'],
+ [/^تغيير إجمالي الطلب من (.+) إلى (.+) وتعديل رصيد العميل بالفرق؟$/,m=>'Change the order total from '+m[1]+' to '+m[2]+' and adjust the customer balance by the difference?'],
+ [/^طلبك قيد المراجعة — بيتم شحن رصيدك بعد تأكيد التحويل\.$/,()=> 'Your request is under review. We will add credit after confirming the transfer.']
+];
+function tr(text){const key=String(text??'').trim();if(dictionary.has(key))return dictionary.get(key);for(const [re,fn] of patterns){const m=re.exec(key);if(m)return fn(m);}return text;}
 window.souqIsEnglish=lang==='en';
 window.souqT=function(s){return lang==='en'?tr(s):s;};
+window.souqCopy=(item,key)=>lang==='en'?(item?.en?.[key] || tr(item?.[key]) || ''):(item?.[key] || '');
 document.documentElement.lang=lang;document.documentElement.dir=lang==='en'?'ltr':'rtl';
-function tree(root){if(lang!=='en'||!root)return;const iter=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);for(let n=iter.nextNode();n;n=iter.nextNode()){if(n.parentElement?.closest('script,style,textarea,[data-no-translate]'))continue;const text=n.nodeValue,key=text.trim(),t=dictionary.get(key);if(t)n.nodeValue=text.replace(key,t);}if(root.querySelectorAll)root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(el=>['placeholder','aria-label','title'].forEach(a=>{const v=el.getAttribute(a);if(v&&dictionary.has(v))el.setAttribute(a,tr(v));}));}
+const attrs=['placeholder','aria-label','title','alt'];
+function attributes(node){if(node.closest('script,style,textarea,[data-no-translate]'))return;for(const a of attrs){const v=node.getAttribute(a);if(v){const t=tr(v);if(t!==v)node.setAttribute(a,t);}}}
+function tree(root){if(lang!=='en'||!root)return;const iter=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);for(let n=iter.nextNode();n;n=iter.nextNode()){if(n.parentElement?.closest('script,style,textarea,[data-no-translate]'))continue;const text=n.nodeValue,key=text.trim(),t=tr(key);if(t!==key)n.nodeValue=text.replace(key,()=>t);}if(root.nodeType===1)attributes(root);root.querySelectorAll?.('[placeholder],[aria-label],[title],[alt]').forEach(attributes);}
+window.souqLogoSource=value=>{
+  if(typeof value!=='string'||value.length>1024)return '';
+  if(/^assets\/[a-z0-9][a-z0-9._-]*\.(?:jpg|jpeg|png|webp|avif|gif)$/i.test(value))return /^assets\/p-/.test(value)?'/api/image?p='+encodeURIComponent(value):value;
+  try{const url=new URL(value);return /^https:\/\//i.test(value)&&url.protocol==='https:'&&!url.username&&!url.password?url.href:'';}catch{return '';}
+};
+window.souqLogo=(badge,value)=>{
+  if(!badge)return;
+  badge.querySelector('img')?.remove();badge.classList.remove('has-store-logo');
+  const url=window.souqLogoSource(value);if(!url)return;
+  const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>{img.remove();badge.classList.remove('has-store-logo');});
+  img.addEventListener('load',()=>badge.classList.add('has-store-logo'));badge.appendChild(img);img.src=url;
+};
 function start(){
  const host=document.querySelector('.search-row,.page-head-in,.admin-store-nav')||document.body;
- const btn=document.createElement('button');btn.type='button';btn.className='cur-btn language-switch';btn.textContent=lang==='en'?'العربية':'English';btn.title=lang==='en'?'Some labels are still in Arabic.':'English preview';
+ const btn=document.createElement('button');btn.type='button';btn.className='cur-btn language-switch';btn.textContent=lang==='en'?'العربية':'English';btn.title=lang==='en'?'Switch to Arabic':'Switch to English';
  btn.addEventListener('click',()=>{localStorage.setItem('souq-language',lang==='en'?'ar':'en');location.reload();});host.appendChild(btn);
  const admin=document.querySelector('.admin-topbar-actions');if(admin){const other=btn.cloneNode(true);other.addEventListener('click',()=>btn.click());admin.appendChild(other);}
  tree(document.body);document.title=tr(document.title);
- if(lang==='en')new MutationObserver(changes=>{for(const c of changes){if(c.type==='characterData')tree(c.target.parentElement);else for(const n of c.addedNodes)if(n.nodeType===1)tree(n);else if(n.nodeType===3)tree(n.parentElement);}}).observe(document.body,{subtree:true,childList:true,characterData:true});
+ if(lang==='en')new MutationObserver(changes=>{for(const c of changes){if(c.type==='characterData')tree(c.target.parentElement);else if(c.type==='attributes')attributes(c.target);else for(const n of c.addedNodes)if(n.nodeType===1)tree(n);else if(n.nodeType===3)tree(n.parentElement);}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
