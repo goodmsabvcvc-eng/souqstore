@@ -11,6 +11,8 @@ const HEADERS = {
   "User-Agent": "souqstore-wallet"
 };
 
+const validNewPassword=p=>typeof p==='string'&&p===p.trim()&&Array.from(p).length>=8&&Array.from(p).length<=40&&/\p{L}/u.test(p)&&/\p{Nd}/u.test(p)&&!/[\p{Cc}\p{Cf}]/u.test(p);
+
 function pinHash(phone, pin) {
   return createHash("sha256").update("souq|" + phone + "|" + pin).digest("hex");
 }
@@ -372,9 +374,9 @@ export default async function handler(req, res) {
       const pin = String(body.pin || "");
       const name = String(body.name || "").trim().slice(0, 60);
       const email = String(body.email || "").trim().toLowerCase().slice(0, 120);
+      if(!validNewPassword(body.pin)){res.status(400).json({ok:false,error:"password_rules"});return;}
       if (email) {
-        // email-identity account: password 4-40 chars, phone optional
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || pin.length < 4 || pin.length > 40 || !name) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || !name) {
           res.status(400).json({ ok: false, error: "fields" }); return;
         }
         if (phone && (phone.length < 9 || phone.length > 15)) {
@@ -390,7 +392,7 @@ export default async function handler(req, res) {
         res.status(200).json({ ok: true });
         return;
       }
-      if (phone.length < 9 || phone.length > 15 || !/^[0-9]{4,8}$/.test(pin) || !name) {
+      if (phone.length < 9 || phone.length > 15 || !name) {
         res.status(400).json({ ok: false, error: "fields" }); return;
       }
       const r = await transact("signup " + phone, function (data) {
@@ -1009,7 +1011,7 @@ export default async function handler(req, res) {
     if (action === "admin_reset_pin") {
       if (!perms.accounts) { res.status(403).json({ ok: false, error: "perm" }); return; }
       const pin = String(body.pin || "");
-      if (!/^[0-9]{4,8}$/.test(pin)) { res.status(400).json({ ok: false, error: "pin" }); return; }
+      if (!validNewPassword(body.pin)) { res.status(400).json({ ok: false, error: "password_rules" }); return; }
       const r = await transact("reset pin", function (data) {
         const a = findAccountAny(data, body.phone || body.acct);
         if (!a) return { abort: true, status: 404, payload: { ok: false, error: "account" } };

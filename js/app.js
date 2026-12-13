@@ -723,6 +723,7 @@
   }
   function applyConfig(cfg) {
     state.config = cfg;
+    if(!authPending)authCopy();
     applyBranding();
     window.souqSideMenu($("#drawer .drawer-list"),cfg.sideMenu,cfg.agentProgram?.directoryVisible===false);
     $("#agentRecruitment").hidden=cfg.agentProgram?.recruiting!==true;
@@ -1093,17 +1094,46 @@
     }).catch(function () { err.textContent = "فشل الاتصال، حاول مجددا."; err.hidden = false; }).finally(finish);
   }
 
+  const validNewPassword=p=>typeof p==='string'&&p===p.trim()&&Array.from(p).length>=8&&Array.from(p).length<=40&&/\p{L}/u.test(p)&&/\p{Nd}/u.test(p)&&!/[\p{Cc}\p{Cf}]/u.test(p);
+  const passwordRuleMessage=()=>en('استخدم ٨ إلى ٤٠ حرفاً ورقماً، بينها حرف ورقم على الأقل، دون مسافة في البداية أو النهاية.','Use 8 to 40 characters with at least one letter and one number, without leading or trailing spaces.');
+  function updateStrength(){
+    const input=$('#aPin'),box=$('#passwordStrength'),p=input.value.trim(),length=Array.from(p).length;
+    const size=length>=8&&length<=40,letter=/\p{L}/u.test(p),number=/\p{Nd}/u.test(p),valid=validNewPassword(input.value);
+    const score=!input.value?0:!valid?1:(length>=12&&new Set(Array.from(p.toLowerCase())).size>=7?3:2);
+    box.dataset.score=score;const label=[en('لم تُكتب بعد','Not entered'),en('ضعيفة','Weak'),en('متوسطة','Moderate'),en('قوية','Strong')][score];
+    const announce=$('#pwState');if(announce.textContent!==label)announce.textContent=label;
+    $('#pwTitle').textContent=en('قوة كلمة المرور','Password strength');
+    for(const [id,met,ar,english] of [['pwLength',size,en('٨ إلى ٤٠ حرفاً ورقماً','8 to 40 characters')],['pwLetter',letter,en('حرف واحد على الأقل','At least one letter')],['pwNumber',number,en('رقم واحد على الأقل','At least one number')]]){
+      const el=$('#'+id);el.dataset.met=String(met);el.textContent=(met?'✓ ':'○ ')+ar;
+    }
+    return valid;
+  }
+  function authCopy(){
+    const cfg=state.config?.authCopy||{};
+    const set=(id,key,ar,english)=>{const el=$('#'+id);el.setAttribute('data-no-translate','');el.textContent=window.souqIsEnglish?(cfg[key]?.en||cfg[key]?.ar||english):(cfg[key]?.ar||ar);};
+    const signup=authMode==='signup';
+    set('tabLogin','loginTab','تسجيل الدخول','Sign in');set('tabSignup','signupTab','حساب جديد','Create account');
+    set('authTitle',signup?'signupTitle':'loginTitle',signup?'حساب جديد':'تسجيل الدخول',signup?'Create account':'Sign in');
+    set('authIntro',signup?'signupIntro':'loginIntro','ادخل بحسابك أو أنشئ حسابا جديدا للشراء الفوري من رصيدك.','Sign in or create an account to buy using your wallet balance.');
+    set('authGo',signup?'signupButton':'loginButton',signup?'تسجيل':'دخول',signup?'Sign up':'Sign in');
+    set('authSwitch',signup?'loginSwitch':'signupSwitch',signup?'لديك حساب؟ ادخل':'ليس لديك حساب؟ سجل الآن',signup?'Already have an account? Sign in':'New here? Create an account');
+    set('authGoogleHint','googleHint','ادخل أو سجل مباشرة بحساب قوقل — بدون رقم سري','Continue with Google without a store password.');
+  }
   function setAuthMode(mode) {
     if(authPending)return;
+    if(authMode!==mode)$('#aPin').value='';
     authMode = mode;
-    $("#authTitle").textContent = mode === "login" ? "تسجيل الدخول" : "حساب جديد";
+    authCopy();
+    const signup=mode==='signup',pin=$('#aPin');
+    pin.autocomplete=signup?'new-password':'current-password';
+    $('#passwordStrength').hidden=!signup;
+    if(signup)pin.setAttribute('aria-describedby','pwRules');else pin.removeAttribute('aria-describedby');
+    pin.removeAttribute('aria-invalid');updateStrength();
     $("#nameWrap").hidden = mode === "login";
     $("#rowLoginId").hidden = mode !== "login";
     $("#rowEmail").hidden = mode !== "signup";
     $("#rowPhone").hidden = mode !== "signup";
-    $("#aPinLabel").textContent = mode === "login" ? "كلمة المرور / الرقم السري" : "كلمة المرور (4 أحرف فأكثر)";
-    $("#authGo").textContent = mode === "login" ? "دخول" : "تسجيل";
-    $("#authSwitch").textContent = mode === "login" ? "ليس لديك حساب؟ سجل الآن" : "لديك حساب؟ ادخل";
+    $("#aPinLabel").textContent = signup?en("كلمة المرور", "Password"):en("كلمة المرور / الرقم السري","Password / PIN");
     var tl = $("#tabLogin"), ts = $("#tabSignup");
     if (tl) tl.classList.toggle("on", mode === "login");
     if (ts) ts.classList.toggle("on", mode === "signup");
@@ -1111,6 +1141,9 @@
   }
 
   function authGo() {
+    if(authMode==='signup'&&!updateStrength()){
+      const err=$('#authError'),pin=$('#aPin');err.textContent=passwordRuleMessage();err.hidden=false;pin.setAttribute('aria-invalid','true');pin.focus();return;
+    }
     const finish=startAuth(authMode==='signup'?en('جارٍ إنشاء الحساب…','Creating account…'):en('جارٍ تسجيل الدخول…','Signing in…'));if(!finish)return;
     var pin = $("#aPin").value.trim();
     var err = $("#authError");
@@ -1126,7 +1159,7 @@
           updateAuthUI();
           openAcct(history.state?.view==='order'?'purchases':history.state?.view);toast(en("تم إنشاء الحساب","Account created"));
         } else {
-          err.textContent = res.error === "exists" ? "هذا الإيميل مسجل بالفعل، جرب الدخول." : (res.error === "exists_phone" ? "رقم الهاتف مسجل بحساب آخر." : "تأكد من الاسم والإيميل وكلمة المرور (4 أحرف فأكثر).");
+          err.textContent = res.error === "exists" ? "هذا الإيميل مسجل بالفعل، جرب الدخول." : (res.error === "exists_phone" ? "رقم الهاتف مسجل بحساب آخر." : (res.error==="password_rules"?passwordRuleMessage():en("تأكد من الاسم والإيميل ورقم الهاتف إن أدخلته.","Check your name, email and optional phone number.")));
           err.hidden = false;
         }
       }).catch(function () { err.textContent = "فشل الاتصال، حاول مجددا."; err.hidden = false; }).finally(finish);
@@ -1585,6 +1618,7 @@
     $("#acctBtn").addEventListener("click", openAcct);
     $("#acctExit").addEventListener("click",exitAccount);
     $("#acctModal").addEventListener("click", function (e) { if (e.target === $("#acctModal")) exitAccount(); });
+    $('#aPin').addEventListener('input',()=>{if(authMode==='signup'){updateStrength();$('#aPin').removeAttribute('aria-invalid');$('#authError').hidden=true;}});
     $("#authGo").addEventListener("click", authGo);
     $("#authSwitch").addEventListener("click", function () { setAuthMode(authMode === "login" ? "signup" : "login"); });
     $("#acctLogout").addEventListener("click", logout);

@@ -179,6 +179,13 @@
     $('#homeBlocksEditor').innerHTML=order.map(key=>'<div class="home-block-row" data-block="'+key+'"><label><input type="checkbox"'+(h.hidden?.includes(key)?'':' checked')+'> '+homeBlocks[key]+'</label><button type="button" class="mini-btn" data-home-move="up" aria-label="نقل للأعلى">↑</button><button type="button" class="mini-btn" data-home-move="down" aria-label="نقل للأسفل">↓</button></div>').join('');
     $('#homeCopyEditor').innerHTML=Object.entries(homeKeys).map(([key,label])=>'<div class="home-copy-row" data-home-copy="'+key+'"><label>'+label+'<input class="admin-input" dir="auto" maxlength="220" value="'+esc(h.copy?.[key]?.ar||'')+'"></label><label>النص بالإنجليزية (اختياري)<input class="admin-input" dir="auto" maxlength="220" value="'+esc(h.copy?.[key]?.en||'')+'"></label></div>').join('');
   }
+  const authKeys={loginTab:'تبويب تسجيل الدخول',signupTab:'تبويب إنشاء الحساب',loginTitle:'عنوان الدخول',signupTitle:'عنوان التسجيل',loginIntro:'وصف الدخول',signupIntro:'وصف التسجيل',loginButton:'زر الدخول',signupButton:'زر التسجيل',loginSwitch:'رابط الانتقال إلى الدخول',signupSwitch:'رابط الانتقال إلى التسجيل',googleHint:'توضيح الدخول بحساب Google'};
+  function authEditor(cfg){
+    $('#authCopyEditor').innerHTML=Object.entries(authKeys).map(([key,label])=>'<div class="home-copy-row" data-auth-copy="'+key+'"><label>'+label+'<input class="admin-input" dir="auto" maxlength="220" value="'+esc(cfg.authCopy?.[key]?.ar||'')+'"></label><label>النص بالإنجليزية (اختياري)<input class="admin-input" dir="auto" maxlength="220" value="'+esc(cfg.authCopy?.[key]?.en||'')+'"></label></div>').join('');
+  }
+  function collectAuthCopy(){
+    const copy={};for(const row of $$('#authCopyEditor [data-auth-copy]')){const [a,e]=row.querySelectorAll('input'),ar=a.value.trim(),en=e.value.trim();if(ar||en)copy[row.dataset.authCopy]={ar,en};}return copy;
+  }
   function collectHome(){
     const order=$$('#homeBlocksEditor [data-block]'),copy={};
     for(const row of $$('#homeCopyEditor [data-home-copy]')){const [a,e]=row.querySelectorAll('input'),ar=a.value.trim(),en=e.value.trim();if(ar||en)copy[row.dataset.homeCopy]={ar,en};}
@@ -203,7 +210,7 @@
       _curList = (cfg.currencies && Array.isArray(cfg.currencies.list)) ? cfg.currencies.list : [];
       renderCurList();
       if (!Array.isArray(config.hero?.slides)) config.hero = {...config.hero,slides:defaultHero()};
-      renderHero();homeEditor(cfg);sideMenuEditor(cfg);
+      renderHero();homeEditor(cfg);sideMenuEditor(cfg);authEditor(cfg);
       $("#storeLogo").value=cfg.store.logo||'';previewLogo();
       $("#heroCover").value=cfg.hero.cover||'';$("#salesFlow").value=cfg.store.checkoutMode==='review'?'review':'direct';
       $("#featuredCustom").checked=cfg.store.featuredControlled===true;
@@ -458,7 +465,7 @@
       if (v) cfg.categories[i].image = v; else delete cfg.categories[i].image;
     });
     $$(".cat-visible").forEach(el=>{cfg.categories[Number(el.dataset.i)].visible=el.checked;});
-    cfg.home=collectHome();
+    cfg.home=collectHome();cfg.authCopy=collectAuthCopy();
     cfg.sideMenu=collectSideMenu();
     cfg.agentProgram={directoryVisible:$('#agentDirectoryVisible').checked,recruiting:$('#agentRecruiting').checked};
     cfg.hero = {...cfg.hero,slides:[]};
@@ -602,8 +609,8 @@
       + '<small class="admin-hint" id="adAdjMsg"></small>'
       + "</div>"
       + '<div class="ad-adjust">'
-      + '<input class="admin-input" id="adNewPin" inputmode="numeric" dir="ltr" placeholder="رقم سري جديد (4-8 أرقام)">'
-      + '<button class="mini-btn" id="adPinReset">إعادة تعيين الرقم السري</button>'
+      + '<input class="admin-input" id="adNewPin" type="password" autocomplete="new-password" dir="ltr" placeholder="كلمة مرور جديدة: حروف وأرقام">'
+      + '<button class="mini-btn" id="adPinReset">إعادة تعيين كلمة المرور</button>'
       + '<small class="admin-hint" id="adPinMsg"></small>'
       + "</div>";
     html += '<h3 class="ad-h">المعاملات</h3>';
@@ -656,11 +663,12 @@
     $("#adPinReset").addEventListener("click", function () {
       var pin = $("#adNewPin").value.trim();
       var msg = $("#adPinMsg");
-      if (!/^[0-9]{4,8}$/.test(pin)) { msg.textContent = "أدخل رقما سريا من 4 إلى 8 أرقام."; return; }
-      if (!ask("تعيين رقم سري جديد لهذا الزبون؟ تأكد من هويته أولا.")) return;
+      const validNewPassword=p=>typeof p==='string'&&p===p.trim()&&Array.from(p).length>=8&&Array.from(p).length<=40&&/\p{L}/u.test(p)&&/\p{Nd}/u.test(p)&&!/[\p{Cc}\p{Cf}]/u.test(p);
+      if (!validNewPassword($("#adNewPin").value)) { msg.textContent = "استخدم ٨ إلى ٤٠ حرفاً ورقماً، بينها حرف ورقم على الأقل."; return; }
+      if (!ask("تعيين كلمة مرور جديدة لهذا الزبون؟ تأكد من هويته أولا.")) return;
       msg.textContent = "جارٍ التنفيذ...";
       walletAdmin("admin_reset_pin", Object.assign({ pin: pin }, idKey)).then(function (res) {
-        if (res.ok) { msg.textContent = "تم التعيين. أرسل الرقم الجديد للزبون."; $("#adNewPin").value = ""; }
+        if (res.ok) { msg.textContent = "تم تعيين كلمة المرور."; $("#adNewPin").value = ""; }
         else msg.textContent = res.error === "perm" ? "هذه الصلاحية للمالك فقط." : "تعذر التنفيذ، حاول مجددا.";
       });
     });
