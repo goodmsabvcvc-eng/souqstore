@@ -20,7 +20,8 @@
       "accent": "#7026dc",
       "secondary": "#8b5cf6"
     },
-    "featuredControlled": false
+    "featuredControlled": false,
+    "contacts": []
   },
   "currencies": {
     "rate": 12800,
@@ -149,7 +150,8 @@
       "inputRequired": true,
       "featured": false,
       "showStock": true,
-      "showCoupon": true
+      "showCoupon": true,
+      "contacts": []
     },
     {
       "id": "ff-diamonds",
@@ -199,7 +201,8 @@
       "inputRequired": true,
       "featured": false,
       "showStock": true,
-      "showCoupon": true
+      "showCoupon": true,
+      "contacts": []
     },
     {
       "id": "efootball",
@@ -240,7 +243,8 @@
       "inputRequired": true,
       "featured": false,
       "showStock": true,
-      "showCoupon": true
+      "showCoupon": true,
+      "contacts": []
     },
     {
       "id": "tiktok-coins",
@@ -281,7 +285,8 @@
       "inputRequired": true,
       "featured": false,
       "showStock": true,
-      "showCoupon": true
+      "showCoupon": true,
+      "contacts": []
     },
     {
       "id": "itunes",
@@ -331,7 +336,8 @@
       "inputRequired": true,
       "featured": false,
       "showStock": true,
-      "showCoupon": true
+      "showCoupon": true,
+      "contacts": []
     },
     {
       "id": "psn",
@@ -381,7 +387,8 @@
       "inputRequired": true,
       "featured": false,
       "showStock": true,
-      "showCoupon": true
+      "showCoupon": true,
+      "contacts": []
     },
     {
       "id": "gplay",
@@ -431,7 +438,8 @@
       "inputRequired": true,
       "featured": false,
       "showStock": true,
-      "showCoupon": true
+      "showCoupon": true,
+      "contacts": []
     },
     {
       "id": "razer",
@@ -472,7 +480,8 @@
       "inputRequired": true,
       "featured": false,
       "showStock": true,
-      "showCoupon": true
+      "showCoupon": true,
+      "contacts": []
     },
     {
       "id": "gemini",
@@ -504,7 +513,8 @@
       "inputRequired": true,
       "featured": false,
       "showStock": true,
-      "showCoupon": true
+      "showCoupon": true,
+      "contacts": []
     },
     {
       "id": "chatgpt",
@@ -536,7 +546,8 @@
       "inputRequired": true,
       "featured": false,
       "showStock": true,
-      "showCoupon": true
+      "showCoupon": true,
+      "contacts": []
     },
     {
       "id": "netflix",
@@ -568,7 +579,8 @@
       "inputRequired": true,
       "featured": false,
       "showStock": true,
-      "showCoupon": true
+      "showCoupon": true,
+      "contacts": []
     },
     {
       "id": "mastercard",
@@ -609,7 +621,8 @@
       "inputRequired": true,
       "featured": false,
       "showStock": true,
-      "showCoupon": true
+      "showCoupon": true,
+      "contacts": []
     },
     {
       "id": "pmxhg0ulf",
@@ -686,7 +699,8 @@
       "inputRequired": true,
       "featured": false,
       "showStock": true,
-      "showCoupon": true
+      "showCoupon": true,
+      "contacts": []
     },
     {
       "id": "pmxihpyqw",
@@ -781,7 +795,8 @@
       "inputRequired": true,
       "featured": false,
       "showStock": true,
-      "showCoupon": true
+      "showCoupon": true,
+      "contacts": []
     }
   ],
   "paymentMethods": [
@@ -917,5 +932,17 @@
     ],
     "hidden": [],
     "copy": {}
+  },
+  "sideMenu": {
+    "order": [
+      "home",
+      "account",
+      "about",
+      "usage",
+      "agents",
+      "app",
+      "games"
+    ],
+    "hidden": []
   }
 }
