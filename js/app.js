@@ -430,7 +430,17 @@
     $$("#cartItems button,#cartItems input").forEach(el=>{el.disabled=cartBusy||!!cartRequest;});
   }
   function cartError(code){return ({auth:'سجل الدخول لإتمام الطلب.',ref:'أكمل بيانات الطلب.',order_fields:en('بيانات الطلب ناقصة أو تغيّرت. احذف المنتج من السلة وأضفه بالبيانات المطلوبة.','Order details are missing or changed. Remove and re-add the product with the required data.'),nostock:'الكمية غير متاحة. راجع السلة.',coupon:'الكوبون غير صالح لهذا الطلب.',coupon_limit:'بلغ الكوبون حد الاستخدام.',price_changed:'السعر أو المخزون تغير. احسب الإجمالي من جديد.',balance:'رصيدك لا يكفي.',cart:'راجع المنتجات والكميات.'})[code]||'تعذر تأكيد النتيجة. راجع مشترياتك قبل إعادة المحاولة.';}
-  function cartRun(pay){
+  function storeConfirm(title,text,action){
+    const d=$('#storeConfirm');if(d.open)return Promise.resolve(false);
+    const focus=document.activeElement;d.returnValue='';
+    $('#storeConfirmTitle').textContent=title;$('#storeConfirmText').textContent=text;
+    $('#storeConfirmCancel').textContent=en('إلغاء','Cancel');$('#storeConfirmGo').textContent=action||en('تأكيد','Confirm');
+    return new Promise(resolve=>{
+      d.addEventListener('close',()=>{focus?.focus({preventScroll:true});resolve(d.returnValue==='confirm');},{once:true});
+      d.showModal();
+    });
+  }
+  async function cartRun(pay){
     if(cartBusy)return;
     var msg=$("#cartMsg");msg.hidden=true;
     if(!acct){closeAll();openAcct();return;}
@@ -438,7 +448,13 @@
     var lines=state.cart.map(it=>{var found=cartItem(it);return {productId:it.pid,variant:found?.vi,qty:it.qty||1,ref:it.ref,fields:it.fields};});
     var body=Object.assign(acctCred(),{lines,currency:state.cur.toUpperCase(),coupon:$("#cartCoupon").value.trim()});
     var rev=cartRevision;
-    if(pay){if(!cartRequest&&!confirm(en('تأكيد الطلب: ','Confirm order: ')+cartMoney(cartQuote.quote.total,cartQuote.quote)+en('، من الرصيد المدفوع ', ', from paid balance ')+cartMoney(cartQuote.quote.paid,cartQuote.quote)+en('؟','?')))return;cartRequest ||= {id:crypto.randomUUID(),stamp:cartQuote.stamp};body.requestId=cartRequest.id;body.stamp=cartRequest.stamp;}
+    if(pay){
+      const owner=acct,quote=cartQuote;
+      if(!cartRequest&&!await storeConfirm(en('تأكيد الطلب','Confirm order'),cartMoney(quote.quote.total,quote.quote)+en('، من الرصيد المدفوع ', ', from paid balance ')+cartMoney(quote.quote.paid,quote.quote),en('تأكيد الطلب','Confirm order')))return;
+      if(acct!==owner||cartBusy||cartRevision!==rev||cartQuote!==quote||$('#cartDrawer').hidden)return;
+      cartRequest ||= {id:crypto.randomUUID(),stamp:cartQuote.stamp};body.requestId=cartRequest.id;body.stamp=cartRequest.stamp;
+    }
+
     cartBusy=true;const active=$(pay?"#cartPay":"#cartQuote"), previous=active.textContent;
     active.setAttribute("aria-busy","true");active.textContent=pay?en('جارٍ تأكيد الطلب…','Confirming order…'):en('جارٍ حساب السعر…','Calculating total…');renderCart();
     walletCall(pay?'cart_checkout':'cart_quote',body).then(res=>{
@@ -726,22 +742,31 @@
   }
   const moneyText=s=>'<bdi>'+esc(s)+'</bdi>';
   const orderStates=()=>({new:en('تم إنشاء الطلب','Order placed'),review:en('قيد المراجعة','In review'),progress:en('جاري التنفيذ','In progress'),complete:en('تم التسليم','Delivered'),cancelled:en('ملغي','Canceled'),failed:en('فشل التسليم','Delivery failed')});
-  let orderSelection=null, orderMarkup='', checkoutCodes=null;
+  let orderSelection=null, orderMarkup='';
   const orderDate=(value,brief=false)=>{
     const d=new Date(value);if(!value||!Number.isFinite(d.getTime()))return '';
     return new Intl.DateTimeFormat(window.souqIsEnglish?'en':'ar',brief?{timeStyle:'short'}:{dateStyle:'medium',timeStyle:'short'}).format(d);
   };
   function receiptAmount(p,usd){return Number.isFinite(usd)?walletMoney(p.currency&&Number.isFinite(p.fx)&&p.fx>0?usd*p.fx:usd,p.currency&&Number.isFinite(p.fx)&&p.fx>0?p.currency:'USD'):'';}
+  async function copyOrderText(value){
+    if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(value);return true;}catch{}}
+    const active=document.activeElement, area=document.createElement('textarea');
+    area.value=value;area.readOnly=true;area.className='od-clipboard-fallback';
+    $('#panelOrder').append(area);
+    try{area.focus({preventScroll:true});area.select();area.setSelectionRange(0,value.length);return document.execCommand('copy');}
+    catch{return false;}
+    finally{area.remove();active?.focus({preventScroll:true});}
+  }
   function renderOrderDetail(animate=false){
     if(!orderSelection || $('#acctView').dataset.view!=='order')return;
     const p=(acctData?.purchases||[]).find(o=>o.id===orderSelection);
     const id=esc(orderSelection), labels=orderStates(), status=p?.status;
     const title='<h3 class="od-title" tabindex="-1">'+ic('receipt')+esc(en('تفاصيل الطلب','Order details'))+'</h3>';
     const footer='<footer class="od-surface od-footer"><div><small>'+esc(en('معرف الطلب','Order ID'))+'</small><bdi>'+id+'</bdi></div><button type="button" class="mini-btn od-primary" data-order-action="list">'+ic('bag')+esc(en('عرض الطلبات','View orders'))+'</button></footer>';
-    const code=p ? p.code : (checkoutCodes?.id===orderSelection?checkoutCodes.code:'');
+    const code=p?.status==='complete'&&(p.deliveryRecorded||p.deliveredAt)?p.code:'';
     const codeBox=code?'<section class="od-surface od-code"><h4>'+esc(en('بيانات التسليم','Delivery details'))+'</h4><div class="code-line" data-no-translate>'+esc(code)+'</div><button type="button" class="mini-btn" data-order-action="copy-code">'+esc(en('نسخ الكود','Copy code'))+'</button></section>':'';
     const date=orderDate(p?.at);
-    const hero='<div class="od-hero"><div><small>'+esc(en('رقم الطلب','Order number'))+'</small><strong><bdi>#'+id+'</bdi></strong><button type="button" class="mini-btn od-copy" data-order-action="copy-id">'+ic('receipt')+esc(en('نسخ الرقم','Copy number'))+'</button></div><div><small>'+esc(en('التاريخ والوقت','Date and time'))+'</small>'+(date?'<time datetime="'+esc(p.at)+'">'+esc(date)+'</time>':'<span>'+esc(en('غير مسجل','Not recorded'))+'</span>')+'</div></div>';
+    const hero='<div class="od-hero"><div><small>'+esc(en('رقم الطلب','Order number'))+'</small><strong><bdi class="od-number">#'+id+'</bdi></strong><button type="button" class="mini-btn od-copy" data-order-action="copy-id" aria-describedby="odCopyStatus">'+ic('receipt')+'<span>'+esc(en('نسخ الرقم','Copy number'))+'</span></button><small id="odCopyStatus" role="status" aria-live="polite" class="od-copy-status"></small></div><div><small>'+esc(en('التاريخ والوقت','Date and time'))+'</small>'+(date?'<time datetime="'+esc(p.at)+'">'+esc(date)+'</time>':'<span>'+esc(en('غير مسجل','Not recorded'))+'</span>')+'</div></div>';
     let body;
     if(!p){body='<section class="od-surface">'+hero+'<div class="od-wait" role="status">'+esc(en('تفاصيل الطلب لم تظهر بعد.','Order details are not available yet.'))+' <button type="button" class="mini-btn" data-order-action="refresh">'+esc(en('تحديث','Refresh'))+'</button></div></section>'+codeBox;}
     else{
@@ -750,14 +775,16 @@
       const activeIndex=steps.findIndex(([key])=>key===status);
       const line=steps.map(([key,label,time,reached,icon],i)=>{
         const current=status===key&&(key!=='complete'||complete), stateLabel=time||(current?en('الحالة الحالية','Current status'):reached?en('مسجل','Recorded'):activeIndex>=0&&i>activeIndex?en('بانتظار','Pending'):en('غير مسجل','Not recorded'));
-        return '<li data-stage="'+key+'" data-reached="'+reached+'"'+(current?' aria-current="step"':'')+'><span class="od-dot">'+ic(reached?'check':icon)+'</span><b>'+esc(label)+'</b><small>'+esc(stateLabel)+'</small></li>';
+        return '<li data-stage="'+key+'" data-reached="'+reached+'"'+(current?' aria-current="step"':'')+'><span class="od-dot">'+ic(reached&&(!current||key==='new'||key==='complete')?'check':icon)+'</span><b>'+esc(label)+'</b><small>'+esc(stateLabel)+'</small></li>';
       }).join('');
       const method=p.paymentKind==='mixed'?en('المحفظة + رصيد المكافآت','Wallet + rewards credit'):p.paymentKind==='rewards'?en('رصيد المكافآت','Rewards credit'):p.paymentKind==='wallet'?en('رصيد المحفظة','Wallet balance'):'';
       const packageName=[en(p.product,p.productEn||T(p.product)),en(p.variant,p.variantEn||T(p.variant))].filter(Boolean).join(' · ')+(p.qty>1?' × '+p.qty:'');
       const rows=[['receipt',en('رقم الطلب','Order number'),p.id],...(p.ref?[['user',en('بيانات اللاعب / الطلب','Player / order details'),p.ref]]:[]),...(p.orderFields||[]).map(f=>['user',en(f.label,f.labelEn||f.label),f.value]),['gift',en('الباقة','Package'),packageName],['coin',Number.isFinite(p.paidUsd)?en('المبلغ المدفوع','Amount paid'):en('مبلغ الطلب','Order amount'),receiptAmount(p,Number.isFinite(p.paidUsd)?p.paidUsd:p.price)],['card',en('طريقة الدفع','Payment method'),method],['crown',en('نقاط الولاء','Loyalty points'),Number.isSafeInteger(p.pointsEarned)&&p.pointsEarned>0?'+'+p.pointsEarned+' '+en('نقطة','points'):'']];
       const rowsHtml=rows.map(([icon,label,value])=>'<div><dt><i>'+ic(icon)+'</i>'+esc(label)+'</dt><dd><bdi data-no-translate>'+esc(value||en('غير مسجل','Not recorded'))+'</bdi></dd></div>').join('');
       const notice=complete?'<div class="od-success">'+ic('check')+'<div><strong>'+esc(en('تم إكمال الطلب بنجاح!','Order delivered successfully!'))+'</strong><small>'+esc(en('شكراً لاختيارك متجر أولاد فوزي','Thank you for choosing Awlad Fawzi Store'))+'</small></div></div>':(['cancelled','failed'].includes(status)?'<div class="od-outcome">'+ic('warn')+esc(labels[status])+'</div>':'');
-      body='<section class="od-surface">'+hero+'<dl class="od-data">'+rowsHtml+'</dl></section><section class="od-surface od-status"><div class="od-status-title"><h4>'+ic('bag')+esc(en('حالة الطلب','Order status'))+'</h4><button class="mini-btn" type="button" data-order-action="refresh">'+esc(en('تحديث','Refresh'))+'</button></div><ol class="od-steps">'+line+'</ol></section>'+notice+codeBox;
+      const awaiting=status==='new', details=['review','progress','complete','failed','cancelled'].includes(status);
+      const detailCard=details?'<section class="od-surface"><dl class="od-data">'+rowsHtml+'</dl></section>':awaiting?'<p class="od-surface od-wait" role="status">'+esc(en('تم تسجيل الطلب. تظهر تفاصيله عند بدء المراجعة أو التنفيذ.','Order recorded. Details appear when review or processing begins.'))+'</p>':'';
+      body='<section class="od-surface">'+hero+'</section><section class="od-surface od-status"><div class="od-status-title"><h4>'+ic('bag')+esc(en('حالة الطلب','Order status'))+'</h4><button class="mini-btn" type="button" data-order-action="refresh">'+esc(en('تحديث','Refresh'))+'</button></div><ol class="od-steps">'+line+'</ol></section>'+detailCard+notice+codeBox;
     }
     const html=title+body+footer;
     if(html===orderMarkup)return;
@@ -768,9 +795,9 @@
     const current=panel.querySelector('[aria-current="step"]');
     if(animate && current && previous!==current.dataset.stage && matchMedia('(prefers-reduced-motion:no-preference)').matches) current.querySelector('.od-dot').animate([{scale:.78,opacity:.65},{scale:1.1,opacity:1},{scale:1,opacity:1}],{duration:300,easing:'ease-out'});
   }
-  function openOrder(id,code=''){
+  function openOrder(id){
     if(!acct||!id)return;
-    orderSelection=String(id);orderMarkup='';checkoutCodes=code?{id:orderSelection,code}:null;
+    orderSelection=String(id);orderMarkup='';
     showAcctView('order');renderOrderDetail(true);$('#panelOrder h3')?.focus({preventScroll:true});
   }
   function renderAccount() {
@@ -834,7 +861,7 @@
 
   function showAcctView(goto){
     if(!['wallet','topup','purchases','txns','profile','order'].includes(goto))goto='wallet';
-    if(goto!=='order'){orderSelection=null;orderMarkup='';checkoutCodes=null;$('#panelOrder').replaceChildren();}
+    if(goto!=='order'){orderSelection=null;orderMarkup='';$('#panelOrder').replaceChildren();}
     const label={order:'تفاصيل الطلب',wallet:'محفظتي',topup:'شحن الرصيد',txns:'سجل العمليات',purchases:'مشترياتي',profile:'حسابي'};
     $("#acctViewTitle").textContent=T(label[goto]);
     $("#walletBack").hidden=goto==='profile';
@@ -1084,7 +1111,7 @@
   }
 
   var purchasePending = false, pendingRequest = null;
-  function buyNow() {
+  async function buyNow() {
     if (purchasePending) return;
     if (state.config?.store?.checkoutMode==='review') {if(addCart()){closeModal();setTimeout(openCart,100);}return;}
     if (!acct) { openAcct(); return; }
@@ -1097,14 +1124,16 @@
     if (pendingRequest && pendingRequest.signature!==signature) { msg.textContent="تحقق من مشترياتك قبل طلب منتج آخر. نتيجة الطلب السابق غير مؤكدة."; msg.hidden=false; return; }
     const reward=acctData?.rewards, welcome=reward?.welcome;
     const promo=(welcome&&(!welcome.products?.length||welcome.products.includes(p.id))?Math.round(welcome.amount*100):0)+Math.round((reward?.loyaltyCredit||0)*100), total=Math.round(effPrice(v)*100), paid=Math.max(0,total-promo);
-    if (!pendingRequest && !confirm(en("تأكيد شراء ","Confirm purchase: ") + copy(p,"name") + " · " + copy(v,"name") + en(" مقابل "," for ") + fmtMain(effPrice(v)) + (promo?en("، من الرصيد المدفوع ",", from paid balance ")+fmtMain(paid/100):"")+en("؟","?"))) return;
+    const owner=acct, currency=state.cur, fx=rateOf(currency);
+    if (!pendingRequest && !await storeConfirm(en('تأكيد الشراء','Confirm purchase'),copy(p,'name')+' · '+copy(v,'name')+en(' مقابل ',' for ')+fmtMain(effPrice(v))+(promo?en('، من الرصيد المدفوع ', ', from paid balance ')+fmtMain(paid/100):''),en('تأكيد الشراء','Confirm purchase')))return;
+    if(acct!==owner||purchasePending||state.product!==p||state.variant!==vi||state.cur!==currency||$('#modal').hidden)return;
+
     pendingRequest ||= {signature:signature,id:crypto.randomUUID()};
     purchasePending=true;btn.disabled=true;btn.setAttribute("aria-busy","true");btn.textContent="جارٍ تنفيذ الطلب…";msg.hidden=true;
-    walletCall("buy",Object.assign(acctCred(),{productId:p.id,variant:vi,ref:ref,fields,requestId:pendingRequest.id,expectedCents:total,expectedPaidCents:paid,currency:state.cur.toUpperCase(),expectedFx:rateOf(state.cur)})).then(function(res){
+    walletCall("buy",Object.assign(acctCred(),{productId:p.id,variant:vi,ref:ref,fields,requestId:pendingRequest.id,expectedCents:total,expectedPaidCents:paid,currency:currency.toUpperCase(),expectedFx:fx})).then(function(res){
       if(res.ok){
         pendingRequest=null;closeModal();
         openAcct("purchases");showOrderConfirmation([res.id]);
-        if(res.code)openOrder(res.id,res.code);
       }else{
         if(["balance","nostock","auth","fields","product","price_changed","review_required","funding_changed","ref","order_fields","currency"].includes(res.error)) pendingRequest=null;
         msg.textContent=res.error==="nostock"?"نفد المخزون حاليا.":res.error==="balance"?"الرصيد لا يكفي.":["price_changed","funding_changed"].includes(res.error)?"السعر أو الرصيد تغيّر. حدّث الصفحة وراجع السعر قبل الطلب.":"تعذر تأكيد الطلب. راجع مشترياتك قبل المحاولة.";msg.hidden=false;
@@ -1157,8 +1186,15 @@
       if(action==='refresh'){b.disabled=true;b.setAttribute('aria-busy','true');const ok=await refreshAccount();b.disabled=false;b.removeAttribute('aria-busy');if(orderSelection===id)toast(ok?en('تم التحقق من حالة الطلب','Checked order status'):en('تعذّر تحديث حالة الطلب','Could not refresh order status'));return;}
       const value=action==='copy-id'?id:$('#panelOrder .code-line')?.textContent;
       if(!value)return;
-      try{await navigator.clipboard.writeText(value);if(orderSelection!==id)return;toast(en('تم النسخ','Copied'));const original=b.innerHTML;b.innerHTML=ic('check')+esc(en('تم النسخ','Copied'));b.disabled=true;setTimeout(()=>{b.innerHTML=original;b.disabled=false;},1300);}
-      catch{toast(en('لم يتم النسخ. اضغط مطولاً لتحديد النص.','Copy failed. Press and hold to select the text.'));}
+      b.setAttribute('aria-busy','true');
+      const result=await copyOrderText(value);
+      b.removeAttribute('aria-busy');if(orderSelection!==id)return;
+      const done=en('تم النسخ','Copied'), failure=en('تعذّر النسخ. حدّد الرقم بالضغط المطوّل.','Could not copy. Press and hold the number to select it.');
+      const current=$('#panelOrder [data-order-action="'+action+'"]');
+      if(action==='copy-id'){
+        const status=$('#odCopyStatus');if(!status)return;status.textContent=result?done:failure;
+        if(result&&current){current.dataset.copied='true';setTimeout(()=>{delete current.dataset.copied;},1400);}
+      }else toast(result?done:failure);
     });
     const profileForm=$('#profileForm'),profileName=$('#profileName'),profileSave=$('#profileSave'),profileStatus=$('#profileStatus');
     let profileSaving=false;
@@ -1213,6 +1249,7 @@
     $("#currencySelect").addEventListener("change",function(){setCur(this.value);});
     $("#walletCurrency").addEventListener("change",function(){setCur(this.value);});
     window.addEventListener("popstate", function (e) {
+      if($("#storeConfirm").open)$("#storeConfirm").close("cancel");
       hideLayers();
       var view = e.state || {};
       if (view.souqLayer === "drawer") openDrawer(true);
@@ -1341,9 +1378,10 @@
     $("#authSwitch").addEventListener("click", function () { setAuthMode(authMode === "login" ? "signup" : "login"); });
     $("#acctLogout").addEventListener("click", logout);
     var redeemId=null;
-    $("#redeemPoints").addEventListener("click",function(){
+    $("#redeemPoints").addEventListener("click",async function(){
       var b=this,r=acctData?.rewards,msg=$("#rewardMsg");if(b.disabled||!r?.min)return;
-      if(!redeemId&&!confirm(b.textContent+en('؟','?')))return;
+      const owner=acct;if(!redeemId&&!await storeConfirm(en('استبدال النقاط','Redeem points'),b.textContent))return;
+      if(!owner||acct!==owner||b.disabled||$('#acctModal').hidden)return;
       redeemId ||= crypto.randomUUID();b.disabled=true;b.setAttribute("aria-busy","true");b.textContent=en("جارٍ استبدال النقاط…","Redeeming points…");msg.textContent="";
       walletCall('redeem_points',Object.assign(acctCred(),{requestId:redeemId})).then(x=>{redeemId=null;msg.textContent=x.ok?'تم الاستبدال إلى رصيد شراء منفصل.':'تعذر الاستبدال.';refreshAccount();}).catch(()=>{msg.textContent='تعذر تأكيد الاستبدال. أعد المحاولة للتحقق.';}).finally(()=>{b.removeAttribute("aria-busy");renderRewards(acctData?.rewards||{});});
     });
@@ -1358,7 +1396,7 @@
       else {var t=document.createElement("textarea");t.value=n;document.body.appendChild(t);t.select();var ok=false;try{ok=document.execCommand("copy");}catch(e){}t.remove();(ok?done:failed)();}
     });
     var walletTransferRequest = null;
-    $("#trGo").addEventListener("click", function () {
+    $("#trGo").addEventListener("click", async function () {
       var to = $("#trTo").value.trim();
       var amount = parseFloat($("#trAmount").value);
       var msg = $("#trMsg");
@@ -1368,7 +1406,8 @@
       if (btn.disabled) return;
       var sig=JSON.stringify([acct?.email || acct?.phone,to,amount]);
       if (walletTransferRequest && walletTransferRequest.sig!==sig) {msg.textContent="راجع السجل لحسم التحويل السابق أولا.";msg.hidden=false;return;}
-      if (!walletTransferRequest && !confirm(T("تأكيد تحويل $"+amount+" إلى الحساب أو الهاتف "+to+"؟"))) return;
+      const owner=acct;if(!walletTransferRequest&&!await storeConfirm(en('تأكيد التحويل','Confirm transfer'),en('تحويل $'+amount+' إلى الحساب أو الهاتف '+to,'Transfer $'+amount+' to account or phone '+to)))return;
+      if(!owner||acct!==owner||btn.disabled||$('#acctModal').hidden)return;
       walletTransferRequest ||= {sig,id:crypto.randomUUID()};
       btn.disabled = true; btn.setAttribute("aria-busy","true");btn.textContent = "جارٍ الإرسال…";
       walletCall("transfer", Object.assign(acctCred(), { to: to, amount: amount, requestId:walletTransferRequest.id })).then(function (res) {
