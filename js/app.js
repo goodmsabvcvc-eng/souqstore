@@ -298,7 +298,7 @@
     const ref=p.delivery==='auto'?'':$('#mInput').value.trim();
     if(p.inputLabel&&p.delivery!=='auto'&&p.inputRequired!==false&&!ref){$('#mInput').focus();return null;}
     const fields=collectProductFields();if(!fields)return null;
-    const line={productId:p.id,variant:vi,qty,ref,fields},coupon=$('#mCoupon').value.trim().toUpperCase(), currency=state.cur.toUpperCase();
+    const line={productId:p.id,variant:vi,qty,ref,fields},coupon=p.showCoupon===false?'':$('#mCoupon').value.trim().toUpperCase(), currency=state.cur.toUpperCase();
     return {p,v,line,coupon,currency,key:JSON.stringify([line,coupon,currency])};
   }
   async function getProductQuote(t){
@@ -343,6 +343,7 @@
     $("#mAddCart").hidden = !(p.variants || []).length;
     $("#mInputWrap").hidden = !hasInput;
     productFields(p);
+    $("#mCouponBox").hidden=p.showCoupon===false;
     if (hasInput) { $("#mInputLabel").textContent = copy(p,"inputLabel"); $("#mInput").value = ""; $("#mInput").placeholder = copy(p,"inputLabel"); }
     renderVariants();
     updateBuyBtn();
@@ -371,7 +372,7 @@
       var ep = effPrice(v);
       html += '<button class="variant chip' + (i === state.variant ? " sel" : "") + (stock === 0 ? " out" : "") + '" data-i="' + i + '">'
         + '<span class="v-line1">' + esc(copy(v,"name")) + "</span>"
-        + (stock !== null ? '<span class="v-stock">' + (stock > 0 ? "متبقي " + stock : "نفد") + "</span>" : "")
+        + (stock !== null&&(stock===0||p.showStock!==false) ? '<span class="v-stock">' + (stock > 0 ? "متبقي " + stock : "نفد") + "</span>" : "")
         + '<span class="v-price2">' + fmtMain(ep) + (onSale(v) ? ' <s>' + fmtMain(v.price) + "</s>" : "") + "</span></button>";
     });
     $("#mVariants").innerHTML = html;
@@ -382,17 +383,12 @@
       $("#mPriceMain").textContent = fmtMain(quoted?quoted.total/100:ep);
       $("#mPriceOld").hidden = !(onSale(v)||quoted?.discount>0);
       if (!$("#mPriceOld").hidden) $("#mPriceOld").textContent = fmtMain((onSale(v)?v.price:effPrice(v))*qty);
-      $("#mPriceAlt").textContent = fmtAlt(quoted?quoted.total/100:ep);
       var stock = variantStock(p, v);
       var stockEl = $("#mStock");
-      if (p.delivery === "auto" && stock !== null) {
-        stockEl.hidden = false;
-        stockEl.textContent = (stock > 0 ? "حالة التوفر: متوفر في المخزون (" + stock + ")" : "حالة التوفر: نفد مؤقتا")
-          + (acctData ? " · رصيدك: $" + acctData.balance : "");
-        stockEl.className = "m-stock " + (stock > 0 ? "in" : "out");
-      } else {
-        stockEl.hidden = true;
-      }
+      const available=(p.delivery==='auto'&&stock!==null)?(stock===0?en('نفد مؤقتاً','Temporarily out of stock'):p.showStock!==false?en('متوفر في المخزون (','In stock (')+stock+')':''):'';
+      const balance=acctData?en('رصيدك: ','Your balance: ')+fmtMain(acctData.balance):'';
+      stockEl.hidden=!(available||balance);stockEl.textContent=[available,balance].filter(Boolean).join(' · ');
+      stockEl.className='m-stock '+(stock===0?'out':'in');
     }
     updateBuyBtn();
   }
@@ -723,7 +719,7 @@
     return walletCall("login", acctCred()).then(function (res) {
       if(owner!==acct||version!==refreshVersion)return;
       if (res.ok) {
-        const previous=acctData;acctData=res.account;renderAccount();updateBuyBtn();
+        const previous=acctData;acctData=res.account;renderAccount();if(state.product)renderVariants();else updateBuyBtn();
         showAccountChanges(previous,acctData);
         return true;
       } else if (res.error === "auth") { logout(); }
@@ -832,19 +828,19 @@
     const id=esc(orderSelection), labels=orderStates(), status=p?.status;
     const title='<h3 class="od-title" tabindex="-1">'+ic('receipt')+esc(en('تفاصيل الطلب','Order details'))+'</h3>';
     const footer='<footer class="od-surface od-footer"><div><small>'+esc(en('معرف الطلب','Order ID'))+'</small><bdi>'+id+'</bdi></div><button type="button" class="mini-btn od-primary" data-order-action="list">'+ic('bag')+esc(en('عرض الطلبات','View orders'))+'</button></footer>';
-    const code=p?.status==='complete'&&(p.deliveryRecorded||p.deliveredAt)?p.code:'';
-    const codeBox=code?'<section class="od-surface od-code"><h4>'+esc(en('بيانات التسليم','Delivery details'))+'</h4><div class="code-line" data-no-translate>'+esc(code)+'</div><button type="button" class="mini-btn" data-order-action="copy-code">'+esc(en('نسخ الكود','Copy code'))+'</button></section>':'';
+    const complete=p?.status==='complete'&&p.deliveryRecorded===true;
+    const code=complete?p.code:'';
+    const codeBox=code?'<section class="od-surface od-code"><h4>'+esc(en('بيانات التسليم','Delivery details'))+'</h4><div class="code-line" data-no-translate>'+esc(code)+'</div><button type="button" class="mini-btn od-copy" data-order-action="copy-code">'+esc(en('نسخ الكود','Copy code'))+'</button></section>':'';
     const date=orderDate(p?.at);
-    const hero='<div class="od-hero"><div><small>'+esc(en('رقم الطلب','Order number'))+'</small><strong><bdi class="od-number">#'+id+'</bdi></strong><button type="button" class="mini-btn od-copy" data-order-action="copy-id" aria-describedby="odCopyStatus">'+ic('receipt')+'<span>'+esc(en('نسخ الرقم','Copy number'))+'</span></button><small id="odCopyStatus" role="status" aria-live="polite" class="od-copy-status"></small></div><div><small>'+esc(en('التاريخ والوقت','Date and time'))+'</small>'+(date?'<time datetime="'+esc(p.at)+'">'+esc(date)+'</time>':'<span>'+esc(en('غير مسجل','Not recorded'))+'</span>')+'</div></div>';
+    const numberCopy=complete?'<button type="button" class="mini-btn od-copy" data-order-action="copy-id" aria-describedby="odCopyStatus">'+ic('receipt')+'<span>'+esc(en('نسخ رقم الطلب','Copy order number'))+'</span></button><small id="odCopyStatus" role="status" aria-live="polite" class="od-copy-status"></small>':'';
+    const hero='<div class="od-hero"><div><small>'+esc(en('رقم الطلب','Order number'))+'</small><strong><bdi class="od-number">#'+id+'</bdi></strong>'+numberCopy+'</div><div><small>'+esc(en('التاريخ والوقت','Date and time'))+'</small>'+(date?'<time datetime="'+esc(p.at)+'">'+esc(date)+'</time>':'<span>'+esc(en('غير مسجل','Not recorded'))+'</span>')+'</div></div>';
     let body;
     if(!p){body='<section class="od-surface">'+hero+'<div class="od-wait" role="status">'+esc(en('تفاصيل الطلب لم تظهر بعد.','Order details are not available yet.'))+' <button type="button" class="mini-btn" data-order-action="refresh">'+esc(en('تحديث','Refresh'))+'</button></div></section>'+codeBox;}
     else{
-      const complete=status==='complete' && !!(p.deliveryRecorded || p.deliveredAt);
-      const steps=[['new',labels.new,orderDate(p.at,true),!!date||status==='new','receipt'],['review',labels.review,'',status==='review','receipt'],['progress',labels.progress,'',status==='progress','bolt'],['complete',labels.complete,orderDate(p.deliveredAt,true),complete,'gift']];
-      const activeIndex=steps.findIndex(([key])=>key===status);
-      const line=steps.map(([key,label,time,reached,icon],i)=>{
-        const current=status===key&&(key!=='complete'||complete), stateLabel=time||(current?en('الحالة الحالية','Current status'):reached?en('مسجل','Recorded'):activeIndex>=0&&i>activeIndex?en('بانتظار','Pending'):en('غير مسجل','Not recorded'));
-        return '<li data-stage="'+key+'" data-reached="'+reached+'"'+(current?' aria-current="step"':'')+'><span class="od-dot">'+ic(reached&&(!current||key==='new'||key==='complete')?'check':icon)+'</span><b>'+esc(label)+'</b><small>'+esc(stateLabel)+'</small></li>';
+      const steps=[['new',labels.new,orderDate(p.at,true),!!date||status==='new','receipt'],['review',labels.review,orderDate(p.stageTimes?.review,true),status==='review'||!!orderDate(p.stageTimes?.review,true)],['progress',labels.progress,orderDate(p.stageTimes?.progress,true),status==='progress'||!!orderDate(p.stageTimes?.progress,true)],['complete',labels.complete,orderDate(p.deliveredAt,true),complete,'gift']];
+      const line=steps.map(([key,label,time,reached])=>{
+        const current=status===key&&(key!=='complete'||complete), stateLabel=(reached&&time)||(current?en('الحالة الحالية','Current status'):reached?en('مسجل','Recorded'):en('غير مسجل','Not recorded'));
+        return '<li data-stage="'+key+'" data-reached="'+reached+'"'+(current?' aria-current="step"':'')+'><span class="od-dot">'+(reached?ic('check'):'<span class="od-pending" aria-hidden="true">·</span>')+'</span><b>'+esc(label)+'</b><small>'+esc(stateLabel)+'</small></li>';
       }).join('');
       const method=p.paymentKind==='mixed'?en('المحفظة + رصيد المكافآت','Wallet + rewards credit'):p.paymentKind==='rewards'?en('رصيد المكافآت','Rewards credit'):p.paymentKind==='wallet'?en('رصيد المحفظة','Wallet balance'):'';
       const packageName=[en(p.product,p.productEn||T(p.product)),en(p.variant,p.variantEn||T(p.variant))].filter(Boolean).join(' · ')+(p.qty>1?' × '+p.qty:'');
@@ -853,7 +849,7 @@
       const notice=complete?'<div class="od-success">'+ic('check')+'<div><strong>'+esc(en('تم إكمال الطلب بنجاح!','Order delivered successfully!'))+'</strong><small>'+esc(en('شكراً لاختيارك متجر أولاد فوزي','Thank you for choosing Awlad Fawzi Store'))+'</small></div></div>':(['cancelled','failed'].includes(status)?'<div class="od-outcome">'+ic('warn')+esc(labels[status])+'</div>':'');
       const awaiting=status==='new', details=['review','progress','complete','failed','cancelled'].includes(status);
       const detailCard=details?'<section class="od-surface"><dl class="od-data">'+rowsHtml+'</dl></section>':awaiting?'<p class="od-surface od-wait" role="status">'+esc(en('تم تسجيل الطلب. تظهر تفاصيله عند بدء المراجعة أو التنفيذ.','Order recorded. Details appear when review or processing begins.'))+'</p>':'';
-      body='<section class="od-surface">'+hero+'</section><section class="od-surface od-status"><div class="od-status-title"><h4>'+ic('bag')+esc(en('حالة الطلب','Order status'))+'</h4><button class="mini-btn" type="button" data-order-action="refresh">'+esc(en('تحديث','Refresh'))+'</button></div><ol class="od-steps">'+line+'</ol></section>'+detailCard+notice+codeBox;
+      body='<section class="od-surface">'+hero+'</section><section class="od-surface od-status"><div class="od-status-title"><h4>'+ic('bag')+esc(en('حالة الطلب','Order status'))+'</h4><button class="mini-btn" type="button" data-order-action="refresh">'+esc(en('تحديث','Refresh'))+'</button></div><ol class="od-steps">'+line+'</ol>'+(complete&&p.instantDelivery?'<p class="od-automatic">'+esc(en('تسليم فوري: لا يحتاج هذا الطلب إلى مراجعة يدوية.','Instant delivery: this order did not require manual review.'))+'</p>':'')+'</section>'+detailCard+notice+codeBox;
     }
     const html=title+body+footer;
     if(html===orderMarkup)return;
@@ -1177,7 +1173,7 @@
     var w=acctData?.rewards?.welcome;
     var bal = acctData ? acctData.balance + (w&&(!w.products?.length||w.products.includes(state.product.id))?w.amount:0) + (acctData.rewards?.loyaltyCredit||0) : 0;
     const amount=productQuote?.quote?productQuote.quote.total/100:effPrice(v)*(productQuantity()||1);
-    if (bal >= amount || $('#mCoupon').value.trim()) {
+    if (bal >= amount || (state.product.showCoupon!==false && $('#mCoupon').value.trim())) {
       btn.disabled = false;
       btn.textContent = (auto ? "شراء فوري — " : "طلب من رصيدك — ") + fmtMain(amount);
     } else {

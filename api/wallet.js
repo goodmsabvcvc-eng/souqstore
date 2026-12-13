@@ -140,6 +140,14 @@ function moveBalance(data, source, targetKey, units, actor, id) {
 }
 
 const STATES = {new:['review','progress','cancelled'],review:['progress','cancelled'],progress:['complete','failed','cancelled'],failed:['review','progress','cancelled'],complete:[],cancelled:[]};
+function customerStageTimes(p){
+  const times={};
+  if(Array.isArray(p.audit))for(const entry of p.audit){
+    const stage=entry?.kind==='edit'&&entry.before?.status!==entry.after?.status?entry.after?.status:null;
+    if((stage==='review'||stage==='progress')&&typeof entry.at==='string'&&Number.isFinite(Date.parse(entry.at))&&!times[stage])times[stage]=entry.at;
+  }
+  return times;
+}
 function orderStatus(order) { return order.status || 'complete'; }
 function orderOwner(data, order) { return data.accounts.find(a => order.account ? a.acctNo === order.account : (a.phone || a.email) === order.phone); }
 function ledger(a, units, type, id, at) {
@@ -337,7 +345,9 @@ function publicAccount(a, data) {
       const bonus=hasCharge&&Boolean(charge.welcome||charge.loyalty);
       return { id: p.id, product: p.product, variant: p.variant, productEn:p.productEn, variantEn:p.variantEn, code: orderStatus(p) === "complete" ? (p.code || (p.codes || []).join("\n")) : "", price: p.price, currency:p.currency, fx:p.fx, at: p.at, ref: p.ref || "", status: orderStatus(p), qty: p.qty || 1, delivery: p.delivery || "auto", deliveredAt: p.deliveredAt || "",
         orderFields:Array.isArray(p.orderFields)?p.orderFields.map(({label,labelEn,value})=>({label,labelEn,value})):undefined,
-        deliveryRecorded:p.status==='complete'||!!p.deliveredAt||(!p.status&&!!(p.code||p.codes?.length)),
+        deliveryRecorded:p.status==='complete'||(!p.status&&!!(p.deliveredAt||p.code||p.codes?.length)),
+        instantDelivery:p.delivery==='auto'&&p.deliveredBy==='النظام',
+        stageTimes:customerStageTimes(p),
         paidUsd:hasCharge?charge.paid/100:undefined,
         paymentKind:hasCharge?(bonus?(charge.paid>0?'mixed':'rewards'):(charge.paid>0?'wallet':undefined)):undefined,
         pointsEarned:Number.isSafeInteger(p.pointsAwarded)&&p.pointsAwarded>0?p.pointsAwarded:undefined };

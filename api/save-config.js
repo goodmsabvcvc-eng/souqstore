@@ -69,7 +69,7 @@ function validateConfig(c) {
   for (const p of c.products) {
     if (!p || typeof p.id !== "string" || typeof p.name !== "string") return "products";
     if(p.orderFields!==undefined&&(!Array.isArray(p.orderFields)||p.orderFields.length>6||new Set(p.orderFields.map(f=>f?.id)).size!==p.orderFields.length||p.orderFields.some(f=>!f||typeof f.id!=='string'||!/^f_[a-z0-9]{8,30}$/.test(f.id)||typeof f.label!=='string'||!f.label.trim()||f.label.length>80||!['text','tel','email','url'].includes(f.type)||typeof f.required!=='boolean'||(f.en?.label!==undefined&&(typeof f.en.label!=='string'||f.en.label.length>80)))))return 'order_fields';
-    if (!Array.isArray(p.variants)) return "products";
+    if (!Array.isArray(p.variants)||[p.showStock,p.showCoupon].some(x=>x!==undefined&&typeof x!=='boolean')) return "products";
     for (const v of p.variants) {
       if (!v || typeof v.name !== "string" || typeof v.price !== "number" || !(v.price >= 0)) return "variants";
       if(v.manualLimit!=null&&(!Number.isSafeInteger(v.manualLimit)||v.manualLimit<0||v.manualLimit>1000000))return "variants";

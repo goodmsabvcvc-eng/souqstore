@@ -378,6 +378,8 @@
         + '<div class="p-variants">' + (p.variants || []).map(v=>variantRow({...v,costUsd:v.costUsd ?? commercialCosts.find(x=>x.productId===p.id&&x.variant===v.name)?.usd})).join('') + '</div>'
         + '<button class="mini-btn var-add" type="button">+ إضافة فئة</button>'
         + '<label class="check-row"><input type="checkbox" class="p-available"' + (p.available === false ? "" : " checked") + "> متاح للطلب</label>"
+        + '<label class="check-row"><input type="checkbox" class="p-show-stock"'+(p.showStock!==false?' checked':'')+'> إظهار عدد المخزون في صفحة المنتج</label>'
+        + '<label class="check-row"><input type="checkbox" class="p-show-coupon"'+(p.showCoupon!==false?' checked':'')+'> إظهار حقل الكوبون في صفحة المنتج</label>'
         + '<label class="check-row"><input type="checkbox" class="p-featured"'+(p.featured?' checked':'')+'> اعرضه في الأكثر مبيعاً</label>'
         + '<div class="prod-actions">'
         + '<button class="mini-btn p-up">↑ أعلى</button>'
@@ -446,6 +448,8 @@
       if(!p.orderFields.length)delete p.orderFields;
       p.delivery = el.querySelector(".p-delivery").value === "auto" ? "auto" : "manual";
       p.available = el.querySelector(".p-available").checked;
+      p.showStock=el.querySelector(".p-show-stock").checked;
+      p.showCoupon=el.querySelector(".p-show-coupon").checked;
       p.featured=el.querySelector(".p-featured").checked;
       p.variants = [];
       el.querySelectorAll(".p-variants .var-row").forEach(function (row) {
