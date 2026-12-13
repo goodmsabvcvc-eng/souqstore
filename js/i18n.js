@@ -454,6 +454,7 @@ for(const [a,b] of [['حد كمية الباقة اليدوية (القديم و
 for(const [a,b] of [['حقول إضافية لوسيلة الدفع','Additional payment fields'],['راجع صيغة حقول الدفع الإضافية.','Check the format of additional payment fields.'],['استخدم حتى خمسة حقول بمعرّفات مختلفة.','Use up to five fields with distinct IDs.'],['راجع حقول الدفع والرابط (HTTPS).','Check the payment fields and HTTPS link.'],['الحقول الإضافية: سطر لكل حقل بصيغة المعرّف | الاسم | النوع (text أو tel أو url) | required أو optional | الاسم بالإنجليزية (اختياري). لا تطلب بيانات البطاقات أو كلمات المرور.','One field per line: ID | label | text, tel or url | required or optional | English label (optional). Never ask for card details or passwords.']])dictionary.set(a,b);
 dictionary.set('تحذير ⚠ اي عملية احتيال يعرض حسابك للحظر','Warning: Fraud may lead to an account ban.');
 dictionary.set('تحذير  ⚠️ اي عملية احتيال يعرض حسابك للحظر','Warning: Fraud may lead to an account ban.');
+for(const [a,b] of [['العودة إلى حسابي','Back to my account'],['العودة إلى محفظتي','Back to my wallet'],['محفظتي','My wallet'],['حسابي','My account'],['رصيدك، شحن محفظتك، عملياتك ومشترياتك في مكان واحد.','Your balance, top-ups, transactions and purchases in one place.'],['طلبات شحن الرصيد','Top-up requests']])dictionary.set(a,b);
 const patterns=[
  [/^(\d+) بنود$/,m=>m[1]+' order lines'],
  [/^(\d+) (عملية|شحنة|حساب|شحن معلق)$/,m=>m[1]+' '+({'عملية':'transactions','شحنة':'top-ups','حساب':'accounts','شحن معلق':'pending top-ups'})[m[2]]],

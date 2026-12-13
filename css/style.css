@@ -514,7 +514,8 @@ body.light .variant.out .v-stock{color:#DC2626;background:rgba(220,38,38,.08)}
 .receipt-box .rb-file{margin-top:4px;font-size:12.5px;font-weight:700;color:#16A34A;word-break:break-all}
 .receipt-box.has-file{border-color:#16A34A;border-style:solid}
 /* ---------- premium wallet ---------- */
-.acct-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.acct-head{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.acct-id{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .acct-head h3{font-size:20px;font-weight:900}
 .acct-user{color:var(--muted);font-size:13px;font-weight:700}
 .wallet-hero{position:relative;overflow:hidden;border-radius:22px;padding:20px;color:#fff;background:linear-gradient(135deg,#130829 0%,#2A1157 42%,#4C1D95 78%,#6D28D9 108%);border:1px solid rgba(243,185,52,.38);box-shadow:0 18px 40px -14px rgba(20,6,48,.7)}
@@ -538,7 +539,6 @@ body.light .variant.out .v-stock{color:#DC2626;background:rgba(220,38,38,.08)}
 .txn-amt{font-weight:900;font-size:14.5px;flex:none}
 .txn-amt.pos{color:#16A34A}
 .txn-amt.neg{color:#DC2626}
-.acct-head{padding-inline-start:52px;padding-inline-end:52px}
 /* ---------- payment method card ---------- */
 .pay-card{margin:10px 0;padding:15px;border-radius:16px;border:1.5px solid var(--gold-line);background:linear-gradient(160deg,rgba(124,58,237,.07),rgba(236,72,153,.05));box-shadow:var(--shadow)}
 .pc-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
@@ -820,3 +820,21 @@ html[dir=ltr] .cart-badge{inset-inline-end:0;left:auto}
 #tpFields label{display:block;margin-block:.45rem}#tpFields input{display:block;width:100%}
 
 html[dir=ltr] #tpFields label{text-align:start}
+
+/* ---------- wallet view arrangement (Elyonko-style, store brand) ---------- */
+.wallet-back{margin:0 0 12px}
+.wallet-sub{margin:-4px 0 12px;color:var(--muted);font-size:12.5px;font-weight:600}
+.wallet-currency{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.wallet-currency label{font-size:12.5px;font-weight:800;color:var(--muted)}
+.wallet-actions{display:flex;flex-direction:column;gap:9px;margin:14px 0 12px}
+.wallet-actions button{flex-direction:row;justify-content:flex-start;gap:11px;padding:11px 13px;font-size:13.5px;text-align:start}
+.wallet-actions button i{width:36px;height:36px;flex:none;border-radius:11px;background:rgba(139,92,246,.1);display:flex;align-items:center;justify-content:center}
+.wallet-actions button.on i{background:rgba(139,92,246,.18)}
+.wallet-order-money{display:flex;flex-direction:column;gap:2px;margin:6px 0 2px}
+.wallet-order-money strong{font-size:14.5px}
+.wallet-order-money small{color:var(--muted);font-size:11.5px}
+.txn-amt small{display:block;font-size:10.5px;color:var(--muted);font-weight:700}
+#walletFxNote{margin:0 0 10px}
+
+#acctView:not([data-view="wallet"]) .wallet-hero,#acctView:not([data-view="wallet"]) .wallet-actions{display:none}
+#acctView .mini-list{max-height:none;overflow:visible}

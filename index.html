@@ -6,7 +6,7 @@
   <title>اولاد فوزي استور — كروت وشحن ألعاب</title>
   <script>
   (function () {
-    var build = "20261213j";
+    var build = "20261213k";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -20,8 +20,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261213j">
-  <script src="js/i18n.js?v=20261213j"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261213k">
+  <script src="js/i18n.js?v=20261213k"></script>
 </head>
 <body>
 
@@ -233,26 +233,30 @@
       </div>
 
       <div id="acctView" hidden>
+        <button type="button" class="switch-btn wallet-back" id="walletBack">العودة إلى حسابي</button>
         <div class="acct-head">
-          <h3>المحفظة</h3>
-          <span class="acct-user" id="acctName"></span>
-          <span class="acct-user acct-no" id="acctNo" hidden></span>
+          <h3 id="acctViewTitle">محفظتي</h3>
+          <div class="acct-id"><span class="acct-user" id="acctName"></span><span class="acct-user acct-no" id="acctNo" hidden></span></div>
         </div>
+        <p class="wallet-sub">رصيدك، شحن محفظتك، عملياتك ومشترياتك في مكان واحد.</p>
+        <div class="wallet-summary" id="walletSummary">
+        <div class="wallet-currency"><label for="walletCurrency">عرض الأسعار بعملة</label><select id="walletCurrency" class="cur-btn"></select></div>
         <div class="wallet-hero">
           <span class="wh-label">رصيد محفظتك</span>
           <b id="acctBalance"></b>
-          <span class="wh-chip"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M15 9.5c-.7-1-1.8-1.5-3-1.5-1.7 0-3 .9-3 2.3 0 3.2 6 1.4 6 4.4 0 1.4-1.3 2.3-3 2.3-1.2 0-2.3-.5-3-1.5"/></svg> <small id="acctBalanceAlt"></small></span>
         </div>
 
-        <div class="acct-sec" id="rewardsBox" hidden><h4>المكافآت</h4><p id="rewardsBalance"></p><button type="button" class="mini-btn" id="redeemPoints" hidden>استبدال النقاط</button><p id="rewardMsg" role="status"></p><details><summary>سجل النقاط</summary><div id="pointsLog"></div></details></div>
         <div class="wallet-actions">
+          <button type="button" data-goto="topup"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="13.5" r="1.1" fill="currentColor" stroke="none"/></svg></i><span>شحن الرصيد</span></button>
           <button type="button" data-goto="txns"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h12v19l-2.4-1.6-2.4 1.6-2.4-1.6L9 21.5l-3 1.6z"/><path d="M9.5 8h5M9.5 12h5"/></svg></i><span>سجل العمليات</span></button>
-          <button type="button" data-goto="wallet" class="on"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="13.5" r="1.1" fill="currentColor" stroke="none"/></svg></i><span>شحن الرصيد</span></button>
           <button type="button" data-goto="purchases"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="8" width="17" height="13" rx="2"/><path d="M12 8v13M3.5 12.5h17M12 8s-3.8-.2-4.6-2.2C6.8 4.4 8 3 9.5 3 11.4 3 12 5.5 12 8zm0 0s3.8-.2 4.6-2.2C17.2 4.4 16 3 14.5 3 12.6 3 12 5.5 12 8z"/></svg></i><span>مشترياتي</span></button>
         </div>
 
-        <div class="acct-panel" id="panelWallet">
           <div class="w-stats" id="wStats"></div>
+          <p class="modal-note" id="walletFxNote"></p>
+        </div>
+        <div class="acct-sec" id="rewardsBox" hidden><h4>المكافآت</h4><p id="rewardsBalance"></p><button type="button" class="mini-btn" id="redeemPoints" hidden>استبدال النقاط</button><p id="rewardMsg" role="status"></p><details><summary>سجل النقاط</summary><div id="pointsLog"></div></details></div>
+        <div class="acct-panel" id="panelWallet" hidden>
           <div class="acct-sec">
             <h4>شحن الرصيد</h4>
             <div class="pay-card" id="payCard" hidden>
@@ -314,6 +318,7 @@
           <div class="acct-sec">
             <h4>سجل المعاملات</h4>
             <div id="txnList" class="mini-list"></div>
+            <h4 id="walletTopupHistoryTitle" hidden>طلبات شحن الرصيد</h4><div id="walletTopupHistory" class="mini-list"></div>
           </div>
         </div>
 
@@ -321,6 +326,7 @@
           <div class="acct-sec">
             <h4>بيانات الحساب</h4>
             <div id="profileList" class="mini-list"></div>
+            <button id="acctOpenWallet" type="button" class="switch-btn">محفظتي</button>
           </div>
         </div>
 
@@ -347,6 +353,6 @@
     </div>
   </div>
 
-  <script src="js/app.js?v=20261213j"></script>
+  <script src="js/app.js?v=20261213k"></script>
 </body>
 </html>

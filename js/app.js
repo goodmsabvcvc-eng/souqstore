@@ -426,9 +426,10 @@
   /* ---------- currency ---------- */
   function renderCurToggle() {
     var box=$("#currencySelect");if(!box||!state.config)return;
-    var entries=[{code:'usd',name:'USD $'},{code:'sdg',name:'SDG ج.س'}].concat(curList().filter(c=>Number.isFinite(c.rate)&&c.rate>0));
+    var entries=[{code:'usd',name:'$'},{code:'sdg',name:'ج.س'}].concat(curList().filter(c=>Number.isFinite(c.rate)&&c.rate>0));
     if(!entries.some(x=>x.code===state.cur))state.cur='usd';
     box.innerHTML=entries.map(x=>'<option value="'+esc(x.code)+'">'+esc(x.code.toUpperCase()+' · '+T(x.name))+'</option>').join('');box.value=state.cur;
+    $("#walletCurrency").innerHTML=box.innerHTML;$("#walletCurrency").value=state.cur;
     var tp = $("#topupCur");
     if (tp) {
       var keep = tp.value;
@@ -440,7 +441,7 @@
     state.cur = cur;
     localStorage.setItem("cur", cur);
     if (!state.config) return;
-    $("#currencySelect").value=cur;
+    $("#currencySelect").value=cur;$("#walletCurrency").value=cur;
     invalidateCart();
     renderSections();
     renderBest();
@@ -510,6 +511,7 @@
     renderHomeWallet();
     renderCartBadge();
     renderCart();
+    if(acctData)renderAccount();
   }
 
   /* ---------- account / wallet ---------- */
@@ -590,35 +592,46 @@
     $("#redeemPoints").textContent=en('استبدال ','Redeem ')+(r.min||0)+en(' نقطة مقابل ',' points for ')+fmtMain((r.min||0)*(r.value||0));
     $("#pointsLog").innerHTML=(r.pointsLog||[]).map(x=>'<p class="modal-note">'+esc(x.amount)+' · '+esc(x.kind==='earned'?'مكتسب':'استبدال')+' · '+esc(x.order||'')+' · '+esc(x.at.slice(0,10))+'</p>').join('');
   }
+  function walletMoney(n,code){
+    if(!Number.isFinite(n))return '—';
+    const v=n.toLocaleString('en-US',{maximumFractionDigits:2});
+    if(code==='USD')return '$'+v;
+    if(code==='SDG')return v+en(' ج.س',' SDG');
+    return v+' '+code;
+  }
+  function walletDisplay(usd){
+    const code=state.cur.toUpperCase();
+    const fx=state.cur==='usd'?1:state.cur==='sdg'?state.config?.currencies?.rate:curList().find(c=>c.code===state.cur)?.rate;
+    return Number.isFinite(fx)&&fx>0?walletMoney(usd*fx,code):walletMoney(usd,'USD');
+  }
+  const moneyText=s=>'<bdi>'+esc(s)+'</bdi>';
   function renderAccount() {
-    if (!acctData) return;
+    if (!acctData || !state.config) return;
     $("#acctName").textContent = acctData.name;
     var noEl = $("#acctNo");
     if (noEl) { noEl.hidden = !acctData.acctNo; noEl.textContent = acctData.acctNo ? en("رقم الحساب: ","Account: ") + acctData.acctNo : ""; }
     var usd = acctData.balance;
-    var main = fmtMain(usd);
-    var alt = fmtAlt(usd);
-    $("#acctBalance").textContent = main;
-    $("#acctBalanceAlt").textContent = alt;
-    renderRewards(acctData.rewards||{});
+    $("#acctBalance").textContent = walletDisplay(usd);
+    const rewards=acctData.rewards||{};
+    renderRewards(rewards);
     renderPayMethods();
 
-    var txAll = acctData.transactions || [];
-    var dep = 0, spent = 0;
-    txAll.forEach(function (t) { if (t.amount >= 0) dep += t.amount; else spent -= t.amount; });
-    $("#wStats").innerHTML = txAll.length
-      ? '<div class="w-stat"><small>إجمالي الإيداعات</small><b>$' + Math.round(dep * 100) / 100 + '</b></div>'
-        + '<div class="w-stat"><small>المشتريات والمدفوعات</small><b>$' + Math.round(spent * 100) / 100 + '</b></div>'
-        + '<div class="w-stat"><small>عدد العمليات</small><b>' + txAll.length + '</b></div>'
-      : "";
+    const sums=acctData.activity || (acctData.transactions||[]).reduce((z,t)=>{if(Number.isFinite(t.amount)){z.count++;if(t.amount>=0)z.incoming+=Math.round(t.amount*100);else z.outgoing-=Math.round(t.amount*100);}return z;},{count:0,incoming:0,outgoing:0});
+    const metrics=[[en('إجمالي الرصيد الوارد','Total credits'),walletDisplay(sums.incoming/100)],[en('إجمالي الرصيد الصادر','Total debits'),walletDisplay(sums.outgoing/100)],[en('عدد العمليات','Transaction count'),String(sums.count)]];
+    $("#wStats").innerHTML=metrics.map(([label,value])=>'<div class="w-stat"><small>'+esc(label)+'</small><b>'+moneyText(value)+'</b></div>').join('');
+    $("#walletFxNote").hidden=state.cur==='usd'||$("#acctView").dataset.view==='profile';
+    $("#walletFxNote").textContent=state.cur==='usd'?'':en('الأرصدة والإجماليات معروضة بسعر الصرف الحالي. المبالغ الأصلية محفوظة.','Balances and totals use the current rate. Original amounts are unchanged.');
     $("#transferSec").hidden = !acctData.canTransfer;
     var ph = acctData.purchases || [], states={new:"جديد",review:"قيد المراجعة",progress:"قيد التنفيذ",complete:"مكتمل",cancelled:"ملغي",failed:"فشل التسليم"};
     $("#purchasesList").innerHTML = ph.length ? ph.map(function (p) {
+      const hasFx=typeof p.currency==='string'&&/^[A-Z]{3,5}$/.test(p.currency)&&Number.isFinite(p.fx)&&p.fx>0;
+      const code=hasFx?p.currency:'USD', original=hasFx?p.price*p.fx:p.price;
       return '<div class="mini-item"><b>' + esc(en(p.product,p.productEn||T(p.product))) + " · " + esc(en(p.variant,p.variantEn||T(p.variant))) + "</b>"
         + "<small>" + esc(p.id) + " · " + esc(window.souqT?.(states[p.status] || states.complete) || states[p.status] || states.complete) + en(" · الكمية "," · Qty ") + esc(p.qty || 1) + "</small>"
         + (p.delivery!=="auto"&&p.ref ? "<small>"+esc(en("بيانات الطلب: ","Order details: "))+"<bdi data-no-translate>"+esc(p.ref)+"</bdi></small>" : "")
         + (p.code ? '<div class="code-line" data-no-translate style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(p.code) + "</div>" : "")
-        + "<small>" + fmtMain(p.price) + " · " + (p.at || "").slice(0, 10) + (p.deliveredAt ? en(" · تم التسليم "," · Delivered ") + esc(p.deliveredAt.slice(0, 16).replace("T", " ")) : "") + "</small></div>";
+        + '<div class="wallet-order-money"><strong>'+moneyText(walletDisplay(p.price))+'</strong>'+((hasFx&&code!=="USD")||state.cur!=="usd"?'<small>'+esc(hasFx?en('مبلغ الطلب بسعره المسجّل: ','Order amount at recorded rate: '):en('المقيّد في المحفظة: ','Ledger amount: '))+moneyText(walletMoney(original,code))+'</small>':'')+'</div>'
+        + "<small>" + (p.at || "").slice(0, 10) + (p.deliveredAt ? en(" · تم التسليم "," · Delivered ") + esc(p.deliveredAt.slice(0, 16).replace("T", " ")) : "") + "</small></div>";
     }).join("") : '<p class="modal-note">لا مشتريات بعد. المنتجات ذات التسليم الفوري تظهر أكوادها هنا.</p>';
 
     var tx = acctData.transactions || [];
@@ -626,8 +639,14 @@
       var pos = t.amount >= 0;
       return '<div class="txn-row"><span class="txn-ic ' + (pos ? "in" : "out") + '">' + ic(pos ? "coin" : "bag") + '</span>'
         + '<div class="txn-mid"><b>' + esc(T(t.note)) + "</b><small>" + (t.at || "").slice(0, 10) + "</small></div>"
-        + '<span class="txn-amt ' + (pos ? "pos" : "neg") + '">' + (pos ? "+" : "−") + " $" + Math.abs(t.amount) + "</span></div>";
+        + '<span class="txn-amt ' + (pos ? "pos" : "neg") + '">' + (pos ? "+" : "−") + moneyText(walletDisplay(Math.abs(t.amount))) + (state.cur!=="usd"?'<small>'+esc(en("القيد: ","Ledger: "))+moneyText(walletMoney(Math.abs(t.amount),"USD"))+'</small>':'') + "</span></div>";
     }).join("") : '<p class="modal-note">لا معاملات بعد.</p>';
+    const topups=acctData.topups||[];
+    $("#walletTopupHistoryTitle").hidden=!topups.length;
+    $("#walletTopupHistory").innerHTML=topups.map(t=>{
+      const label={pending:en('معلق','Pending'),confirmed:en('مؤكد','Confirmed'),rejected:en('مرفوض','Rejected')}[t.status]||'';
+      return '<div class="mini-item"><b>'+moneyText(walletDisplay(t.usd))+'</b><small>'+esc(t.id+' · '+label+' · '+(t.at||'').slice(0,10))+'</small><small>'+esc(en('مبلغ التحويل الأصلي: ','Original transfer: '))+moneyText(walletMoney(t.amount,t.currency))+'</small></div>';
+    }).join('');
     var prof = $("#profileList");
     if (prof) {
       var pr = '<div class="mini-item"><b>' + esc(acctData.name) + "</b><small>الاسم</small></div>";
@@ -639,18 +658,27 @@
     renderHomeWallet();
   }
 
+  function showAcctView(goto){
+    if(!['wallet','topup','purchases','txns','profile'].includes(goto))goto='wallet';
+    const label={wallet:'محفظتي',topup:'شحن الرصيد',txns:'سجل العمليات',purchases:'مشترياتي',profile:'حسابي'};
+    $("#acctViewTitle").textContent=T(label[goto]);
+    $("#walletBack").hidden=goto==='profile';
+    $("#walletBack").textContent=T(goto==='wallet'?'العودة إلى حسابي':'العودة إلى محفظتي');
+    $("#walletBack").dataset.target=goto==='wallet'?'profile':'wallet';
+    $('.wallet-sub').hidden=goto!=='wallet';$("#walletSummary").hidden=goto==='profile';$("#wStats").hidden=goto!=='wallet';$("#walletFxNote").hidden=goto==='profile'||state.cur==='usd';
+    $("#acctView").dataset.view=goto;
+    document.querySelectorAll('.wallet-actions button').forEach(x=>{const active=x.dataset.goto===goto;x.classList.toggle('on',active);if(active)x.setAttribute('aria-current','true');else x.removeAttribute('aria-current');});
+    for(const [k,id] of Object.entries({topup:'panelWallet',purchases:'panelPurchases',txns:'panelTxns',profile:'panelProfile'}))$("#"+id).hidden=goto!==k;
+    $("#acctModal .modal-card").scrollTop=0;
+  }
   function openAcct(goto) {
-    goto = typeof goto === "string" ? goto : "wallet";
-    var td = $("#topupDone"); if (td) td.hidden = true;
-    document.querySelectorAll(".wallet-actions button").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-goto") === goto); });
-    var pw = $("#panelWallet"); if (pw) pw.hidden = goto !== "wallet";
-    var pp = $("#panelPurchases"); if (pp) pp.hidden = goto !== "purchases";
-    var pt = $("#panelTxns"); if (pt) pt.hidden = goto !== "txns";
-    var ppr = $("#panelProfile"); if (ppr) ppr.hidden = goto !== "profile";
+    goto = typeof goto === "string" ? goto : "profile";
+    $("#topupDone").hidden=true;
     $("#acctAuth").hidden = !!acct;
     $("#acctView").hidden = !acct;
     $("#acctModal").hidden = false;
     document.body.style.overflow = "hidden";
+    showAcctView(goto);
     if (acct) refreshAccount();
   }
   function closeAcct() { $("#acctModal").hidden = true; document.body.style.overflow = ""; }
@@ -912,6 +940,7 @@
     });
 
     $("#currencySelect").addEventListener("change",function(){setCur(this.value);});
+    $("#walletCurrency").addEventListener("change",function(){setCur(this.value);});
     window.addEventListener("popstate", function (e) {
       hideLayers();
       var view = e.state || {};
@@ -1077,26 +1106,9 @@
       var el = document.getElementById(id);
       if (el) el.addEventListener("click", goHome);
     });
-    document.querySelectorAll(".wallet-actions button").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var k = b.getAttribute("data-goto");
-        document.querySelectorAll(".wallet-actions button").forEach(function (x) { x.classList.remove("on"); });
-        b.classList.add("on");
-        $("#panelWallet").hidden = k !== "wallet";
-        $("#panelPurchases").hidden = k !== "purchases";
-        $("#panelTxns").hidden = k !== "txns";
-      });
-    });
-    document.querySelectorAll(".acct-tab").forEach(function (tab) {
-      tab.addEventListener("click", function () {
-        document.querySelectorAll(".acct-tab").forEach(function (t) { t.classList.remove("active"); });
-        tab.classList.add("active");
-        var k = tab.getAttribute("data-tab");
-        $("#panelWallet").hidden = k !== "wallet";
-        $("#panelPurchases").hidden = k !== "purchases";
-        $("#panelTxns").hidden = k !== "txns";
-      });
-    });
+    $("#walletBack").addEventListener('click',function(){showAcctView(this.dataset.target);});
+    $("#acctOpenWallet").addEventListener('click',()=>showAcctView('wallet'));
+    document.querySelectorAll('.wallet-actions button').forEach(b=>b.addEventListener('click',()=>showAcctView(b.dataset.goto)));
     $("#tpReceipt").addEventListener("change", function () {
       var f = this.files[0];
       if (!f) { $("#tpPreview").hidden = true; $("#tpFileName").hidden = true; $("#tpReceiptBox").classList.remove("has-file"); return; }
@@ -1152,7 +1164,7 @@
       var p = (state.config.products || []).find(function (x) { return x.id === c.getAttribute("data-id"); });
       if (p && p.available !== false) openModal(p);
     });
-    $("#hwTopup").addEventListener("click", function () { openAcct("wallet"); });
+    $("#hwTopup").addEventListener("click", function () { openAcct("topup"); });
     $("#hwTxns").addEventListener("click", function () { openAcct("txns"); });
     $("#hwLogin").addEventListener("click", function () { openAcct("wallet"); });
     $("#headWallet").addEventListener("click", function () { openAcct("wallet"); });
@@ -1163,7 +1175,7 @@
     $("#bnCats").addEventListener("click", function () { bnActivate("bnCats"); openDrawer(); });
     $("#bnOrders").addEventListener("click", function () { bnActivate("bnOrders"); openAcct("purchases"); });
     $("#bnWallet").addEventListener("click", function () { bnActivate("bnWallet"); openAcct("wallet"); });
-    $("#bnAcct").addEventListener("click", function () { bnActivate("bnAcct"); openAcct("wallet"); });
+    $("#bnAcct").addEventListener("click", function () { bnActivate("bnAcct"); openAcct("profile"); });
     $("#cartItems").addEventListener("click", function (e) {
       var b = e.target.closest(".ci-del");
       if (!b || cartBusy || cartRequest) return;

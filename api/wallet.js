@@ -295,7 +295,9 @@ function consumeCodes(data, pid, vn, qty) {
 
 function publicAccount(a, data) {
   const contact = a.phone || a.email || "";
+  const activity=(a.transactions||[]).reduce((out,t)=>{if(Number.isFinite(t.amount)){const cents=Math.round(t.amount*100);if(cents>=0)out.incoming+=cents;else out.outgoing-=cents;out.count++;}return out;},{incoming:0,outgoing:0,count:0});
   return {
+    activity,
     name: a.name,
     phone: a.phone || "",
     email: a.email || "",
@@ -307,7 +309,7 @@ function publicAccount(a, data) {
       return { id: t.id, amount: t.amount, currency: t.currency, usd: t.usd, status: t.status, at: t.at };
     }).reverse(),
     purchases: data.purchases.filter(function (p) { return p.account ? p.account === a.acctNo : p.phone === contact; }).map(function (p) {
-      return { id: p.id, product: p.product, variant: p.variant, productEn:p.productEn, variantEn:p.variantEn, code: orderStatus(p) === "complete" ? (p.code || (p.codes || []).join("\n")) : "", price: p.price, at: p.at, ref: p.ref || "", status: orderStatus(p), qty: p.qty || 1, delivery: p.delivery || "auto", deliveredAt: p.deliveredAt || "" };
+      return { id: p.id, product: p.product, variant: p.variant, productEn:p.productEn, variantEn:p.variantEn, code: orderStatus(p) === "complete" ? (p.code || (p.codes || []).join("\n")) : "", price: p.price, currency:p.currency, fx:p.fx, at: p.at, ref: p.ref || "", status: orderStatus(p), qty: p.qty || 1, delivery: p.delivery || "auto", deliveredAt: p.deliveredAt || "" };
     }).reverse(),
     transactions: (a.transactions || []).slice(-40).reverse()
   };
