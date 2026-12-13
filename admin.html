@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>لوحة التحكم</title>
+<title>لوحة التحكم<script>window.__SV="20261213a";(function(){try{fetch("/api/version?t="+Date.now()).then(function(r){return r.json()}).then(function(j){if(j&&j.v&&j.v!==window.__SV&&!sessionStorage.getItem("svr")){sessionStorage.setItem("svr","1");var q=new URLSearchParams(location.search);q.set("u",j.v);location.replace(location.pathname+"?"+q.toString()+location.hash)}}).catch(function(){})}catch(e){}})();</script></title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=20261210w">
+<link rel="stylesheet" href="css/admin.css?v=20261213a">
 </head>
 <body class="admin-body">
 
@@ -49,6 +49,10 @@
       <input class="admin-input" id="edTopupWarn">
       <label class="admin-label" for="edTopupEta">المدة المتوقعة لشحن الرصيد (تظهر للزبون بعد تسجيل الطلب — مثال: 15 دقيقة)</label>
       <input class="admin-input" id="edTopupEta" placeholder="مثال: 15 دقيقة">
+      <label class="admin-label">شروط المتجر الثلاثة (تظهر مثبتة في الصفحة الرئيسية وداخل كل منتج)</label>
+      <input class="admin-input" id="edCond1" placeholder="الشرط الأول">
+      <input class="admin-input" id="edCond2" placeholder="الشرط الثاني">
+      <input class="admin-input" id="edCond3" placeholder="الشرط الثالث">
       <label class="admin-label">طرق استقبال شحن الرصيد</label>
       <p class="admin-hint">فعّل الطرق اللي تستقبل عليها، وحط رقم الحساب/المحفظة واسم صاحب الحساب لكل طريقة — بتظهر للزبون في صفحة الشحن وبيختار الطريقة اللي حول عليها.</p>
       <div id="pmEditor"></div>
@@ -167,6 +171,6 @@
   </div>
 </div>
 
-<script src="js/admin.js?v=20261210w"></script>
+<script src="js/admin.js?v=20261213a"></script>
 </body>
 </html>
