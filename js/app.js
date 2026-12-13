@@ -288,7 +288,7 @@
       if (sims.length) {
         simRow.innerHTML = sims.map(function (x) {
           var mp = minPrice(x);
-          return '<button type="button" class="sim-card" data-pid="' + esc(x.id) + '">' + (x.image ? '<img class="sim-img" src="' + esc(prodImg(x)) + '" alt="">' : '<div class="sim-img"></div>') + '<b>' + esc(x.name) + '</b>' + (mp != null ? '<small>' + fmtMain(mp) + "</small>" : "") + "</button>";
+          return '<button type="button" class="sim-card" data-pid="' + esc(x.id) + '">' + '<img class="sim-img" src="' + esc(prodImg(x)) + '" alt="">' + '<b>' + esc(x.name) + '</b>' + (mp != null ? '<small>' + fmtMain(mp) + "</small>" : "") + "</button>";
         }).join("");
         sim.hidden = false;
       } else sim.hidden = true;
@@ -935,7 +935,8 @@
     $("#menuBtn").addEventListener("click", function () { openDrawer(); });
     function goHome(e) {
       if (e) e.preventDefault();
-      closeAll(); closeAcct();
+      hideLayers(); closeAcct();
+      if (history.state && history.state.souqLayer) history.replaceState(null, "");
       $("#modal").hidden = true; $("#codeModal").hidden = true;
       document.body.style.overflow = "";
       window.scrollTo({ top: 0, behavior: "smooth" });
