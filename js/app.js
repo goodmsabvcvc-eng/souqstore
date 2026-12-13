@@ -616,6 +616,7 @@
     $("#purchasesList").innerHTML = ph.length ? ph.map(function (p) {
       return '<div class="mini-item"><b>' + esc(en(p.product,p.productEn||T(p.product))) + " · " + esc(en(p.variant,p.variantEn||T(p.variant))) + "</b>"
         + "<small>" + esc(p.id) + " · " + esc(window.souqT?.(states[p.status] || states.complete) || states[p.status] || states.complete) + en(" · الكمية "," · Qty ") + esc(p.qty || 1) + "</small>"
+        + (p.delivery!=="auto"&&p.ref ? "<small>"+esc(en("بيانات الطلب: ","Order details: "))+"<bdi data-no-translate>"+esc(p.ref)+"</bdi></small>" : "")
         + (p.code ? '<div class="code-line" data-no-translate style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(p.code) + "</div>" : "")
         + "<small>" + fmtMain(p.price) + " · " + (p.at || "").slice(0, 10) + (p.deliveredAt ? en(" · تم التسليم "," · Delivered ") + esc(p.deliveredAt.slice(0, 16).replace("T", " ")) : "") + "</small></div>";
     }).join("") : '<p class="modal-note">لا مشتريات بعد. المنتجات ذات التسليم الفوري تظهر أكوادها هنا.</p>';
