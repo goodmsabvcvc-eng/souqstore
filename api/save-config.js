@@ -53,9 +53,21 @@ function validateConfig(c) {
     }
   }
   if(c.store.palette && (typeof c.store.palette.enabled!=='boolean'||!/^#[0-9a-f]{6}$/i.test(c.store.palette.accent)||!/^#[0-9a-f]{6}$/i.test(c.store.palette.secondary)))return 'palette';
+  if(c.sideMenu!==undefined){
+    const keys=['home','account','about','usage','agents','app','games'], m=c.sideMenu;
+    if(!m||typeof m!=='object'||Array.isArray(m)||!Array.isArray(m.order)||m.order.length!==keys.length||new Set(m.order).size!==keys.length||m.order.some(k=>!keys.includes(k))||!Array.isArray(m.hidden)||m.hidden.length>keys.length||new Set(m.hidden).size!==m.hidden.length||m.hidden.some(k=>!keys.includes(k)))return 'side_menu';
+  }
   if(c.home!==undefined){
     const h=c.home,blocks=['hero','categories','featured','wallet','features'],keys=['bestTitle','bannerNote','feat1Title','feat1Text','feat2Title','feat2Text','feat3Title','feat3Text','footerNote'];
     if(!h||typeof h!=='object'||!Array.isArray(h.order)||h.order.length!==blocks.length||new Set(h.order).size!==blocks.length||h.order.some(x=>!blocks.includes(x))||!Array.isArray(h.hidden)||h.hidden.length>blocks.length||h.hidden.some(x=>!blocks.includes(x))||!h.copy||typeof h.copy!=='object'||Array.isArray(h.copy)||Object.entries(h.copy).some(([key,v])=>!keys.includes(key)||!v||typeof v.ar!=='string'||typeof v.en!=='string'||v.ar.length>220||v.en.length>220))return 'home';
+  }
+  if(c.hero?.slides!==undefined){
+    const validImage=image=>{
+      if(typeof image!=='string'||image.length>1024)return false;
+      if(image===''||/^assets\/[a-z0-9][a-z0-9._-]*\.(?:jpg|jpeg|png|webp|avif|gif)$/i.test(image))return true;
+      try{const u=new URL(image);return /^https:\/\//i.test(image)&&u.protocol==='https:'&&!u.username&&!u.password;}catch{return false;}
+    };
+    if(!Array.isArray(c.hero.slides)||c.hero.slides.length>12||c.hero.slides.some(x=>!x||typeof x!=='object'||Array.isArray(x)||!validImage(x.image??'')||(!x.title&&!x.image)||['title','sub','cta'].some(k=>x[k]!==undefined&&(typeof x[k]!=='string'||x[k].length>500))))return 'hero_slides';
   }
   if(c.hero?.cover && !(/^https:\/\//.test(c.hero.cover)||/^assets\//.test(c.hero.cover)))return 'image';
   if (!c.currencies || typeof c.currencies.rate !== "number" || !(c.currencies.rate > 0)) return "currencies";

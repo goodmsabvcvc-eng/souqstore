@@ -150,6 +150,17 @@
     return out;
   }
 
+  function sideMenuEditor(cfg){
+    const menu=window.souqSideMenu.normalize(cfg.sideMenu);
+    $('#sideMenuEditor').innerHTML=menu.order.map(key=>{
+      const name=window.souqSideMenu.labels[key];
+      return '<div class="home-block-row" data-side-item="'+key+'"><label><input type="checkbox"'+(menu.hidden.includes(key)?'':' checked')+'> '+name+'</label><button type="button" class="mini-btn" data-side-move="up" aria-label="نقل '+name+' للأعلى">↑</button><button type="button" class="mini-btn" data-side-move="down" aria-label="نقل '+name+' للأسفل">↓</button></div>';
+    }).join('');
+  }
+  function collectSideMenu(){
+    const rows=$$('#sideMenuEditor [data-side-item]');
+    return {order:rows.map(row=>row.dataset.sideItem),hidden:rows.filter(row=>!row.querySelector('input').checked).map(row=>row.dataset.sideItem)};
+  }
   const homeBlocks={hero:'البانر',categories:'الأقسام',featured:'الأكثر مبيعاً',wallet:'المحفظة',features:'مزايا المتجر'};
   const homeKeys={bestTitle:'عنوان الأكثر مبيعاً',bannerNote:'إعلان قصير أعلى المنتجات',feat1Title:'عنوان الميزة ١',feat1Text:'وصف الميزة ١',feat2Title:'عنوان الميزة ٢',feat2Text:'وصف الميزة ٢',feat3Title:'عنوان الميزة ٣',feat3Text:'وصف الميزة ٣',footerNote:'النص أسفل الصفحة'};
   function homeEditor(cfg){
@@ -179,8 +190,8 @@
       $("#edRate").value = cfg.currencies.rate || "";
       _curList = (cfg.currencies && Array.isArray(cfg.currencies.list)) ? cfg.currencies.list : [];
       renderCurList();
-      if (!config.hero || !Array.isArray(config.hero.slides) || !config.hero.slides.length) config.hero = { slides: defaultHero() };
-      renderHero();homeEditor(cfg);
+      if (!Array.isArray(config.hero?.slides)) config.hero = {...config.hero,slides:defaultHero()};
+      renderHero();homeEditor(cfg);sideMenuEditor(cfg);
       $("#storeLogo").value=cfg.store.logo||'';previewLogo();
       $("#heroCover").value=cfg.hero.cover||'';$("#salesFlow").value=cfg.store.checkoutMode==='review'?'review':'direct';
       $("#featuredCustom").checked=cfg.store.featuredControlled===true;
@@ -235,10 +246,9 @@
       { title: "اشتراكاتك المفضلة", sub: "نتفليكس، شاهد، يوتيوب بريميوم وأكثر", cta: "تصفح الاشتراكات", image: "assets/hero-3.jpg" }
     ];
   }
-  function renderHero() {
-    var html = config.hero.slides.map(function (s, i) {
+  function heroRow(s, i) {
       return '<div class="hero-ed" data-i="' + i + '">'
-        + '<label class="admin-label">الشريحة ' + (i + 1) + '</label>'
+        + '<div class="hero-row-head"><b class="h-number">الشريحة ' + (i + 1) + '</b><button type="button" data-hero-act="up" class="mini-btn" aria-label="نقل الشريحة للأعلى">↑</button><button type="button" data-hero-act="down" class="mini-btn" aria-label="نقل الشريحة للأسفل">↓</button><button type="button" data-hero-act="delete" class="mini-btn danger">حذف</button></div>'
         + '<input class="admin-input h-title" data-i="' + i + '" value="' + esc(s.title || "") + '" placeholder="العنوان الرئيسي">'
         + '<input class="admin-input h-sub" data-i="' + i + '" value="' + esc(s.sub || "") + '" placeholder="وصف قصير (اختياري)">'
         + '<input class="admin-input h-cta" data-i="' + i + '" value="' + esc(s.cta || "") + '" placeholder="نص الزر (مثال: تسوق الآن)">'
@@ -249,8 +259,14 @@
         + "</div>"
         + (s.image ? '<img class="p-imgprev h-imgprev" data-i="' + i + '" src="' + esc(imgUrl(s.image)) + '" alt="">' : "")
         + "</div>";
-    }).join("");
-    $("#heroEditor").innerHTML = html;
+  }
+  function syncHeroRows(){
+    const rows=$$('#heroEditor .hero-ed');
+    rows.forEach((row,i)=>{row.querySelector('.h-number').textContent='الشريحة '+(i+1);row.querySelector('[data-hero-act=up]').disabled=i===0;row.querySelector('[data-hero-act=down]').disabled=i===rows.length-1;});
+    $('#heroAdd').disabled=rows.length>=12;
+  }
+  function renderHero(){
+    $('#heroEditor').innerHTML=config.hero.slides.map(heroRow).join('');syncHeroRows();
   }
 
   function renderCats() {
@@ -424,7 +440,8 @@
     });
     $$(".cat-visible").forEach(el=>{cfg.categories[Number(el.dataset.i)].visible=el.checked;});
     cfg.home=collectHome();
-    cfg.hero = { slides: [] };
+    cfg.sideMenu=collectSideMenu();
+    cfg.hero = {...cfg.hero,slides:[]};
     document.querySelectorAll(".hero-ed").forEach(function (ed) {
       var slide = {
         title: ed.querySelector(".h-title").value.trim(),
@@ -434,7 +451,7 @@
       };
       if (slide.title || slide.image) cfg.hero.slides.push(slide);
     });
-    if (!cfg.hero.slides.length) cfg.hero = { slides: defaultHero() };
+
     cfg.hero.cover=$("#heroCover").value.trim();
     document.querySelectorAll(".prod-editor").forEach(function (el) {
       var i = parseInt(el.getAttribute("data-i"), 10);
@@ -493,7 +510,7 @@
         _curList=cfg.currencies.list||[];
         status("تم الحفظ — تظهر التعديلات في الموقع خلال دقيقة تقريبا", "ok");
       } else {
-        status(({stale:"الإعدادات تغيّرت في جلسة أخرى. حدّث الصفحة قبل الحفظ.",coupons:"راجع رموز الكوبونات والنسب والنطاق.",currencies:"راجع رموز العملات وأسعارها.",payment:"راجع حقول الدفع والرابط (HTTPS).",home:"راجع نصوص وترتيب الصفحة الرئيسية.",order_fields:"اكتب اسماً لكل متطلب مخصص وتأكد من نوعه.",logo:"أدخل رابط شعار HTTPS أو ارفع صورة.",translation:"راجع النصوص الإنجليزية."})[res.j.error] || "فشل الحفظ، حاول مرة أخرى", "bad");
+        status(({stale:"الإعدادات تغيّرت في جلسة أخرى. حدّث الصفحة قبل الحفظ.",coupons:"راجع رموز الكوبونات والنسب والنطاق.",currencies:"راجع رموز العملات وأسعارها.",payment:"راجع حقول الدفع والرابط (HTTPS).",home:"راجع نصوص وترتيب الصفحة الرئيسية.",side_menu:"راجع إعدادات القائمة الجانبية.",hero_slides:"راجع الشرائح: حد ١٢ شريحة، والصورة رابط HTTPS أو صورة مرفوعة.",order_fields:"اكتب اسماً لكل متطلب مخصص وتأكد من نوعه.",logo:"أدخل رابط شعار HTTPS أو ارفع صورة.",translation:"راجع النصوص الإنجليزية."})[res.j.error] || "فشل الحفظ، حاول مرة أخرى", "bad");
       }
     }).catch(function () { status("فشل الاتصال، حاول مرة أخرى", "bad"); });
   }
@@ -822,6 +839,11 @@
       config.categories.splice(parseInt(b.getAttribute("data-i"), 10), 1);
       renderCats(); renderProducts();
     });
+    $('#sideMenuEditor').addEventListener('click',e=>{
+      const b=e.target.closest('[data-side-move]');if(!b)return;
+      const row=b.closest('[data-side-item]'),up=b.dataset.sideMove==='up',near=up?row.previousElementSibling:row.nextElementSibling;
+      if(near){if(up)near.before(row);else near.after(row);b.focus({preventScroll:true});}
+    });
     $('#homeBlocksEditor').addEventListener('click',e=>{
       const b=e.target.closest('[data-home-move]');if(!b)return;
       const row=b.closest('[data-block]'),next=b.dataset.homeMove==='up'?row.previousElementSibling:row.nextElementSibling;
@@ -901,31 +923,28 @@
       f.value = "";
     });
 
-    // hero slide image upload (owner)
-    $("#heroEditor").addEventListener("click", function (e) {
-      var b = e.target.closest(".h-upimg");
-      if (!b) return;
-      var inp = document.querySelector('.h-imgfile[data-i="' + b.getAttribute("data-i") + '"]');
-      if (inp) inp.click();
+    $('#heroAdd').addEventListener('click',()=>{
+      const editor=$('#heroEditor');if(editor.children.length>=12)return;
+      editor.insertAdjacentHTML('beforeend',heroRow({},editor.children.length));syncHeroRows();editor.lastElementChild.querySelector('.h-title').focus();
     });
-    $("#heroEditor").addEventListener("change", function (e) {
-      var f = e.target.closest(".h-imgfile");
-      if (!f || !f.files || !f.files[0]) return;
-      var i = f.getAttribute("data-i");
-      uploadImg(f.files[0], "hero" + (parseInt(i, 10) + 1), 1100, function (path) {
-        var inp = document.querySelector('.h-image[data-i="' + i + '"]');
-        if (inp) inp.value = path;
-        var ed = f.closest(".hero-ed");
-        var prev = ed.querySelector(".h-imgprev");
-        if (!prev) { prev = document.createElement("img"); prev.className = "p-imgprev h-imgprev"; ed.appendChild(prev); }
-        prev.src = bustUrl(path);
-      });
-      f.value = "";
+    $('#heroEditor').addEventListener('click',e=>{
+      const b=e.target.closest('button'), row=b?.closest('.hero-ed');if(!row)return;
+      if(b.matches('.h-upimg')){row.querySelector('.h-imgfile').click();return;}
+      const act=b.dataset.heroAct;
+      if(act==='delete'){row.remove();syncHeroRows();$('#heroAdd').focus({preventScroll:true});return;}
+      const neighbor=act==='up'?row.previousElementSibling:act==='down'?row.nextElementSibling:null;
+      if(neighbor){if(act==='up')neighbor.before(row);else neighbor.after(row);syncHeroRows();(b.disabled?row.querySelector('[data-hero-act='+(act==='up'?'down':'up')+']'):b).focus({preventScroll:true});}
+    });
+    $('#heroEditor').addEventListener('change',e=>{
+      const f=e.target.closest('.h-imgfile'), row=f?.closest('.hero-ed'), file=f?.files?.[0];if(!row||!file)return;
+      uploadImg(file,'hero-slide',1100,path=>{
+        if(!row.isConnected)return;
+        row.querySelector('.h-image').value=path;
+        let preview=row.querySelector('.h-imgprev');if(!preview){preview=document.createElement('img');preview.alt='';preview.className='p-imgprev h-imgprev';row.append(preview);}
+        preview.src=bustUrl(path);
+      });f.value='';
     });
 
-    // category cover upload (owner)
-    $("#heroCoverUpload").addEventListener("click",()=>$("#heroCoverFile").click());
-    $("#heroCoverFile").addEventListener("change",function(){var f=this.files[0];if(f)uploadImg(f,"store-cover",1400,path=>{$("#heroCover").value=path;});this.value="";});
     $("#catsEditor").addEventListener("click", function (e) {
       var m=e.target.closest(".cat-move");
       if(m){var i=Number(m.dataset.i),j=i+Number(m.dataset.d);if(j>=0&&j<config.categories.length){config=collectConfig();[config.categories[i],config.categories[j]]=[config.categories[j],config.categories[i]];renderCats();renderProducts();}return;}

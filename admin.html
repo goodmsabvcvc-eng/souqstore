@@ -6,7 +6,7 @@
 <title>لوحة التحكم</title>
   <script>
   (function () {
-    var build = "20261213z";
+    var build = "20261213aa";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -19,8 +19,8 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=20261213z">
-  <script src="js/i18n.js?v=20261213z"></script>
+<link rel="stylesheet" href="css/admin.css?v=20261213aa">
+  <script src="js/i18n.js?v=20261213aa"></script>
 </head>
 <body class="admin-body">
   <div class="admin-store-nav" id="adminLoginBrand"><a href="index.html" class="brand-name">أولاد فوزي ستور</a></div>
@@ -95,13 +95,15 @@
     <section class="admin-card" id="secDesign">
       <h2>صور المتجر</h2>
       <p class="admin-hint">شرائح البانر الرئيسي في أعلى المتجر (تتحرك تلقائيا). ارفع صورا واسعة وواضحة، واكتب عنوانا قصيرا لكل شريحة. صورة غلاف كل قسم تُرفع من قسم «الأقسام» بجانب اسم القسم.</p>
+      <fieldset class="product-order-fields"><legend>القائمة الجانبية</legend><p class="admin-hint">حدّد العناصر الظاهرة للزبائن، واستعمل الأسهم لتغيير ترتيبها. الإخفاء من القائمة لا يقفل الصفحة أو يغيّر صلاحياتها.</p><div id="sideMenuEditor"></div></fieldset>
       <fieldset class="product-order-fields"><legend>محتوى الصفحة الرئيسية</legend><p class="admin-hint">غيّر عناوين الأقسام والنصوص الظاهرة للزبائن، ورتّب الكتل أو أخفها. المنتجات تظل متاحة في الكتالوج والبحث. ترك النص فارغاً يعيد النص الأصلي.</p><div id="homeBlocksEditor"></div><div id="homeCopyEditor"></div></fieldset>
-      <div id="heroEditor"></div>
+
       <label class="admin-label" for="storeLogo">شعار المتجر (اختياري)</label><input class="admin-input" id="storeLogo" placeholder="رابط HTTPS أو مسار صورة مرفوعة">
       <button id="storeLogoUpload" type="button" class="mini-btn">رفع شعار المتجر</button><input id="storeLogoFile" type="file" accept="image/*" hidden><img id="storeLogoPreview" class="admin-logo-preview" alt="معاينة الشعار" hidden>
       <p class="admin-hint">اتركه فارغاً للإبقاء على العلامة الحالية.</p>
       <label class="admin-label" for="heroCover">صورة واحدة بدل الشرائح (اختياري)</label><input class="admin-input" id="heroCover" placeholder="رابط HTTPS أو مسار صورة مرفوعة">
       <button id="heroCoverUpload" type="button" class="mini-btn">رفع صورة المتجر</button><input id="heroCoverFile" type="file" accept="image/*" hidden>
+      <fieldset class="product-order-fields" id="heroSlidesSettings"><legend>شرائح البانر</legend><p class="admin-hint">أضف شرائح أو غيّر ترتيبها. إذا ضفت صورة واحدة بدل الشرائح، ستظهر هي حتى تمسح رابطها. حذف كل الشرائح يخفي البانر إذا ما في صورة بديلة.</p><div id="heroEditor"></div><button type="button" id="heroAdd" class="btn-ghost btn-sm">+ إضافة شريحة</button></fieldset>
       <label class="admin-label" for="salesFlow">مسار الشراء</label><select id="salesFlow" class="admin-input"><option value="direct">شراء مباشر مع تأكيد</option><option value="review">مراجعة السلة ثم الدفع</option></select>
       <label class="pm-on"><input id="featuredCustom" type="checkbox"> عرض المنتجات المحددة فقط في الأكثر مبيعاً</label>
       <details><summary>ألوان المتجر (اختياري)</summary><p class="admin-hint">الإعدادات الحالية تبقى كما هي حتى تختار أنت تطبيق ألوان مخصصة.</p><label class="pm-on"><input type="checkbox" id="themeCustom"> تطبيق ألوان مخصصة</label><div class="pm-row"><label>اللون الأساسي <input type="color" id="themeAccent" value="#7026dc"></label><label>اللون الثانوي <input type="color" id="themeSecondary" value="#8b5cf6"></label></div></details>
@@ -236,6 +238,7 @@
   </div>
 </div>
 
-<script src="js/admin.js?v=20261213z"></script>
+<script src="js/side-menu.js?v=20261213aa"></script>
+  <script src="js/admin.js?v=20261213aa"></script>
 </body>
 </html>
