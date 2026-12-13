@@ -21,7 +21,12 @@
       "secondary": "#8b5cf6"
     },
     "featuredControlled": false,
-    "contacts": []
+    "contacts": [
+      {
+        "label": "اواب",
+        "phone": "0113129256"
+      }
+    ]
   },
   "currencies": {
     "rate": 12800,
@@ -944,5 +949,10 @@
       "games"
     ],
     "hidden": []
+  },
+  "authCopy": {},
+  "agentProgram": {
+    "directoryVisible": true,
+    "recruiting": false
   }
 }
