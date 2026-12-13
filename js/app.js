@@ -83,6 +83,7 @@
     var bt = $("#brandTag"); if (bt) bt.textContent = copy(s,"slogan");
     $("#brandBadge").textContent = s.name.trim().charAt(0);
     window.souqLogo($("#brandBadge"),s.logo);
+    window.souqLogo($("#walletBrandMark"),s.logo);
     $("#drawerBrand").textContent = copy(s,"name");
     $("#footNote").textContent = en("جميع الحقوق محفوظة © ","All rights reserved © ") + copy(s,"name");
   }
@@ -365,6 +366,7 @@
   function saveCart() { localStorage.setItem("cart", JSON.stringify(state.cart)); renderCartBadge(); }
   function renderCartBadge() {
     var n=state.cart.reduce((sum,x)=>sum+(x.qty||1),0);$("#cartCount").hidden=n===0;$("#cartCount").textContent=n;
+    var ab=$("#acctCartCount");if(ab){ab.hidden=n===0;ab.textContent=n;}
   }
   function invalidateCart(){cartRevision++;if(!cartRequest)cartQuote=null;$("#cartPay").hidden=!cartQuote;$("#cartDiscount").hidden=!cartQuote;}
   function cartItem(it){var p=(state.config?.products||[]).find(x=>x.id===it.pid), vi=p?.variants?.findIndex(v=>v.name===it.vname);return p && vi>=0 && p.available!==false && !state.config.categories?.some(c=>c.id===p.category&&c.visible===false) ? {p,vi,v:p.variants[vi]}:null;}
@@ -663,7 +665,7 @@
     const label={wallet:'محفظتي',topup:'شحن الرصيد',txns:'سجل العمليات',purchases:'مشترياتي',profile:'حسابي'};
     $("#acctViewTitle").textContent=T(label[goto]);
     $("#walletBack").hidden=goto==='profile';
-    $("#walletBack").textContent=T(goto==='wallet'?'العودة إلى حسابي':'العودة إلى محفظتي');
+    $("#walletBackLabel").textContent=T(goto==='wallet'?'العودة إلى حسابي':'العودة إلى محفظتي');
     $("#walletBack").dataset.target=goto==='wallet'?'profile':'wallet';
     $('.wallet-sub').hidden=goto!=='wallet';$("#walletSummary").hidden=goto==='profile';$("#wStats").hidden=goto!=='wallet';$("#walletFxNote").hidden=goto==='profile'||state.cur==='usd';
     $("#acctView").dataset.view=goto;
@@ -1044,7 +1046,8 @@
     $("#cartClose").addEventListener("click", closeAll);
 
     $("#acctBtn").addEventListener("click", openAcct);
-    $("#acctClose").addEventListener("click", closeAcct);
+    $("#walletBrandHome").addEventListener("click", goHome);
+    $("#acctCart").addEventListener("click", function(){closeAcct();openCart();});
     $("#acctModal").addEventListener("click", function (e) { if (e.target === $("#acctModal")) closeAcct(); });
     $("#authGo").addEventListener("click", authGo);
     $("#authSwitch").addEventListener("click", function () { setAuthMode(authMode === "login" ? "signup" : "login"); });
@@ -1102,7 +1105,7 @@
       selMethod = parseInt(b.getAttribute("data-i"), 10) || 0;
       renderPayMethods();
     });
-    ["modalHome", "cartHome", "codeHome", "acctHome2"].forEach(function (id) {
+    ["modalHome", "cartHome", "codeHome"].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.addEventListener("click", goHome);
     });
