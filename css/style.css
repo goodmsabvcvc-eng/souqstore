@@ -922,3 +922,8 @@ button[aria-busy="true"]::after{content:"";display:inline-block;width:.85em;heig
 @keyframes catalogPulse{to{opacity:.55}}
 .search-suggestions button:focus-visible,.favorite-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
 .purchase-timeline summary{-webkit-tap-highlight-color:transparent}
+:is(#menuBtn,#acctMenu,#modalMenu,#cartMenu,#codeMenu,#bnCats)[aria-expanded="true"],#drawer:not([hidden]) .drawer-head{color:var(--accent)}
+:is(#menuBtn,#acctMenu,#modalMenu,#cartMenu,#codeMenu,#bnCats)[aria-expanded="true"]{box-shadow:inset 0 0 0 2px currentColor}
+@media(prefers-reduced-motion:no-preference){#drawer:not([hidden]) .drawer-head{animation:souqEnter .17s ease-out}}
+.auth-tab.on{background:var(--card-2);color:var(--accent);border-color:var(--accent)}
+#authGo[aria-busy="true"]{box-shadow:none}

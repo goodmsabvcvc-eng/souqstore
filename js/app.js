@@ -360,14 +360,27 @@
     var f = curList().filter(function (x) { return x.code === state.cur; })[0];
     return f ? f.name : state.cur;
   }
+  function drawerState(open){
+    for(const id of ['menuBtn','acctMenu','modalMenu','cartMenu','codeMenu','bnCats']){
+      const el=$('#'+id);el.setAttribute('aria-expanded',String(open));el.setAttribute('aria-controls','drawer');
+    }
+  }
+  function backMotion(el){
+    el?.getAnimations().filter(a=>a.id==="store-back").forEach(a=>a.cancel());
+    if(!el||!matchMedia('(prefers-reduced-motion:no-preference)').matches)return;
+    const side=document.documentElement.dir==='rtl'?-1:1;
+    el.animate([{opacity:.72,translate:(side*8)+'px 0'},{opacity:1,translate:'0 0'}],{duration:165,easing:'ease-out'}).id='store-back';
+  }
   function hideLayers() {
+    drawerState(false);
     $("#cartDrawer").hidden = true; $("#drawer").hidden = true; $("#drawerOverlay").hidden = true;
     $("#modal").hidden = true; state.product = null; document.body.style.overflow = "";
   }
   function closeModal() { hideLayers(); if (history.state && history.state.souqLayer === "modal") history.back(); }
   function openDrawer(restored) {
     closeAcct(); hideLayers(); $("#codeModal").hidden=true;
-    $("#drawer").hidden = false; $("#drawerOverlay").hidden = false;
+    $("#drawer").hidden = false; $("#drawerOverlay").hidden = false;drawerState(true);
+    $("#drawerClose").focus({preventScroll:true});
     if (!restored) {
       var method = history.state && history.state.souqLayer ? "replaceState" : "pushState";
       history[method]({ souqLayer: "drawer" }, "");
@@ -655,8 +668,8 @@
     $("#rewardEarned").hidden=true;
     box.hidden=!(r.points||r.welcome?.amount||r.loyaltyCredit||r.min);
     $("#rewardsBalance").textContent=en('النقاط: ','Points: ')+(r.points||0)+(r.welcome?.amount?en(' · ترحيب: ',' · Welcome credit: ')+fmtMain(r.welcome.amount)+en(' (حتى ',' (until ')+r.welcome.expires.slice(0,10)+')':'')+(r.loyaltyCredit?en(' · مكافآت للشراء: ',' · Reward credit: ')+fmtMain(r.loyaltyCredit):'');
-    $("#redeemPoints").hidden=!(r.min>0);$("#redeemPoints").disabled=(r.points||0)<r.min;
-    $("#redeemPoints").textContent=en('استبدال ','Redeem ')+(r.min||0)+en(' نقطة مقابل ',' points for ')+fmtMain((r.min||0)*(r.value||0));
+    $("#redeemPoints").hidden=!(r.min>0);$("#redeemPoints").disabled=$("#redeemPoints").hasAttribute("aria-busy")||(r.points||0)<r.min;
+    if(!$("#redeemPoints").hasAttribute("aria-busy"))$("#redeemPoints").textContent=en('استبدال ','Redeem ')+(r.min||0)+en(' نقطة مقابل ',' points for ')+fmtMain((r.min||0)*(r.value||0));
     $("#pointsLog").innerHTML=(r.pointsLog||[]).map(x=>'<p class="modal-note">'+esc(x.amount)+' · '+esc(x.kind==='earned'?'مكتسب':'استبدال')+' · '+esc(x.order||'')+' · '+esc(x.at.slice(0,10))+'</p>').join('');
   }
   function walletMoney(n,code){
@@ -788,7 +801,19 @@
     google.accounts.id.initialize({ client_id: cid, callback: onGoogleCred });
     google.accounts.id.renderButton($("#googleBtn"), { theme: "outline", size: "large", width: 280, text: "continue_with", locale: "ar" });
   }
+  let authPending=false;
+  function startAuth(label){
+    if(authPending)return null;
+    authPending=true;
+    const controls=$$('#acctAuth input,#acctAuth button'), prior=controls.map(x=>x.disabled), btn=$('#authGo');
+    const previous=btn.textContent,google=$('#googleBtn');
+    google.inert=true;
+    controls.forEach(x=>x.disabled=true);btn.setAttribute('aria-busy','true');btn.textContent=label;
+    $('#authPending').textContent=label;$('#authPending').hidden=false;
+    return ()=>{authPending=false;google.inert=false;controls.forEach((x,i)=>x.disabled=prior[i]);btn.removeAttribute('aria-busy');btn.textContent=previous;$('#authPending').hidden=true;};
+  }
   function onGoogleCred(resp) {
+    const finish=startAuth(en('جارٍ تسجيل الدخول بقوقل…','Signing in with Google…'));if(!finish)return;
     var err = $("#authError");
     err.hidden = true;
     walletCall("google_auth", { idToken: resp.credential }).then(function (res) {
@@ -797,15 +822,16 @@
         localStorage.setItem("souq_acct", JSON.stringify(acct));
         acctData = res.account;
         updateAuthUI();
-        closeAcct(); openAcct(); updateBuyBtn();
+        closeAcct(); openAcct(); updateBuyBtn();toast(en("تم تسجيل الدخول","Signed in"));
       } else {
         err.textContent = res.error === "disabled" ? "الدخول بقوقل غير مفعل بعد." : "تعذر الدخول بقوقل، حاول مجددا.";
         err.hidden = false;
       }
-    }).catch(function () { err.textContent = "فشل الاتصال، حاول مجددا."; err.hidden = false; });
+    }).catch(function () { err.textContent = "فشل الاتصال، حاول مجددا."; err.hidden = false; }).finally(finish);
   }
 
   function setAuthMode(mode) {
+    if(authPending)return;
     authMode = mode;
     $("#authTitle").textContent = mode === "login" ? "تسجيل الدخول" : "حساب جديد";
     $("#nameWrap").hidden = mode === "login";
@@ -822,6 +848,7 @@
   }
 
   function authGo() {
+    const finish=startAuth(authMode==='signup'?en('جارٍ إنشاء الحساب…','Creating account…'):en('جارٍ تسجيل الدخول…','Signing in…'));if(!finish)return;
     var pin = $("#aPin").value.trim();
     var err = $("#authError");
     err.hidden = true;
@@ -834,12 +861,12 @@
           acct = { email: email, pin: pin };
           localStorage.setItem("souq_acct", JSON.stringify(acct));
           updateAuthUI();
-          closeAcct(); openAcct();
+          closeAcct(); openAcct();toast(en("تم إنشاء الحساب","Account created"));
         } else {
           err.textContent = res.error === "exists" ? "هذا الإيميل مسجل بالفعل، جرب الدخول." : (res.error === "exists_phone" ? "رقم الهاتف مسجل بحساب آخر." : "تأكد من الاسم والإيميل وكلمة المرور (4 أحرف فأكثر).");
           err.hidden = false;
         }
-      }).catch(function () { err.textContent = "فشل الاتصال، حاول مجددا."; err.hidden = false; });
+      }).catch(function () { err.textContent = "فشل الاتصال، حاول مجددا."; err.hidden = false; }).finally(finish);
     } else {
       var login = $("#aLogin").value.trim();
       walletCall("login", { login: login, pin: pin }).then(function (res) {
@@ -848,12 +875,12 @@
           localStorage.setItem("souq_acct", JSON.stringify(acct));
           acctData = res.account;
           updateAuthUI();
-          closeAcct(); openAcct(); updateBuyBtn();
+          closeAcct(); openAcct(); updateBuyBtn();toast(en("تم تسجيل الدخول","Signed in"));
         } else {
           err.textContent = "بيانات الدخول غير صحيحة.";
           err.hidden = false;
         }
-      }).catch(function () { err.textContent = "فشل الاتصال، حاول مجددا."; err.hidden = false; });
+      }).catch(function () { err.textContent = "فشل الاتصال، حاول مجددا."; err.hidden = false; }).finally(finish);
     }
   }
 
@@ -1016,7 +1043,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    bindPressFeedback();
+    bindPressFeedback();drawerState(false);
     $("#orderConfirmationTrack").addEventListener("click",()=>{
       const row=$$("#purchasesList [data-order-id]").find(x=>confirmedOrderIds.includes(x.dataset.orderId));
       if(row){const timeline=row.querySelector("details");if(timeline)timeline.open=true;row.focus({preventScroll:true});row.scrollIntoView({block:'nearest',behavior:'instant'});}
@@ -1057,6 +1084,7 @@
       var view = e.state || {};
       if (view.souqLayer === "drawer") openDrawer(true);
       if (view.souqLayer === "cart") { renderCart(); $("#cartDrawer").hidden = false; $("#drawerOverlay").hidden = false; }
+      if(!view.souqLayer)backMotion($("#sections"));
       if (view.souqLayer === "modal" && state.config) {
         var p = (state.config.products || []).find(function (x) { return x.id === view.product && x.available !== false; });
         if (p) openModal(p, true);
@@ -1187,8 +1215,8 @@
     $("#redeemPoints").addEventListener("click",function(){
       var b=this,r=acctData?.rewards,msg=$("#rewardMsg");if(b.disabled||!r?.min)return;
       if(!redeemId&&!confirm(b.textContent+en('؟','?')))return;
-      redeemId ||= crypto.randomUUID();b.disabled=true;
-      walletCall('redeem_points',Object.assign(acctCred(),{requestId:redeemId})).then(x=>{redeemId=null;msg.textContent=x.ok?'تم الاستبدال إلى رصيد شراء منفصل.':'تعذر الاستبدال.';refreshAccount();}).catch(()=>{msg.textContent='تعذر تأكيد الاستبدال. أعد المحاولة للتحقق.';}).finally(()=>{b.disabled=false;});
+      redeemId ||= crypto.randomUUID();b.disabled=true;b.setAttribute("aria-busy","true");b.textContent=en("جارٍ استبدال النقاط…","Redeeming points…");msg.textContent="";
+      walletCall('redeem_points',Object.assign(acctCred(),{requestId:redeemId})).then(x=>{redeemId=null;msg.textContent=x.ok?'تم الاستبدال إلى رصيد شراء منفصل.':'تعذر الاستبدال.';refreshAccount();}).catch(()=>{msg.textContent='تعذر تأكيد الاستبدال. أعد المحاولة للتحقق.';}).finally(()=>{b.removeAttribute("aria-busy");renderRewards(acctData?.rewards||{});});
     });
     $("#topupGo").addEventListener("click", topupGo);
     $("#topupDoneOk").addEventListener("click", function () { $("#topupDone").hidden = true; });
@@ -1213,9 +1241,9 @@
       if (walletTransferRequest && walletTransferRequest.sig!==sig) {msg.textContent="راجع السجل لحسم التحويل السابق أولا.";msg.hidden=false;return;}
       if (!walletTransferRequest && !confirm(T("تأكيد تحويل $"+amount+" إلى الحساب أو الهاتف "+to+"؟"))) return;
       walletTransferRequest ||= {sig,id:crypto.randomUUID()};
-      btn.disabled = true; btn.textContent = "جارٍ الإرسال…";
+      btn.disabled = true; btn.setAttribute("aria-busy","true");btn.textContent = "جارٍ الإرسال…";
       walletCall("transfer", Object.assign(acctCred(), { to: to, amount: amount, requestId:walletTransferRequest.id })).then(function (res) {
-        btn.disabled = false; btn.textContent = "إرسال التحويل";
+        btn.disabled = false; btn.removeAttribute("aria-busy");btn.textContent = "إرسال التحويل";
         if (res.ok) {
           walletTransferRequest=null;
           msg.textContent = "تم التحويل إلى " + (res.toName || to) + ". المرجع: " + (res.transferId || "");
@@ -1227,7 +1255,7 @@
         }
         msg.hidden = false;
       }).catch(function () {
-        btn.disabled = false; btn.textContent = "إرسال التحويل";
+        btn.disabled = false; btn.removeAttribute("aria-busy");btn.textContent = "إرسال التحويل";
         msg.textContent = "تعذر تأكيد النتيجة. راجع السجل أو أعد نفس الطلب."; msg.hidden = false;
       });
     });
@@ -1241,7 +1269,7 @@
       var el = document.getElementById(id);
       if (el) el.addEventListener("click", goHome);
     });
-    $("#walletBack").addEventListener('click',function(){showAcctView(this.dataset.target);});
+    $("#walletBack").addEventListener('click',function(){showAcctView(this.dataset.target);backMotion($('#acctView'));});
     $("#acctOpenWallet").addEventListener('click',()=>showAcctView('wallet'));
     document.querySelectorAll('.wallet-actions button').forEach(b=>b.addEventListener('click',()=>showAcctView(b.dataset.goto)));
     $("#tpReceipt").addEventListener("change", function () {
