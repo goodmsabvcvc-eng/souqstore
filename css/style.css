@@ -1035,3 +1035,5 @@ body:not(.light) .search-row .language-switch{color:var(--text)}
 .password-strength{position:relative;margin:.7rem 0 .85rem}
 .pw-bars{display:grid;grid-template-columns:repeat(3,1fr);gap:.35rem}.pw-bars i{height:.32rem;border-radius:9px;background:color-mix(in srgb,var(--muted) 38%,transparent)}
 .password-strength[data-score="1"] .pw-bars i:first-child{background:#e25968}.password-strength[data-score="2"] .pw-bars i:nth-child(-n+2){background:#d6a128}.password-strength[data-score="3"] .pw-bars i{background:var(--green)}
+
+.recovery-box{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px}.recovery-box a{white-space:nowrap;text-decoration:underline}.recovery-link{margin-top:10px}.recovery-page{max-width:520px;margin:8vh auto 24px;padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--card)}.recovery-page h1{font-size:1.5rem;margin-top:0}.recovery-page .switch-btn{display:block;text-align:center;text-decoration:none}.recovery-page .order-btn{margin-bottom:8px}

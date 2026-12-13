@@ -210,7 +210,7 @@
       _curList = (cfg.currencies && Array.isArray(cfg.currencies.list)) ? cfg.currencies.list : [];
       renderCurList();
       if (!Array.isArray(config.hero?.slides)) config.hero = {...config.hero,slides:defaultHero()};
-      renderHero();homeEditor(cfg);sideMenuEditor(cfg);authEditor(cfg);
+      renderHero();homeEditor(cfg);sideMenuEditor(cfg);authEditor(cfg);loadRecoveryMail();
       $("#storeLogo").value=cfg.store.logo||'';previewLogo();
       $("#heroCover").value=cfg.hero.cover||'';$("#salesFlow").value=cfg.store.checkoutMode==='review'?'review':'direct';
       $("#featuredCustom").checked=cfg.store.featuredControlled===true;
@@ -550,6 +550,23 @@
       box.innerHTML=result.rows.map(row=>'<article class="mini-item agent-app-row"><b>'+esc(row.name)+'</b><bdi dir="ltr">'+esc(row.phone)+'</bdi>'+(row.area?'<small>'+esc(row.area)+'</small>':'')+'<time>'+esc(String(row.at).slice(0,16).replace('T',' '))+'</time><button type="button" class="mini-btn danger" data-agent-app-delete="'+esc(row.id)+'">حذف الطلب</button></article>').join('')||'لا توجد طلبات وكالة بعد.';
     }catch{box.textContent='تعذّر تحميل الطلبات.';}
   }
+  async function loadRecoveryMail(preserve=''){
+    const msg=$('#recoveryAdminStatus'),send=$('#recoveryMailSave');
+    try{
+      const r=await walletAdmin('admin_recovery_mail');send.disabled=!r.ok;
+      $('#recoveryMailConfirmRow').hidden=!r.pending;$('#recoveryMailDisable').hidden=!r.sender;
+      if(r.ok){$('#recoverySender').value=r.sender||'';$('#recoverySenderName').value=r.name||'';}
+      msg.textContent=preserve||(!r.ok?'تهيئة البريد غير متاحة حالياً.':r.verified?'إرسال بريد الاسترداد مفعّل.':r.pending?'افتح بريد المتجر وأدخل رمز التفعيل.':'لم يُفعّل إرسال بريد الاسترداد.');
+    }catch{msg.textContent='تعذّر قراءة إعداد البريد.';}
+  }
+  async function recoveryAdmin(action,button,value){
+    if(role!=='owner'||button.disabled)return;button.disabled=true;
+    const msg=$('#recoveryAdminStatus');msg.textContent='جاري التحقق…';
+    try{const r=await walletAdmin(action,value);
+      if(!r.ok){msg.textContent=({fields:'راجع اسم المرسل وعنوان Gmail وكلمة مرور التطبيق المكونة من ١٦ خانة.',code:'الرمز غير صالح أو انتهت مدته. اطلب رمزاً جديداً.',rate:'تم الوصول إلى حد المحاولات. حاول لاحقاً.',mail_delivery:'رفض Gmail الإرسال أو تعذّر الاتصال. راجع كلمة مرور التطبيق.'})[r.error]||'تعذّر حفظ إعداد البريد.';return;}
+      await loadRecoveryMail(action==='admin_recovery_save'?'أرسلنا رمز التفعيل إلى بريد المتجر. أدخله هنا خلال ١٠ دقائق.':'');
+    }catch{msg.textContent='تعذّر الاتصال.';}finally{button.disabled=false;}
+  }
   function walletAdmin(action, extra) {
     var payload = Object.assign({ action: action, password: password }, extra || {});
     return fetch("/api/wallet", {
@@ -850,6 +867,13 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    $('#recoveryMailSave').addEventListener('click',e=>{
+      if(!ask('إرسال رمز التفعيل إلى هذا البريد؟ سيتوقف الإرسال من البريد القديم إلى أن تؤكد الرمز الجديد.'))return;
+      const key=$('#recoveryMailKey'),smtpKey=key.value;key.value='';
+      recoveryAdmin('admin_recovery_save',e.currentTarget,{sender:$('#recoverySender').value.trim(),name:$('#recoverySenderName').value.trim(),smtpKey});
+    });
+    $('#recoveryMailConfirm').addEventListener('click',e=>{const field=$('#recoveryMailCode'),code=field.value.trim();field.value='';recoveryAdmin('admin_recovery_confirm',e.currentTarget,{code});});
+    $('#recoveryMailDisable').addEventListener('click',e=>{if(ask('إيقاف إرسال روابط استرداد الحسابات؟'))recoveryAdmin('admin_recovery_disable',e.currentTarget,{});});
     $("#loginBtn").addEventListener("click", login);
     $("#passInput").addEventListener("keydown", function (e) { if (e.key === "Enter") login(); });
     $("#logoutBtn").addEventListener("click", function () { location.reload(); });

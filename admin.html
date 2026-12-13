@@ -6,7 +6,7 @@
 <title>لوحة التحكم</title>
   <script>
   (function () {
-    var build = "20261213ag";
+    var build = "20261213ah";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -19,8 +19,8 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=20261213ag">
-  <script src="js/i18n.js?v=20261213ag"></script>
+<link rel="stylesheet" href="css/admin.css?v=20261213ah">
+  <script src="js/i18n.js?v=20261213ah"></script>
 </head>
 <body class="admin-body">
   <div class="admin-store-nav" id="adminLoginBrand"><a href="index.html" class="brand-name">أولاد فوزي ستور</a></div>
@@ -100,6 +100,16 @@
       <fieldset class="product-order-fields"><legend>محتوى الصفحة الرئيسية</legend><p class="admin-hint">غيّر عناوين الأقسام والنصوص الظاهرة للزبائن، ورتّب الكتل أو أخفها. المنتجات تظل متاحة في الكتالوج والبحث. ترك النص فارغاً يعيد النص الأصلي.</p><div id="homeBlocksEditor"></div><div id="homeCopyEditor"></div></fieldset>
 
       <fieldset class="product-order-fields"><legend>صفحة الدخول والتسجيل</legend><p class="admin-hint">عدّل عناوين الصفحة وأزرارها والنصوص الظاهرة للزبائن. اترك الحقل فارغاً لاستعمال النص الأصلي، ثم اضغط حفظ الإعدادات.</p><div id="authCopyEditor"></div></fieldset>
+      <fieldset class="product-order-fields"><legend>بريد استرداد الحسابات</legend>
+        <p class="admin-hint">أدخل بريد Gmail الخاص بالمتجر وكلمة مرور تطبيق Google، وليس كلمة مرور البريد العادية. نرسل رمز تفعيل لنفس البريد أولاً. كلمة مرور التطبيق لا تظهر بعد الحفظ.</p>
+        <label class="admin-label" for="recoverySenderName">اسم المرسل</label><input id="recoverySenderName" class="admin-input" maxlength="60" dir="auto" placeholder="أولاد فوزي ستور">
+        <label class="admin-label" for="recoverySender">بريد Gmail الخاص بالمتجر</label><input id="recoverySender" class="admin-input" type="email" dir="ltr" autocomplete="off" maxlength="120">
+        <label class="admin-label" for="recoveryMailKey">كلمة مرور تطبيق Google</label><input id="recoveryMailKey" class="admin-input" type="password" dir="ltr" autocomplete="new-password" maxlength="24">
+        <button type="button" class="mini-btn" id="recoveryMailSave">إرسال رمز التفعيل لبريد المتجر</button>
+        <div id="recoveryMailConfirmRow" hidden><label class="admin-label" for="recoveryMailCode">رمز التفعيل من البريد</label><input id="recoveryMailCode" class="admin-input" dir="ltr" inputmode="numeric" maxlength="8" autocomplete="one-time-code"><button type="button" class="mini-btn" id="recoveryMailConfirm">تفعيل الإرسال</button></div>
+        <button type="button" class="mini-btn danger" id="recoveryMailDisable" hidden>إيقاف البريد وحذف الإعداد الحالي</button>
+        <p id="recoveryAdminStatus" class="admin-hint" role="status"></p>
+      </fieldset>
       <label class="admin-label" for="storeLogo">شعار المتجر (اختياري)</label><input class="admin-input" id="storeLogo" placeholder="رابط HTTPS أو مسار صورة مرفوعة">
       <button id="storeLogoUpload" type="button" class="mini-btn">رفع شعار المتجر</button><input id="storeLogoFile" type="file" accept="image/*" hidden><img id="storeLogoPreview" class="admin-logo-preview" alt="معاينة الشعار" hidden>
       <p class="admin-hint">اتركه فارغاً للإبقاء على العلامة الحالية.</p>
@@ -246,8 +256,8 @@
   </div>
 </div>
 
-<script src="js/contacts.js?v=20261213ag"></script>
-  <script src="js/side-menu.js?v=20261213ag"></script>
-  <script src="js/admin.js?v=20261213ag"></script>
+<script src="js/contacts.js?v=20261213ah"></script>
+  <script src="js/side-menu.js?v=20261213ah"></script>
+  <script src="js/admin.js?v=20261213ah"></script>
 </body>
 </html>

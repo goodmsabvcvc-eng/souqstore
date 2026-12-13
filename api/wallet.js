@@ -1,4 +1,6 @@
-import { createHash, randomUUID } from "crypto";
+import { createHash, randomUUID, randomBytes, randomInt, scryptSync, timingSafeEqual } from "crypto";
+import * as mail from '../lib/recovery-mail.mjs';
+import {waitUntil} from '@vercel/functions';
 
 const REPO = process.env.DATA_REPO || "goodmsabvcvc-eng/souqstore-data";
 const CONFIG_REPO = process.env.REPO || "goodmsabvcvc-eng/souqstore";
@@ -82,23 +84,23 @@ async function ensureAcctNos() {
   });
 }
 
-function authAccount(data, body) {
-  if (typeof body.pin !== "string") return null;
-  if (typeof body.email === "string" && body.email.trim()) {
-    const em = body.email.trim().toLowerCase();
-    const a = data.accounts.find(function (x) { return x.email && x.email === em; });
-    if (!a || a.pinHash !== pinHash("e|" + em, body.pin)) return null;
-    return a;
+function credentialMatches(a, pin){
+  if(a.passwordV2){
+    const [salt,hash]=a.passwordV2.split('$');if(!/^[0-9a-f]{32}$/.test(salt)||!(/^[0-9a-f]{128}$/.test(hash)))return false;
+    const got=scryptSync(pin,Buffer.from(salt,'hex'),64);
+    return timingSafeEqual(got,Buffer.from(hash,'hex'));
   }
-  if (typeof body.phone !== "string") return null;
-  const phone = body.phone.replace(/[^0-9]/g, "");
-  if (!phone) return null;
-  const a = findAccount(data, phone);
-  if (!a) return null;
-  if (a.pinHash === pinHash(phone, body.pin)) return a;
-  // email-identity account that also has a phone number: salt is the email
-  if (a.email && a.pinHash === pinHash("e|" + a.email, body.pin)) return a;
-  return null;
+  return Boolean((a.phone&&a.pinHash===pinHash(a.phone,pin))||(a.email&&a.pinHash===pinHash('e|'+a.email,pin)));
+}
+function setCustomerPassword(a,pin){
+  const salt=randomBytes(16);a.passwordV2=salt.toString('hex')+'$'+scryptSync(pin,salt,64).toString('hex');
+  delete a.pinHash;delete a.mailVerify;delete a.mailReset;
+}
+function authAccount(data,body){
+  if(typeof body.pin!=='string'||body.pin.length>256)return null;
+  const email=typeof body.email==='string'?body.email.trim().toLowerCase():'',phone=typeof body.phone==='string'?body.phone.replace(/[^0-9]/g,''):'';
+  const a=email?data.accounts.find(x=>x.email===email):phone?findAccount(data,phone):null;
+  return a&&credentialMatches(a,body.pin)?a:null;
 }
 
 function agentHash(name, pass) {
@@ -332,6 +334,7 @@ function publicAccount(a, data) {
     name: a.name,
     ...profileContact(a),
     profileContactRequiresGoogle:a.googleJoined===true,
+    recoveryEligible:!!a.email&&!a.googleJoined, recoveryVerified:a.recoveryEmail===a.email&&!!a.email,
     phone: a.phone || "",
     email: a.email || "",
     acctNo: a.acctNo || "",
@@ -368,6 +371,95 @@ export default async function handler(req, res) {
 
   try {
     const action = body.action;
+    const mailReady=data=>mail.mailAvailable()&&data.recoverySender?.verified===true;
+    const ok=()=>res.status(200).json({ok:true});
+    const stop=(status,error)=>res.status(status).json({ok:false,error});
+    const now=Date.now(),useWindow=20*60000;
+    const hashTicket=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{43}$/.test(value)?mail.secretHash(value):null;
+    if(action==='recovery_status'){
+      if(!mail.mailAvailable())return res.status(200).json({ok:true,enabled:false});
+      const {data}=await readData();return res.status(200).json({ok:true,enabled:mailReady(data)});
+    }
+    if(['admin_recovery_mail','admin_recovery_save','admin_recovery_confirm','admin_recovery_disable'].includes(action)){
+      if(body.password!==ADMIN_PASSWORD)return stop(401,'auth');
+      if(!mail.mailAvailable())return stop(503,'unavailable');
+      if(action==='admin_recovery_mail'){
+        const {data}=await readData(),configured=data.recoverySender;
+        return res.status(200).json({ok:true,sender:configured?.sender||'',name:configured?.name||'',verified:configured?.verified===true,pending:!!configured?.challenge&&configured.challenge.until>now});
+      }
+      if(action==='admin_recovery_disable'){
+        await transact('Disable recovery sender',data=>{delete data.recoverySender;for(const a of data.accounts){delete a.mailVerify;delete a.mailReset;}});return ok();
+      }
+      if(action==='admin_recovery_confirm'){
+        if(typeof body.code!=='string'||!/^[0-9]{8}$/.test(body.code))return stop(400,'code');
+        const r=await transact('Verify store sender',data=>{
+          const m=data.recoverySender,c=m?.challenge;
+          if(!c||c.until<=now||c.attempts>=5)return reject(400,'code');
+          c.attempts++;
+          if(!mail.equalHash(c.hash,mail.secretIndex('activate|'+m.sender+'|'+body.code))){return {verified:false};}
+          m.verified=true;delete m.challenge;return {verified:true};
+        });
+        return r.verified?ok():stop(400,'code');
+      }
+      const sender=mail.emailAddress(body.sender),name=typeof body.name==='string'?body.name.trim():'',pin=typeof body.smtpKey==='string'?body.smtpKey.replace(/ /g,''):'';
+      if(!/^[a-z0-9][a-z0-9.]+@gmail\.com$/.test(sender)||!name||name.length>60||/[\p{Cc}\p{Cf}]/u.test(name)||!/^[a-z0-9]{16}$/i.test(pin))return stop(400,'fields');
+      const code=String(randomInt(10000000,100000000)), candidate={sender,name,key:mail.seal(pin,sender),verified:false,challenge:{hash:mail.secretIndex('activate|'+sender+'|'+code),until:now+600000,attempts:0}};
+      const throttle=await transact('Reserve sender test',data=>mail.mailRate(data,'store-mail-config',3600000,4,now)?{}:reject(429,'rate'));
+      if(throttle.abort)return stop(throttle.status,throttle.payload.error);
+      try{await mail.sendRecovery(candidate,sender,'activate',code);}catch{return stop(502,'mail_delivery');}
+      await transact('Store protected recovery sender',data=>{data.recoverySender=candidate;for(const a of data.accounts){delete a.mailVerify;delete a.mailReset;}});return ok();
+    }
+    if(action==='recovery_verify_request'||action==='recovery_reset_request'){
+      if(!mail.mailAvailable())return action==='recovery_verify_request'?stop(503,'unavailable'):ok();
+      const verify=action==='recovery_verify_request',email=mail.emailAddress(typeof body.recoveryEmail==='string'?body.recoveryEmail.trim():'');
+      if(!verify&&!email)return ok();
+      const raw=mail.newOpaque(),hash=mail.secretHash(raw);
+      const {data:before}=await readData();
+      if(!mailReady(before))return verify?stop(503,'unavailable'):ok();
+      let result;
+      if(verify){
+        const a=authAccount(before,body);
+        if(!a||!a.email||a.googleJoined)return stop(403,'auth');
+        result=await transact('Request recovery email proof',data=>{
+          const a=authAccount(data,body);
+          if(!a||!a.email||a.googleJoined||!mailReady(data))return reject(403,'auth');
+          if(!mail.mailRate(data,'verify|'+a.email,3600000,3,now)||(!mail.mailRate(data,'recovery-send-global',3600000,24,now)||!mail.mailRate(data,'recovery-send-day',86400000,150,now)))return reject(429,'rate');
+          a.mailVerify={hash,until:now+useWindow,email:a.email};return {accountEmail:a.email,sender:data.recoverySender};
+        });
+      }else{
+        // A fixed generic response. Only a previously proven mailbox may receive an account reset.
+        const ip=String(req.headers?.['x-vercel-forwarded-for']||'unknown').split(',')[0].trim().slice(0,80);
+        result=await transact('Receive recovery request',data=>{
+          if(!mailReady(data)||!mail.mailRate(data,'reset-window-global',60000,24,now)||!mail.mailRate(data,'reset-ip|'+ip,3600000,8,now)||!mail.mailRate(data,'reset-mail|'+email,3600000,3,now))return reject(429,'rate');
+          const a=data.accounts.find(x=>x.email===email&&x.recoveryEmail===email&&!x.googleJoined);
+          if(!a||(!mail.mailRate(data,'recovery-send-global',3600000,24,now)||!mail.mailRate(data,'recovery-send-day',86400000,150,now)))return {};
+          a.mailReset={hash,until:now+useWindow,email};return {accountEmail:email,sender:data.recoverySender};
+        });
+      }
+      if(!result.abort&&result.sender){
+        const send=mail.sendRecovery(result.sender,result.accountEmail,verify?'verify':'reset',raw);
+        if(verify){try{await send;}catch{return stop(502,'mail_delivery');}}
+        else waitUntil(send.catch(()=>{}));
+      }
+      return verify&&result.abort?stop(result.status,result.payload.error):ok();
+    }
+    if(action==='recovery_verify_confirm'||action==='recovery_reset_confirm'){
+      const verify=action==='recovery_verify_confirm',hash=hashTicket(body.token),field=verify?'mailVerify':'mailReset';
+      if(!hash||!mail.mailAvailable())return stop(400,'link');
+      if(!verify&&!validNewPassword(body.newPassword))return stop(400,'password_rules');
+      const {data:before}=await readData();
+      const allowed=a=>!a.googleJoined&&a.email&&a[field]?.email===a.email&&a[field].until>Date.now()&&mail.equalHash(a[field].hash,hash)&&(verify||a.recoveryEmail===a.email);
+      if(!mailReady(before)||!before.accounts.some(allowed))return stop(400,'link');
+      const r=await transact(verify?'Confirm recovery mailbox':'Change customer password',data=>{
+        const a=data.accounts.find(allowed);
+        if(!a||!mailReady(data))return reject(400,'link');
+        if(verify){a.recoveryEmail=a.email;delete a.mailVerify;delete a.mailReset;}
+        else setCustomerPassword(a,body.newPassword);
+        return {};
+      });
+      return r.abort?stop(r.status,r.payload.error):ok();
+    }
+
 
     if (action === "signup") {
       const phone = String(body.phone || "").replace(/[^0-9]/g, "");
@@ -386,7 +478,7 @@ export default async function handler(req, res) {
           if (data.accounts.some(function (x) { return x.email === email; })) return { abort: true, status: 409, payload: { ok: false, error: "exists" } };
           if (phone && findAccount(data, phone)) return { abort: true, status: 409, payload: { ok: false, error: "exists_phone" } };
           data.acctSeq = data.acctSeq || 100000;
-          data.accounts.push({ phone: phone, email: email, pinHash: pinHash("e|" + email, pin), name: name, acctNo: String(++data.acctSeq), balance: 0, transactions: [], at: new Date().toISOString() });
+          const account={phone,email,name,acctNo:String(++data.acctSeq),balance:0,transactions:[],at:new Date().toISOString()};setCustomerPassword(account,pin);data.accounts.push(account);
         });
         if (r.abort) { res.status(r.status).json(r.payload); return; }
         res.status(200).json({ ok: true });
@@ -398,7 +490,7 @@ export default async function handler(req, res) {
       const r = await transact("signup " + phone, function (data) {
         if (findAccount(data, phone)) return { abort: true, status: 409, payload: { ok: false, error: "exists" } };
         data.acctSeq = data.acctSeq || 100000;
-        data.accounts.push({ phone, pinHash: pinHash(phone, pin), name, acctNo: String(++data.acctSeq), balance: 0, transactions: [], at: new Date().toISOString() });
+        const account={phone,name,acctNo:String(++data.acctSeq),balance:0,transactions:[],at:new Date().toISOString()};setCustomerPassword(account,pin);data.accounts.push(account);
       });
       if (r.abort) { res.status(r.status).json(r.payload); return; }
       res.status(200).json({ ok: true });
@@ -462,7 +554,7 @@ export default async function handler(req, res) {
       }
       const email = String(gp.email).trim().toLowerCase().slice(0, 120);
       const name = String(gp.name || email.split("@")[0]).trim().slice(0, 60) || "زبون";
-      const sessionPin = String(Math.floor(10000000 + Math.random() * 90000000));
+      const sessionPin = randomBytes(32).toString("base64url");
       const r = await transact("google auth", function (data) {
         let a = data.accounts.find(function (x) { return x.email === email; });
         if (!a) {
@@ -471,6 +563,7 @@ export default async function handler(req, res) {
           data.accounts.push(a);
           if (typeof gp.sub === "string" && /^[0-9]{8,40}$/.test(gp.sub)) grantWelcome(data,a,gp.sub);
         }
+        if(!a.googleJoined&&(a.passwordV2||a.recoveryEmail))return reject(409,"password_account");
         a.pinHash = pinHash("e|" + email, sessionPin);
         return { account: a };
       });
@@ -1015,7 +1108,7 @@ export default async function handler(req, res) {
       const r = await transact("reset pin", function (data) {
         const a = findAccountAny(data, body.phone || body.acct);
         if (!a) return { abort: true, status: 404, payload: { ok: false, error: "account" } };
-        a.pinHash = pinHash(a.email ? "e|" + a.email : a.phone, pin);
+        setCustomerPassword(a,pin);
         return {};
       });
       if (r.abort) { res.status(r.status).json(r.payload); return; }

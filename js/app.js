@@ -927,6 +927,10 @@
     if (noEl) { noEl.hidden = !acctData.acctNo; noEl.textContent = acctData.acctNo ? en("رقم الحساب: ","Account: ") + acctData.acctNo : ""; }
     var usd = acctData.balance;
     $("#acctBalance").textContent = walletDisplay(usd);
+    const rec=$('#recoveryProfile');rec.hidden=!acctData.recoveryEligible;
+    $('#recoveryProfileTitle').textContent=en('استرداد الحساب بالبريد','Email account recovery');
+    $('#recoveryProfileNote').textContent=acctData.recoveryVerified?en('بريد الاسترداد مؤكد.','Your recovery email is verified.'):recoveryEnabled?en('أكد بريد تسجيل الدخول الآن، لتقدر تسترد حسابك لو نسيت كلمة المرور.','Verify your sign-in email now so you can recover the account if you forget your password.'):en('إرسال رسائل الاسترداد غير مفعّل حالياً.','Recovery emails are not enabled yet.');
+    $('#verifyRecoveryEmail').hidden=acctData.recoveryVerified||!recoveryEnabled;
     const rewards=acctData.rewards||{};
     renderRewards(rewards);
     renderPayMethods();
@@ -1001,6 +1005,7 @@
     for(const [k,id] of Object.entries({topup:'panelWallet',purchases:'panelPurchases',txns:'panelTxns',profile:'panelProfile',order:'panelOrder'}))$("#"+id).hidden=goto!==k;
     scrollRoot().scrollTop=0;
     if(goto==='order')renderOrderDetail(!restored);
+    if(goto==='profile'&&acct)checkRecovery();
   }
   let confirmedOrderIds=[];
   function showOrderConfirmation(ids){
@@ -1026,6 +1031,7 @@
     $("#topupDone").hidden=true;$("#orderConfirmation").hidden=goto!=='purchases'||!confirmedOrderIds.length;
     $("#acctAuth").hidden=!!acct;$("#acctView").hidden=!acct;
     $("#acctModal").hidden=false;document.body.style.overflow='hidden';
+    $('#forgotForm').hidden=true;
     showAcctView(goto,acct?nav?.order:null,true);
     if(nav&&Number.isFinite(nav.scroll))pendingAcctScroll={view:$('#acctView').dataset.view,scroll:nav.scroll,focus:nav.focus};
     restoreAccountScroll();
@@ -1108,10 +1114,15 @@
     }
     return valid;
   }
+  let recoveryEnabled=false, recoveryChecked=false;
+  function checkRecovery(){if(recoveryChecked)return;recoveryChecked=true;walletCall('recovery_status').then(r=>{recoveryEnabled=r.enabled===true;if(acctData)renderAccount();}).catch(()=>{recoveryChecked=false;});}
   function authCopy(){
     const cfg=state.config?.authCopy||{};
     const set=(id,key,ar,english)=>{const el=$('#'+id);el.setAttribute('data-no-translate','');el.textContent=window.souqIsEnglish?(cfg[key]?.en||cfg[key]?.ar||english):(cfg[key]?.ar||ar);};
     const signup=authMode==='signup';
+    $('#forgotPassword').hidden=signup;
+    if(signup)$('#forgotForm').hidden=true;
+    for(const [id,label] of [['forgotPassword',en('نسيت كلمة المرور؟','Forgot your password?')],['forgotLabel',en('البريد الإلكتروني المؤكد','Verified email address')],['forgotSend',en('إرسال رابط الاسترداد','Send reset link')],['verifyRecoveryEmail',en('تأكيد البريد لهذا الحساب','Verify this account’s email')]])$('#'+id).textContent=label;
     set('tabLogin','loginTab','تسجيل الدخول','Sign in');set('tabSignup','signupTab','حساب جديد','Create account');
     set('authTitle',signup?'signupTitle':'loginTitle',signup?'حساب جديد':'تسجيل الدخول',signup?'Create account':'Sign in');
     set('authIntro',signup?'signupIntro':'loginIntro','ادخل بحسابك أو أنشئ حسابا جديدا للشراء الفوري من رصيدك.','Sign in or create an account to buy using your wallet balance.');
@@ -1620,6 +1631,33 @@
     $("#acctModal").addEventListener("click", function (e) { if (e.target === $("#acctModal")) exitAccount(); });
     $('#aPin').addEventListener('input',()=>{if(authMode==='signup'){updateStrength();$('#aPin').removeAttribute('aria-invalid');$('#authError').hidden=true;}});
     $("#authGo").addEventListener("click", authGo);
+    function forgotSupport(){
+      const el=$('#forgotSupport'),phone=window.souqContacts.phone(state.config?.store?.support);
+      el.textContent=en('ما عندك بريد مؤكد أو ما وصل الرابط؟ تواصل مع الدعم الفني.','No verified email or no link? Contact store support.');
+      if(phone){const a=document.createElement('a');a.href='tel:'+phone;a.dir='ltr';a.textContent=state.config.store.support;el.append(' ',a);}
+    }
+    $('#forgotPassword').addEventListener('click',async()=>{
+      const form=$('#forgotForm');form.hidden=!form.hidden;if(form.hidden)return;
+      forgotSupport();
+      $('#forgotStatus').textContent=en('جاري التحقق من توفر خدمة الاسترداد…','Checking recovery availability…');$('#forgotSend').disabled=true;
+      try{recoveryEnabled=(await walletCall('recovery_status')).enabled===true;}catch{recoveryEnabled=false;}
+      $('#forgotSend').disabled=!recoveryEnabled;$('#forgotEmail').disabled=!recoveryEnabled;
+      $('#forgotSend').hidden=$('#forgotEmail').hidden=$('#forgotLabel').hidden=!recoveryEnabled;
+      $('#forgotStatus').textContent=recoveryEnabled?'':en('إرسال روابط الاسترداد بالبريد غير مفعّل حالياً.','Recovery emails are not enabled yet.');
+      if(recoveryEnabled)$('#forgotEmail').focus();
+    });
+    $('#forgotForm').addEventListener('submit',async e=>{
+      e.preventDefault();const button=$('#forgotSend');if(button.disabled||!recoveryEnabled)return;button.disabled=true;
+      try{await walletCall('recovery_reset_request',{recoveryEmail:$('#forgotEmail').value.trim()});$('#forgotStatus').textContent=en('إذا كان البريد مؤكداً لهذا الحساب، سيصلك رابط الاسترداد. راجع البريد غير المرغوب أيضاً.','If this email is verified for the account, a reset link will arrive. Check spam as well.');}
+      catch{$('#forgotStatus').textContent=en('تعذر الاتصال، حاول مرة أخرى.','Could not connect. Try again.');}finally{button.disabled=false;}
+    });
+    $('#verifyRecoveryEmail').addEventListener('click',async()=>{
+      const button=$('#verifyRecoveryEmail'),msg=$('#recoveryProfileStatus'),owner=acct;
+      if(button.disabled||!owner)return;button.disabled=true;
+      try{const r=await walletCall('recovery_verify_request',acctCred());if(owner!==acct)return;msg.textContent=r.ok?en('أرسلنا رابط التأكيد إلى بريد التسجيل.','We sent a verification link to your sign-in email.'):r.error==='rate'?en('حاول مرة أخرى لاحقاً.','Try again later.'):en('تعذّر إرسال رابط التأكيد. تواصل مع الدعم.','Could not send the link. Contact support.');}
+      catch{if(owner===acct)msg.textContent=en('تعذّر الاتصال.','Could not connect.');}finally{button.disabled=false;}
+    });
+
     $("#authSwitch").addEventListener("click", function () { setAuthMode(authMode === "login" ? "signup" : "login"); });
     $("#acctLogout").addEventListener("click", logout);
     var redeemId=null;
