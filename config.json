@@ -7,7 +7,20 @@
     "bankak": "3440378",
     "support": "249113129256",
     "topupWarning": "تحذير  ⚠️ اي عملية احتيال يعرض حسابك للحظر. اي عمليه دفع يجيب يتم خلال ال24 ساعه عدم ارسل إشعار اليوم الثاني",
-    "topupEta": "خلال 24 ساعة"
+    "topupEta": "خلال 24 ساعة",
+    "en": {
+      "name": "",
+      "slogan": "",
+      "topupWarning": "",
+      "topupEta": ""
+    },
+    "checkoutMode": "direct",
+    "palette": {
+      "enabled": false,
+      "accent": "#7026dc",
+      "secondary": "#8b5cf6"
+    },
+    "featuredControlled": false
   },
   "currencies": {
     "rate": 12800,
@@ -29,29 +42,53 @@
   "categories": [
     {
       "id": "topup",
-      "name": "الشحن المباشر"
+      "name": "الشحن المباشر",
+      "en": {
+        "name": ""
+      },
+      "visible": true
     },
     {
       "id": "giftcards",
-      "name": "بطاقات الهدايا"
+      "name": "بطاقات الهدايا",
+      "en": {
+        "name": ""
+      },
+      "visible": true
     },
     {
       "id": "subs",
-      "name": "الاشتراكات"
+      "name": "الاشتراكات",
+      "en": {
+        "name": ""
+      },
+      "visible": true
     },
     {
       "id": "account",
-      "name": "الشحن بالحساب"
+      "name": "الشحن بالحساب",
+      "en": {
+        "name": ""
+      },
+      "visible": true
     },
     {
       "id": "cat5-mxhg01o1",
       "name": "سداد فاتورة استارلينك",
-      "image": "assets/p-cat-cat5-mxhg01o1-mxhht48j.jpg"
+      "image": "assets/p-cat-cat5-mxhg01o1-mxhht48j.jpg",
+      "en": {
+        "name": ""
+      },
+      "visible": true
     },
     {
       "id": "cat6-mxihudnx",
       "name": "العملات الرقمية",
-      "image": "assets/p-cat-cat6-mxihudnx-mxihuwr2.jpg"
+      "image": "assets/p-cat-cat6-mxihudnx-mxihuwr2.jpg",
+      "en": {
+        "name": ""
+      },
+      "visible": true
     }
   ],
   "products": [
@@ -64,24 +101,53 @@
       "variants": [
         {
           "name": "60 شدة",
-          "price": 0.99
+          "price": 0.99,
+          "entryCurrency": "USD",
+          "priceInput": 0.99,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "325 شدة",
-          "price": 4.99
+          "price": 4.99,
+          "entryCurrency": "USD",
+          "priceInput": 4.99,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "660 شدة",
-          "price": 9.99
+          "price": 9.99,
+          "entryCurrency": "USD",
+          "priceInput": 9.99,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "1800 شدة",
-          "price": 24.99
+          "price": 24.99,
+          "entryCurrency": "USD",
+          "priceInput": 24.99,
+          "en": {
+            "name": ""
+          }
         }
       ],
       "inputLabel": "اكتب الايدي هنا",
       "delivery": "auto",
-      "image": ""
+      "image": "",
+      "en": {
+        "name": "",
+        "note": "",
+        "desc": "",
+        "inputLabel": ""
+      },
+      "inputType": "text",
+      "inputRequired": true,
+      "featured": false
     },
     {
       "id": "ff-diamonds",
@@ -92,20 +158,44 @@
       "variants": [
         {
           "name": "110 جوهرة",
-          "price": 0.99
+          "price": 0.99,
+          "entryCurrency": "USD",
+          "priceInput": 0.99,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "341 جوهرة",
-          "price": 2.99
+          "price": 2.99,
+          "entryCurrency": "USD",
+          "priceInput": 2.99,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "1078 جوهرة",
-          "price": 8.99
+          "price": 8.99,
+          "entryCurrency": "USD",
+          "priceInput": 8.99,
+          "en": {
+            "name": ""
+          }
         }
       ],
       "inputLabel": "اكتب الايدي هنا",
       "delivery": "auto",
-      "image": ""
+      "image": "",
+      "en": {
+        "name": "",
+        "note": "",
+        "desc": "",
+        "inputLabel": ""
+      },
+      "inputType": "text",
+      "inputRequired": true,
+      "featured": false
     },
     {
       "id": "efootball",
@@ -116,16 +206,35 @@
       "variants": [
         {
           "name": "100 كوينز",
-          "price": 0.99
+          "price": 0.99,
+          "entryCurrency": "USD",
+          "priceInput": 0.99,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "1050 كوينز",
-          "price": 8.99
+          "price": 8.99,
+          "entryCurrency": "USD",
+          "priceInput": 8.99,
+          "en": {
+            "name": ""
+          }
         }
       ],
       "inputLabel": "اكتب الايدي هنا",
       "delivery": "manual",
-      "image": ""
+      "image": "",
+      "en": {
+        "name": "",
+        "note": "",
+        "desc": "",
+        "inputLabel": ""
+      },
+      "inputType": "text",
+      "inputRequired": true,
+      "featured": false
     },
     {
       "id": "tiktok-coins",
@@ -136,16 +245,35 @@
       "variants": [
         {
           "name": "70 عملة",
-          "price": 0.99
+          "price": 0.99,
+          "entryCurrency": "USD",
+          "priceInput": 0.99,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "700 عملة",
-          "price": 9.99
+          "price": 9.99,
+          "entryCurrency": "USD",
+          "priceInput": 9.99,
+          "en": {
+            "name": ""
+          }
         }
       ],
       "inputLabel": "اكتب يوزر التيك توك هنا",
       "delivery": "manual",
-      "image": ""
+      "image": "",
+      "en": {
+        "name": "",
+        "note": "",
+        "desc": "",
+        "inputLabel": ""
+      },
+      "inputType": "text",
+      "inputRequired": true,
+      "featured": false
     },
     {
       "id": "itunes",
@@ -156,20 +284,44 @@
       "variants": [
         {
           "name": "بطاقة 5$",
-          "price": 5
+          "price": 5,
+          "entryCurrency": "USD",
+          "priceInput": 5,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "بطاقة 10$",
-          "price": 10
+          "price": 10,
+          "entryCurrency": "USD",
+          "priceInput": 10,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "بطاقة 25$",
-          "price": 25
+          "price": 25,
+          "entryCurrency": "USD",
+          "priceInput": 25,
+          "en": {
+            "name": ""
+          }
         }
       ],
       "inputLabel": "",
       "delivery": "manual",
-      "image": ""
+      "image": "",
+      "en": {
+        "name": "",
+        "note": "",
+        "desc": "",
+        "inputLabel": ""
+      },
+      "inputType": "text",
+      "inputRequired": true,
+      "featured": false
     },
     {
       "id": "psn",
@@ -180,20 +332,44 @@
       "variants": [
         {
           "name": "بطاقة 10$",
-          "price": 10
+          "price": 10,
+          "entryCurrency": "USD",
+          "priceInput": 10,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "بطاقة 20$",
-          "price": 20
+          "price": 20,
+          "entryCurrency": "USD",
+          "priceInput": 20,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "بطاقة 50$",
-          "price": 50
+          "price": 50,
+          "entryCurrency": "USD",
+          "priceInput": 50,
+          "en": {
+            "name": ""
+          }
         }
       ],
       "inputLabel": "",
       "delivery": "manual",
-      "image": ""
+      "image": "",
+      "en": {
+        "name": "",
+        "note": "",
+        "desc": "",
+        "inputLabel": ""
+      },
+      "inputType": "text",
+      "inputRequired": true,
+      "featured": false
     },
     {
       "id": "gplay",
@@ -204,20 +380,44 @@
       "variants": [
         {
           "name": "بطاقة 5$",
-          "price": 5
+          "price": 5,
+          "entryCurrency": "USD",
+          "priceInput": 5,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "بطاقة 10$",
-          "price": 10
+          "price": 10,
+          "entryCurrency": "USD",
+          "priceInput": 10,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "بطاقة 25$",
-          "price": 25
+          "price": 25,
+          "entryCurrency": "USD",
+          "priceInput": 25,
+          "en": {
+            "name": ""
+          }
         }
       ],
       "inputLabel": "",
       "delivery": "manual",
-      "image": ""
+      "image": "",
+      "en": {
+        "name": "",
+        "note": "",
+        "desc": "",
+        "inputLabel": ""
+      },
+      "inputType": "text",
+      "inputRequired": true,
+      "featured": false
     },
     {
       "id": "razer",
@@ -228,16 +428,35 @@
       "variants": [
         {
           "name": "رصيد 5$",
-          "price": 5
+          "price": 5,
+          "entryCurrency": "USD",
+          "priceInput": 5,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "رصيد 10$",
-          "price": 10
+          "price": 10,
+          "entryCurrency": "USD",
+          "priceInput": 10,
+          "en": {
+            "name": ""
+          }
         }
       ],
       "inputLabel": "",
       "delivery": "manual",
-      "image": ""
+      "image": "",
+      "en": {
+        "name": "",
+        "note": "",
+        "desc": "",
+        "inputLabel": ""
+      },
+      "inputType": "text",
+      "inputRequired": true,
+      "featured": false
     },
     {
       "id": "gemini",
@@ -248,12 +467,26 @@
       "variants": [
         {
           "name": "شهر واحد",
-          "price": 19.99
+          "price": 19.99,
+          "entryCurrency": "USD",
+          "priceInput": 19.99,
+          "en": {
+            "name": ""
+          }
         }
       ],
       "inputLabel": "",
       "delivery": "manual",
-      "image": ""
+      "image": "",
+      "en": {
+        "name": "",
+        "note": "",
+        "desc": "",
+        "inputLabel": ""
+      },
+      "inputType": "text",
+      "inputRequired": true,
+      "featured": false
     },
     {
       "id": "chatgpt",
@@ -264,12 +497,26 @@
       "variants": [
         {
           "name": "شهر واحد",
-          "price": 20
+          "price": 20,
+          "entryCurrency": "USD",
+          "priceInput": 20,
+          "en": {
+            "name": ""
+          }
         }
       ],
       "inputLabel": "",
       "delivery": "manual",
-      "image": ""
+      "image": "",
+      "en": {
+        "name": "",
+        "note": "",
+        "desc": "",
+        "inputLabel": ""
+      },
+      "inputType": "text",
+      "inputRequired": true,
+      "featured": false
     },
     {
       "id": "netflix",
@@ -280,12 +527,26 @@
       "variants": [
         {
           "name": "شهر واحد",
-          "price": 8.99
+          "price": 8.99,
+          "entryCurrency": "USD",
+          "priceInput": 8.99,
+          "en": {
+            "name": ""
+          }
         }
       ],
       "inputLabel": "",
       "delivery": "manual",
-      "image": ""
+      "image": "",
+      "en": {
+        "name": "",
+        "note": "",
+        "desc": "",
+        "inputLabel": ""
+      },
+      "inputType": "text",
+      "inputRequired": true,
+      "featured": false
     },
     {
       "id": "mastercard",
@@ -296,16 +557,35 @@
       "variants": [
         {
           "name": "رصيد 10$",
-          "price": 12
+          "price": 12,
+          "entryCurrency": "USD",
+          "priceInput": 12,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "رصيد 25$",
-          "price": 28
+          "price": 28,
+          "entryCurrency": "USD",
+          "priceInput": 28,
+          "en": {
+            "name": ""
+          }
         }
       ],
       "inputLabel": "",
       "delivery": "manual",
-      "image": ""
+      "image": "",
+      "en": {
+        "name": "",
+        "note": "",
+        "desc": "",
+        "inputLabel": ""
+      },
+      "inputType": "text",
+      "inputRequired": true,
+      "featured": false
     },
     {
       "id": "pmxhg0ulf",
@@ -316,32 +596,71 @@
       "variants": [
         {
           "name": "دولار",
-          "price": 83.3
+          "price": 83.3,
+          "entryCurrency": "USD",
+          "priceInput": 83.3,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "بيزو",
-          "price": 140000
+          "price": 140000,
+          "entryCurrency": "USD",
+          "priceInput": 140000,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "دولار",
-          "price": 100
+          "price": 100,
+          "entryCurrency": "USD",
+          "priceInput": 100,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "بيزو",
-          "price": 120000
+          "price": 120000,
+          "entryCurrency": "USD",
+          "priceInput": 120000,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "يور",
-          "price": 89
+          "price": 89,
+          "entryCurrency": "USD",
+          "priceInput": 89,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "يور",
-          "price": 95
+          "price": 95,
+          "entryCurrency": "USD",
+          "priceInput": 95,
+          "en": {
+            "name": ""
+          }
         }
       ],
       "image": "assets/p-pmxhg0ulf-mxhsplbg.jpg",
       "inputLabel": "",
-      "delivery": "manual"
+      "delivery": "manual",
+      "en": {
+        "name": "",
+        "note": "",
+        "desc": "",
+        "inputLabel": ""
+      },
+      "inputType": "text",
+      "inputRequired": true,
+      "featured": false
     },
     {
       "id": "pmxihpyqw",
@@ -352,40 +671,89 @@
       "variants": [
         {
           "name": "باقة 1",
-          "price": 1
+          "price": 1,
+          "entryCurrency": "USD",
+          "priceInput": 1,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "باقية 10",
-          "price": 10
+          "price": 10,
+          "entryCurrency": "USD",
+          "priceInput": 10,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "باقية 20",
-          "price": 20
+          "price": 20,
+          "entryCurrency": "USD",
+          "priceInput": 20,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "باقية 50",
-          "price": 50
+          "price": 50,
+          "entryCurrency": "USD",
+          "priceInput": 50,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "باقية 100",
-          "price": 100
+          "price": 100,
+          "entryCurrency": "USD",
+          "priceInput": 100,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "باقية 500",
-          "price": 500
+          "price": 500,
+          "entryCurrency": "USD",
+          "priceInput": 500,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "باقية 2000",
-          "price": 2000
+          "price": 2000,
+          "entryCurrency": "USD",
+          "priceInput": 2000,
+          "en": {
+            "name": ""
+          }
         },
         {
           "name": "باقية 3000",
-          "price": 3000
+          "price": 3000,
+          "entryCurrency": "USD",
+          "priceInput": 3000,
+          "en": {
+            "name": ""
+          }
         }
       ],
       "image": "assets/p-pmxihpyqw-mxihq6nr.jpg",
       "inputLabel": "اكتب id بينانس هنا",
-      "delivery": "manual"
+      "delivery": "manual",
+      "en": {
+        "name": "",
+        "note": "",
+        "desc": "",
+        "inputLabel": ""
+      },
+      "inputType": "text",
+      "inputRequired": true,
+      "featured": false
     }
   ],
   "paymentMethods": [
@@ -394,6 +762,15 @@
       "name": "بنكك",
       "number": "3440378",
       "holder": "اواب فوزي علي",
+      "link": "",
+      "detailLabel": "",
+      "fields": [],
+      "en": {
+        "name": "",
+        "detailLabel": ""
+      },
+      "detailType": "text",
+      "detailRequired": false,
       "enabled": true
     },
     {
@@ -401,6 +778,15 @@
       "name": "فوري",
       "number": "8655",
       "holder": "اواب",
+      "link": "",
+      "detailLabel": "",
+      "fields": [],
+      "en": {
+        "name": "",
+        "detailLabel": ""
+      },
+      "detailType": "text",
+      "detailRequired": false,
       "enabled": false
     },
     {
@@ -408,6 +794,15 @@
       "name": "كاشي",
       "number": "614375",
       "holder": "اواب فوزي علي",
+      "link": "",
+      "detailLabel": "",
+      "fields": [],
+      "en": {
+        "name": "",
+        "detailLabel": ""
+      },
+      "detailType": "text",
+      "detailRequired": false,
       "enabled": true
     },
     {
@@ -415,6 +810,15 @@
       "name": "أوكاش",
       "number": "",
       "holder": "",
+      "link": "",
+      "detailLabel": "",
+      "fields": [],
+      "en": {
+        "name": "",
+        "detailLabel": ""
+      },
+      "detailType": "text",
+      "detailRequired": false,
       "enabled": false
     },
     {
@@ -422,6 +826,15 @@
       "name": "برافو",
       "number": "",
       "holder": "",
+      "link": "",
+      "detailLabel": "",
+      "fields": [],
+      "en": {
+        "name": "",
+        "detailLabel": ""
+      },
+      "detailType": "text",
+      "detailRequired": false,
       "enabled": false
     }
   ],
@@ -431,23 +844,50 @@
         "title": "شحن ألعاب فوري",
         "sub": "ببجي، فري فاير وأكثر — رصيدك يصلك لحظيا",
         "cta": "تسوق الآن",
-        "image": "assets/hero-1.jpg"
+        "image": "assets/hero-1.jpg",
+        "en": {
+          "title": "",
+          "sub": "",
+          "cta": ""
+        }
       },
       {
         "title": "بطاقات هدايا رسمية",
         "sub": "آيتونز، جوجل بلاي، بلايستيشن وأكثر",
         "cta": "اكتشف البطاقات",
-        "image": "assets/hero-2.jpg"
+        "image": "assets/hero-2.jpg",
+        "en": {
+          "title": "",
+          "sub": "",
+          "cta": ""
+        }
       },
       {
         "title": "اشتراكاتك المفضلة",
         "sub": "نتفليكس، شاهد، يوتيوب بريميوم وأكثر",
         "cta": "تصفح الاشتراكات",
-        "image": "assets/hero-3.jpg"
+        "image": "assets/hero-3.jpg",
+        "en": {
+          "title": "",
+          "sub": "",
+          "cta": ""
+        }
       }
-    ]
+    ],
+    "cover": ""
   },
   "integrations": {
     "googleClientId": "982400980693-ei6c7hejpvno8vj4a7qv9tbdhekh4l9k.apps.googleusercontent.com"
+  },
+  "home": {
+    "order": [
+      "hero",
+      "categories",
+      "featured",
+      "wallet",
+      "features"
+    ],
+    "hidden": [],
+    "copy": {}
   }
 }
