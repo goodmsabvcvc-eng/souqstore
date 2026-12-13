@@ -1014,3 +1014,11 @@ body:not(.light) .search-row .language-switch{color:var(--text)}
 .store-confirm form>div{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.store-confirm button{min-height:44px;padding-inline:12px;border:1px solid var(--line);border-radius:12px;font-weight:800}
 .store-confirm button:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
 @media(prefers-reduced-motion:no-preference){.store-confirm[open]{animation:souqEnter .17s ease-out}}
+#checkoutReview{position:fixed;inset:var(--store-header-height,100px) 0 var(--store-nav-height,0px);z-index:138;background:var(--bg);overflow:auto;overscroll-behavior:contain}
+.checkout-sheet{width:min(100% - 32px,640px);margin:12px auto 20px;display:grid;gap:12px}
+.checkout-sheet>.view-back{justify-self:start}.checkout-sheet .od-title{margin:0}.checkout-sheet .od-title svg{flex:none}
+#checkoutReviewDetails{display:grid;gap:12px}.checkout-item h3{display:flex;align-items:center;gap:7px;padding:10px 13px;font-size:16px;background:var(--card-2);color:var(--text)}
+.checkout-item h3 svg{width:18px;flex:none}.checkout-item .od-data>div{min-height:43px}
+.checkout-review-actions{display:flex;gap:8px;align-items:stretch}.checkout-review-actions .add-btn{flex:1;margin:0}.checkout-review-actions .mini-btn{min-height:44px;padding-inline:14px;border:1px solid var(--line);border-radius:12px}
+.checkout-review-error{padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:700}
+@media(prefers-reduced-motion:no-preference){#checkoutReview:not([hidden]) .checkout-sheet{animation:souqEnter .18s ease-out}}
