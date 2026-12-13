@@ -713,7 +713,7 @@
   function walletCall(action, extra) {
     var payload = Object.assign({ action: action }, extra || {});
     return fetch("/api/wallet", {
-      method: "POST",
+      method: "POST",cache:'no-store',
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     }).then(function (r) { return r.json(); });
@@ -845,15 +845,17 @@
     if(!p){body='<section class="od-surface">'+hero+'<div class="od-wait" role="status">'+esc(en('تفاصيل الطلب لم تظهر بعد.','Order details are not available yet.'))+' <button type="button" class="mini-btn" data-order-action="refresh">'+esc(en('تحديث','Refresh'))+'</button></div></section>'+codeBox;}
     else{
       const steps=[['new',labels.new,orderDate(p.at,true),!!date||status==='new','receipt'],['review',labels.review,orderDate(p.stageTimes?.review,true),status==='review'||!!orderDate(p.stageTimes?.review,true)],['progress',labels.progress,orderDate(p.stageTimes?.progress,true),status==='progress'||!!orderDate(p.stageTimes?.progress,true)],['complete',labels.complete,orderDate(p.deliveredAt,true),complete,'gift']];
-      const line=steps.map(([key,label,time,reached])=>{
-        const current=status===key&&(key!=='complete'||complete), stateLabel=(reached&&time)||(current?en('الحالة الحالية','Current status'):reached?en('مسجل','Recorded'):en('غير مسجل','Not recorded'));
-        return '<li data-stage="'+key+'" data-reached="'+reached+'"'+(current?' aria-current="step"':'')+'><span class="od-dot">'+(reached?ic('check'):'<span class="od-pending" aria-hidden="true">·</span>')+'</span><b>'+esc(label)+'</b><small>'+esc(stateLabel)+'</small></li>';
+      const rank=['new','review','progress','complete'].indexOf(status), cap=status==='complete'&&!complete?-1:rank;
+      const line=steps.map(([key,label,time,recorded],i)=>{
+        const current=i===cap, covered=!recorded&&!p.instantDelivery&&i<cap, reached=recorded||covered;
+        const stateLabel=(recorded&&time)||(current?en('الحالة الحالية','Current status'):recorded?en('مسجل','Recorded'):covered?en('ضمن الحالة الحالية','Covered by current status'):en('غير مسجل','Not recorded'));
+        return '<li data-stage="'+key+'" data-reached="'+reached+'" data-recorded="'+recorded+'"'+(current?' aria-current="step"':'')+'><span class="od-dot">'+(reached?ic('check'):'<span class="od-pending" aria-hidden="true">·</span>')+'</span><b>'+esc(label)+'</b><small>'+esc(stateLabel)+'</small></li>';
       }).join('');
       const method=p.paymentKind==='mixed'?en('المحفظة + رصيد المكافآت','Wallet + rewards credit'):p.paymentKind==='rewards'?en('رصيد المكافآت','Rewards credit'):p.paymentKind==='wallet'?en('رصيد المحفظة','Wallet balance'):'';
       const packageName=[en(p.product,p.productEn||T(p.product)),en(p.variant,p.variantEn||T(p.variant))].filter(Boolean).join(' · ')+(p.qty>1?' × '+p.qty:'');
       const rows=[['receipt',en('رقم الطلب','Order number'),p.id],...(p.ref?[['user',en('بيانات اللاعب / الطلب','Player / order details'),p.ref]]:[]),...(p.orderFields||[]).map(f=>['user',en(f.label,f.labelEn||f.label),f.value]),['gift',en('الباقة','Package'),packageName],['coin',Number.isFinite(p.paidUsd)?en('المبلغ المدفوع','Amount paid'):en('مبلغ الطلب','Order amount'),receiptAmount(p,Number.isFinite(p.paidUsd)?p.paidUsd:p.price)],['card',en('طريقة الدفع','Payment method'),method],['crown',en('نقاط الولاء','Loyalty points'),Number.isSafeInteger(p.pointsEarned)&&p.pointsEarned>0?'+'+p.pointsEarned+' '+en('نقطة','points'):'']];
       const rowsHtml=rows.map(([icon,label,value])=>'<div><dt><i>'+ic(icon)+'</i>'+esc(label)+'</dt><dd><bdi data-no-translate>'+esc(value||en('غير مسجل','Not recorded'))+'</bdi></dd></div>').join('');
-      const notice=complete?'<div class="od-success">'+ic('check')+'<div><strong>'+esc(en('تم إكمال الطلب بنجاح!','Order delivered successfully!'))+'</strong><small>'+esc(en('شكراً لاختيارك متجر أولاد فوزي','Thank you for choosing Awlad Fawzi Store'))+'</small></div></div>':(['cancelled','failed'].includes(status)?'<div class="od-outcome">'+ic('warn')+esc(labels[status])+'</div>':'');
+      const notice=complete?'<div class="od-success">'+ic('check')+'<div><strong>'+esc(en('الطلب مكتمل','Order complete'))+'</strong><small>'+esc(en('شكراً لاختيارك متجر أولاد فوزي','Thank you for choosing Awlad Fawzi Store'))+'</small></div></div>':(['cancelled','failed'].includes(status)?'<div class="od-outcome">'+ic('warn')+esc(labels[status])+'</div>':'');
       const awaiting=status==='new', details=['review','progress','complete','failed','cancelled'].includes(status);
       const detailCard=details?'<section class="od-surface"><dl class="od-data">'+rowsHtml+'</dl></section>':awaiting?'<p class="od-surface od-wait" role="status">'+esc(en('تم تسجيل الطلب. تظهر تفاصيله عند بدء المراجعة أو التنفيذ.','Order recorded. Details appear when review or processing begins.'))+'</p>':'';
       body='<section class="od-surface">'+hero+'</section><section class="od-surface od-status"><div class="od-status-title"><h4>'+ic('bag')+esc(en('حالة الطلب','Order status'))+'</h4><button class="mini-btn" type="button" data-order-action="refresh">'+esc(en('تحديث','Refresh'))+'</button></div><ol class="od-steps">'+line+'</ol>'+(complete&&p.instantDelivery?'<p class="od-automatic">'+esc(en('تسليم فوري: لا يحتاج هذا الطلب إلى مراجعة يدوية.','Instant delivery: this order did not require manual review.'))+'</p>':'')+'</section>'+detailCard+notice+codeBox;
@@ -870,7 +872,7 @@
   function openOrder(id){
     if(!acct||!id)return;
     orderSelection=String(id);orderMarkup='';
-    showAcctView('order');renderOrderDetail(true);$('#panelOrder h3')?.focus({preventScroll:true});
+    showAcctView('order');renderOrderDetail(true);$('#panelOrder h3')?.focus({preventScroll:true});refreshAccount();
   }
   function renderAccount() {
     if (!acctData || !state.config) return;
@@ -1270,6 +1272,9 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     bindPressFeedback();drawerState(false);
+    document.addEventListener('visibilitychange',()=>{
+      if(!document.hidden&&acct&&!$('#acctModal').hidden&&['order','purchases'].includes($('#acctView').dataset.view))refreshAccount();
+    });
     $('#agentApplyForm').addEventListener('submit',async e=>{
       e.preventDefault();const form=e.currentTarget,submit=form.querySelector('button'),msg=$('#agentApplyStatus');if(submit.disabled)return;
       const fields=new FormData(form),phone=window.souqContacts.phone(fields.get('phone'));
