@@ -6,7 +6,7 @@
   <title>اولاد فوزي استور — كروت وشحن ألعاب</title>
   <script>
   (function () {
-    var build = "20261213ab";
+    var build = "20261213ac";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -20,8 +20,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261213ab">
-  <script src="js/i18n.js?v=20261213ab"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261213ac">
+  <script src="js/i18n.js?v=20261213ac"></script>
 </head>
 <body>
 
@@ -110,6 +110,20 @@
     </div>
   </section>
 
+  <section id="agentRecruitment" class="wrap recruit-wrap" hidden>
+    <details class="recruit-card"><summary>مطلوب وكلاء · تقديم طلب</summary>
+      <p>أرسل بيانات التواصل للمراجعة. تقديم الطلب ما بيفعّل حساب وكيل.</p>
+      <form id="agentApplyForm">
+        <label>الاسم الكامل<input name="name" required maxlength="80" minlength="2" autocomplete="name"></label>
+        <label>رقم التواصل<input name="phone" type="tel" dir="ltr" required maxlength="25" autocomplete="tel"></label>
+        <label>المدينة أو المنطقة (اختياري)<input name="area" maxlength="80" autocomplete="address-level2"></label>
+        <label hidden>الموقع<input name="website" autocomplete="off" tabindex="-1"></label>
+        <label class="recruit-consent"><input type="checkbox" name="consent" required> أوافق إن إدارة المتجر تستلم بياناتي وتتواصل معاي بخصوص الوكالة.</label>
+        <button type="submit" class="mini-btn">إرسال طلب الوكالة</button>
+        <p id="agentApplyStatus" role="status"></p>
+      </form>
+    </details>
+  </section>
   <p class="wrap home-announcement" id="homeAnnouncement" hidden></p>
   <main class="wrap" id="sections" aria-busy="true"><p id="catalogLoad" role="status">جارٍ تحميل المنتجات…</p><div class="grid catalog-skeleton" aria-hidden="true"><div><i></i><b></b><b></b></div><div><i></i><b></b><b></b></div><div><i></i><b></b><b></b></div><div><i></i><b></b><b></b></div></div></main>
   <p id="emptyMsg" class="empty wrap" hidden>لا توجد منتجات مطابقة لبحثك.</p>
@@ -372,8 +386,8 @@
       <div><button type="submit" value="cancel" class="mini-btn" id="storeConfirmCancel" autofocus>إلغاء</button><button type="submit" value="confirm" class="mini-btn od-primary" id="storeConfirmGo">تأكيد</button></div>
     </form>
   </dialog>
-  <script src="js/contacts.js?v=20261213ab"></script>
-  <script src="js/side-menu.js?v=20261213ab"></script>
-  <script src="js/app.js?v=20261213ab"></script>
+  <script src="js/contacts.js?v=20261213ac"></script>
+  <script src="js/side-menu.js?v=20261213ac"></script>
+  <script src="js/app.js?v=20261213ac"></script>
 </body>
 </html>

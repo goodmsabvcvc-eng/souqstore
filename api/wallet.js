@@ -139,7 +139,7 @@ function moveBalance(data, source, targetKey, units, actor, id) {
   return { balance: source.balance, toName: target.name, transferId: id };
 }
 
-const STATES = {new:['review','progress','cancelled'],review:['progress','cancelled'],progress:['complete','failed','cancelled'],failed:['review','progress','cancelled'],complete:[],cancelled:[]};
+const STATES = {new:['review','progress','complete','cancelled'],review:['progress','complete','cancelled'],progress:['complete','failed','cancelled'],failed:['review','progress','cancelled'],complete:[],cancelled:[]};
 function customerStageTimes(p){
   const times={};
   if(Array.isArray(p.audit))for(const entry of p.audit){
@@ -647,9 +647,27 @@ export default async function handler(req, res) {
       return;
     }
 
+    if(action==='apply_to_be_agent'){
+      const name=typeof body.name==='string'?body.name.trim():'',phone=typeof body.phone==='string'?body.phone.trim():'',area=typeof body.area==='string'?body.area.trim():'';
+      if(body.consent!==true||body.website||name.length<2||name.length>80||area.length>80||!/^\+?[0-9]{7,15}$/.test(phone)){res.status(400).json({ok:false,error:'fields'});return;}
+      const cfg=await readConfig();
+      if(cfg.agentProgram?.recruiting!==true){res.status(403).json({ok:false,error:'closed'});return;}
+      const time=Date.now(), id=randomUUID(), clean=phone.replace(/^\+/,'');
+      const result=await transact('agent application',async data=>{
+        if((await readConfig()).agentProgram?.recruiting!==true)return reject(403,'closed');
+        const rows=data.agentApplications||[];
+        if(rows.some(o=>o.phone.replace(/^\+/,'')===clean&&time-Date.parse(o.at)<7*86400000))return reject(409,'duplicate');
+        if(rows.length>=250||rows.filter(o=>time-Date.parse(o.at)<3600000).length>=20)return reject(429,'full');
+        (data.agentApplications||=[]).push({id,name,phone,area,at:new Date(time).toISOString()});return {};
+      });
+      if(result.abort){res.status(result.status).json(result.payload);return;}
+      res.status(200).json({ok:true});return;
+    }
+
     /* ---------- admin (owner + agents) ---------- */
     /* public directory for the وكلاءنا page: names + optional WhatsApp, no auth */
     if (action === "agents_public") {
+      const cfg=await readConfig();if(cfg.agentProgram?.directoryVisible===false){res.status(404).json({ok:false,error:'hidden'});return;}
       const { data } = await readData();
       res.status(200).json({ ok: true, agents: (data.agents || []).filter(function (x) { return x.public !== false; }).map(function (x) { return { name: x.name, phone: x.phone || "" }; }) });
       return;
@@ -664,6 +682,20 @@ export default async function handler(req, res) {
     }
     if (!authz) { res.status(401).json({ ok: false, error: "auth" }); return; }
     const perms = authz.perms;
+
+    if(action==='admin_agent_applications'||action==='admin_agent_application_delete'){
+      if(authz.role!=='owner'){res.status(403).json({ok:false,error:'perm'});return;}
+      if(action==='admin_agent_applications'){
+        const {data}=await readData();res.status(200).json({ok:true,rows:(data.agentApplications||[]).slice().reverse()});return;
+      }
+      if(typeof body.id!=='string'||!/^[-a-f0-9]{36}$/.test(body.id)){res.status(400).json({ok:false,error:'fields'});return;}
+      const result=await transact('remove agent application',data=>{
+        const rows=data.agentApplications||[], i=rows.findIndex(x=>x.id===body.id);
+        if(i<0)return reject(404,'missing');rows.splice(i,1);return {};
+      });
+      if(result.abort){res.status(result.status).json(result.payload);return;}
+      res.status(200).json({ok:true});return;
+    }
 
     /* ---------- agents management (owner only) ---------- */
     if (action === "admin_agents") {
@@ -911,7 +943,7 @@ export default async function handler(req, res) {
             if (message.split('\n').some(x=>blocked.has(x.trim()))) return reject(409,'duplicate_delivery');
             order.code=message;
           }
-          if(!promoted){ledger(account,old-units,'order_adjust',order.id,at);order.charge={paid:units,welcome:0,loyalty:0};}
+          if(!promoted&&units!==old){ledger(account,old-units,'order_adjust',order.id,at);order.charge={paid:units,welcome:0,loyalty:0};}
           Object.assign(order,{product:item.p.name,productEn:item.p.en?.name||undefined,productId:item.p.id,variant:item.v.name,variantEn:item.v.en?.name||undefined,vi:Number(body.vi),qty,price:units/100,costUsd:skuCost(data,item.p,item.v,qty),ref,delivery:mode});
           if (next==='complete') {order.deliveredAt=at;order.deliveredBy='المالك';rewardOrder(data,account,order,at);}
         }

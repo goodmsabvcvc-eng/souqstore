@@ -686,7 +686,8 @@
   function applyConfig(cfg) {
     state.config = cfg;
     applyBranding();
-    window.souqSideMenu($("#drawer .drawer-list"),cfg.sideMenu);
+    window.souqSideMenu($("#drawer .drawer-list"),cfg.sideMenu,cfg.agentProgram?.directoryVisible===false);
+    $("#agentRecruitment").hidden=cfg.agentProgram?.recruiting!==true;
     renderCurToggle();
     renderHero();
     renderSections();
@@ -1269,6 +1270,20 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     bindPressFeedback();drawerState(false);
+    $('#agentApplyForm').addEventListener('submit',async e=>{
+      e.preventDefault();const form=e.currentTarget,submit=form.querySelector('button'),msg=$('#agentApplyStatus');if(submit.disabled)return;
+      const fields=new FormData(form),phone=window.souqContacts.phone(fields.get('phone'));
+      if(!phone){msg.textContent=en('أدخل رقم تواصل صحيحاً.','Enter a valid phone number.');return;}
+      submit.disabled=true;msg.textContent=en('جارٍ الإرسال…','Sending…');
+      try{const result=await walletCall('apply_to_be_agent',{name:fields.get('name'),phone,area:fields.get('area'),website:fields.get('website'),consent:fields.has('consent')});
+        if(result.ok){form.reset();msg.textContent=en('تم استلام طلبك للمراجعة.','Your application was received.');}
+        else if(result.error==='duplicate'){msg.textContent=en('سبق استلام طلب بهذا الرقم مؤخراً.','A recent application already used this number.');}
+        else if(result.error==='closed'){msg.textContent=en('التقديم مغلق الآن.','Applications are closed.');}
+        else if(result.error==='fields'){msg.textContent=en('راجع الاسم ورقم التواصل.','Check your name and phone number.');}
+        else msg.textContent=en('تعذّر استلام الطلب. حاول لاحقاً.','Could not accept the application. Try again later.');
+      }catch{msg.textContent=en('تعذّر تأكيد الإرسال. حاول لاحقاً.','Could not confirm submission. Try again later.');}
+      finally{submit.disabled=false;}
+    });
     const top=$('.site-head');
   document.body.classList.add('shared-store-header');
     const bottom=$('#bnav');

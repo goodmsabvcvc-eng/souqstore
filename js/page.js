@@ -70,7 +70,7 @@
   wireExpander("pgGamesBtn", "pgGamesSub");
 
   fetch("/api/config").then(function (r) { return r.json(); }).then(function (cfg) {
-    window.souqSideMenu(drawer.querySelector('.drawer-list'),cfg?.sideMenu);
+    window.souqSideMenu(drawer.querySelector('.drawer-list'),cfg?.sideMenu,cfg?.agentProgram?.directoryVisible===false);
     var s = (cfg && cfg.store) || {};
     const main=document.querySelector('.page-main');
     if(main){const footer=document.createElement('footer');footer.className='store-contacts page-contacts';main.append(footer);window.souqContacts.render(footer,window.souqContacts.store(s));}
@@ -90,13 +90,15 @@
   /* public agents directory (وكلاءنا page) */
   var dir = document.getElementById("agentsDir");
   if (dir) {
-    fetch("/api/wallet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "agents_public" }) })
-      .then(function (r) { return r.json(); }).then(function (res) {
-        var list = (res && res.agents) || [];
-        dir.innerHTML = list.length ? list.map(function (a) {
-          var ph = a.phone ? ' <small style="display:block;color:var(--muted);margin-top:4px" dir="ltr">' + a.phone + "</small>" : "";
-          return '<div class="mini-item" style="margin-bottom:10px"><b>' + (a.name || "").replace(/</g, "&lt;") + "</b>" + ph + "</div>";
-        }).join("") : '<p>نعمل على بناء شبكة وكلاء معتمدين في مختلف المناطق، وسيتم إعلان قائمة الوكلاء هنا قريبا.</p>';
-      }).catch(function () { dir.innerHTML = '<p>تعذر تحميل القائمة حاليا.</p>'; });
+    fetch('/api/wallet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'agents_public'})}).then(async r=>{
+      if(r.status===404){location.replace('index.html');return null;}
+      if(!r.ok)throw Error();return r.json();
+    }).then(res=>{
+      if(!res)return;
+      const list=res.agents||[];dir.replaceChildren();
+      for(const row of list){const card=document.createElement('div'),label=document.createElement('b');card.className='mini-item';card.style.marginBottom='10px';label.textContent=row.name||'';card.append(label);if(row.phone){const phone=document.createElement('small');phone.dir='ltr';phone.textContent=row.phone;card.append(phone);}dir.append(card);}
+      if(!list.length)dir.textContent='نعمل على بناء شبكة وكلاء معتمدين في مختلف المناطق، وسيتم إعلان قائمة الوكلاء هنا قريبا.';
+      document.querySelector('#publicAgentsCard').hidden=false;
+    }).catch(()=>{dir.textContent='تعذر تحميل القائمة حاليا.';document.querySelector('#publicAgentsCard').hidden=false;});
   }
 })();

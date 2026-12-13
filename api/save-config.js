@@ -47,6 +47,7 @@ function validateConfig(c) {
   if (!c.store || typeof c.store.name !== "string" || typeof c.store.whatsapp !== "string") return "store";
   const validContacts=rows=>rows===undefined||(Array.isArray(rows)&&rows.length<=12&&rows.every(x=>x&&typeof x.label==='string'&&x.label.trim()&&x.label.length<=60&&typeof x.phone==='string'&&/^\+?[0-9]{7,15}$/.test(x.phone)));
   if(!validContacts(c.store.contacts))return 'contacts';
+  if(c.agentProgram!==undefined&&(!c.agentProgram||Array.isArray(c.agentProgram)||typeof c.agentProgram.directoryVisible!=='boolean'||typeof c.agentProgram.recruiting!=='boolean'))return 'agent_program';
   if(c.store.logo){
     const logo=c.store.logo;
     if(typeof logo!=='string'||logo.length>1024)return 'logo';

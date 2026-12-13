@@ -214,6 +214,8 @@
       loadCommercial();
       renderStockForm();
       loadWallet();
+      $('#agentDirectoryVisible').checked=cfg.agentProgram?.directoryVisible!==false;
+      $('#agentRecruiting').checked=cfg.agentProgram?.recruiting===true;
       if (role === "owner") walletAdmin("admin_agents").then(function (res) { if (res.ok) { window._agents = res.agents; var box = document.querySelector("#agentsList"); if (box) box.innerHTML = agentsHtml(res.agents); } });
       $("#saveBtn").disabled=false;
       status("تم تحميل المحتوى الحالي", "ok");
@@ -458,6 +460,7 @@
     $$(".cat-visible").forEach(el=>{cfg.categories[Number(el.dataset.i)].visible=el.checked;});
     cfg.home=collectHome();
     cfg.sideMenu=collectSideMenu();
+    cfg.agentProgram={directoryVisible:$('#agentDirectoryVisible').checked,recruiting:$('#agentRecruiting').checked};
     cfg.hero = {...cfg.hero,slides:[]};
     document.querySelectorAll(".hero-ed").forEach(function (ed) {
       var slide = {
@@ -533,6 +536,13 @@
     }).catch(function () { status("فشل الاتصال، حاول مرة أخرى", "bad"); });
   }
 
+  async function loadAgentApplications(){
+    const box=$('#agentApplications');box.textContent='جارٍ تحميل الطلبات…';
+    try{
+      const result=await walletAdmin('admin_agent_applications');if(!result.ok)throw Error();
+      box.innerHTML=result.rows.map(row=>'<article class="mini-item agent-app-row"><b>'+esc(row.name)+'</b><bdi dir="ltr">'+esc(row.phone)+'</bdi>'+(row.area?'<small>'+esc(row.area)+'</small>':'')+'<time>'+esc(String(row.at).slice(0,16).replace('T',' '))+'</time><button type="button" class="mini-btn danger" data-agent-app-delete="'+esc(row.id)+'">حذف الطلب</button></article>').join('')||'لا توجد طلبات وكالة بعد.';
+    }catch{box.textContent='تعذّر تحميل الطلبات.';}
+  }
   function walletAdmin(action, extra) {
     var payload = Object.assign({ action: action, password: password }, extra || {});
     return fetch("/api/wallet", {
@@ -791,10 +801,10 @@
   }
   function orderEditor(x){
     var st=x.status||"complete", final=st==="complete"||st==="cancelled";
-    var paths={new:["review","progress","cancelled"],review:["progress","cancelled"],progress:["complete","failed","cancelled"],failed:["review","progress","cancelled"]};
+    var paths={new:["review","progress","complete","cancelled"],review:["progress","complete","cancelled"],progress:["complete","failed","cancelled"],failed:["review","progress","cancelled"]};
     var products=(config?.products||[]).filter(function(p){return p.available!==false;});
     var selected=products.find(p=>p.id===x.productId);
-    var form='<form class="order-editor"><label class="admin-label">الحالة<select class="admin-input o-state">'+[st].concat(paths[st]||[]).map(k=>'<option value="'+esc(k)+'">'+esc(orderStates[k])+'</option>').join("")+'</select></label>';
+    var form='<form class="order-editor"><label class="admin-label">الحالة<select class="admin-input o-state">'+[st].concat(paths[st]||[]).map(k=>'<option value="'+esc(k)+'">'+esc(k==='complete'?'مكتمل / تم التسليم':orderStates[k])+'</option>').join("")+'</select></label>';
     if(!final){form+='<label class="admin-label">المنتج<select class="admin-input o-prod"><option value="">اختر المنتج</option>'+products.map(p=>'<option value="'+esc(p.id)+'"'+(p===selected?' selected':'')+'>'+esc(copy(p,"name"))+'</option>').join("")+'</select></label><label class="admin-label">الباقة<select class="admin-input o-var"></select></label>'
       +'<label class="admin-label">الكمية<input type="number" class="admin-input o-qty" min="1" max="25" value="'+esc(x.qty||1)+'"></label>'
       +'<label class="admin-label">إجمالي الطلب بالدولار<input type="number" class="admin-input o-price" step="0.01" min="0" value="'+esc(x.price)+'"></label>'
@@ -819,7 +829,7 @@
           e.preventDefault();var msg=form.querySelector(".o-msg"), btn=form.querySelector("button[type=submit]");if(btn.disabled)return;
           var get=(cls,f)=>form.querySelector(cls)?.value ?? f, status=get(".o-state"), qty=Number(get(".o-qty",o.qty||1)), price=Number(get(".o-price",o.price));
           if(status==="cancelled" && status!==o.status && !ask("إلغاء الطلب "+o.id+" وإرجاع المدفوع إلى رصيد المحفظة وأي مكافآت إلى رصيدها الأصلي؟"))return;
-          if(status==="complete" && status!==o.status && !ask("تأكيد إتمام الطلب "+o.id+"؟"))return;
+          if(status==="complete" && status!==o.status && !ask("تأكيد تسليم الطلب "+o.id+"؟ سيظهر للعميل كمكتمل، وتظهر له بيانات التسليم إن وجدت."))return;
           if(status!=="cancelled" && price!==o.price && !ask("تغيير إجمالي الطلب من $"+o.price+" إلى $"+price+" وتعديل رصيد العميل بالفرق؟"))return;
           btn.disabled=true;
           walletAdmin("admin_order_edit",{id:o.id,rev:o.rev||0,status,qty,price,delivery:get(".o-mode",o.delivery||"auto"),productId:get(".o-prod",o.productId),vi:Number(get(".o-var",o.vi||0)),ref:get(".o-ref",o.ref),reason:get(".o-reason"),note:get(".o-note"),delivered:get(".o-delivered")}).then(function(x){
@@ -842,6 +852,13 @@
       rows.insertAdjacentHTML('beforeend',contactRow());rows.lastElementChild.querySelector('input').focus();
     });
     $("#saveBtn").addEventListener("click", save);
+    $('#agentAppsRefresh').addEventListener('click',loadAgentApplications);
+    $('#agentApplications').addEventListener('click',async e=>{
+      const b=e.target.closest('[data-agent-app-delete]');if(!b||!ask('حذف طلب الوكالة من القائمة؟'))return;
+      b.disabled=true;
+      try{const result=await walletAdmin('admin_agent_application_delete',{id:b.dataset.agentAppDelete});if(result.ok){loadAgentApplications();return;}}catch{}
+      b.disabled=false;status('تعذّر تأكيد حذف الطلب. حدّث القائمة للتحقق.','bad');
+    });
 
     $("#addCatBtn").addEventListener("click", function () {
       config = collectConfig();

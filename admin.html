@@ -6,7 +6,7 @@
 <title>لوحة التحكم</title>
   <script>
   (function () {
-    var build = "20261213ab";
+    var build = "20261213ac";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -19,8 +19,8 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=20261213ab">
-  <script src="js/i18n.js?v=20261213ab"></script>
+<link rel="stylesheet" href="css/admin.css?v=20261213ac">
+  <script src="js/i18n.js?v=20261213ac"></script>
 </head>
 <body class="admin-body">
   <div class="admin-store-nav" id="adminLoginBrand"><a href="index.html" class="brand-name">أولاد فوزي ستور</a></div>
@@ -198,6 +198,12 @@
     <section class="admin-card" id="secAgents">
       <h2>الوكلاء</h2>
       <p class="admin-hint">الوكيل يظهر في صفحة "وكلاءنا" بالموقع، ويدخل لوحة التحكم بكلمة مرور خاصة به بالصلاحيات اللي تحددها فقط: تأكيد طلبات الشحن و/أو إدارة مخزون الأكواد. لا يستطيع تغيير الإعدادات أو الأسعار أو المنتجات.</p>
+      <fieldset class="product-order-fields"><legend>النشر واستقبال الطلبات</legend>
+        <p class="admin-hint">الخياران منفصلان. احفظ التعديلات لتطبيقهما. إخفاء الدليل ما بيحذف حسابات الوكلاء أو يغيّر صلاحياتهم.</p>
+        <label class="admin-label"><input type="checkbox" id="agentDirectoryVisible" checked> عرض صفحة وقائمة وكلاءنا</label>
+        <label class="admin-label"><input type="checkbox" id="agentRecruiting"> فتح تقديم طلبات الوكالة (مطلوب وكلاء)</label>
+        <details><summary>طلبات الوكالة الواردة</summary><button type="button" id="agentAppsRefresh" class="mini-btn">عرض أو تحديث الطلبات</button><div id="agentApplications" aria-live="polite"></div></details>
+      </fieldset>
       <div id="agentsList"></div>
       <div class="pm-row" style="margin-top:.5rem">
         <input class="admin-input" id="agName" placeholder="اسم الوكيل" style="flex:1.2;min-width:100px">
@@ -239,8 +245,8 @@
   </div>
 </div>
 
-<script src="js/contacts.js?v=20261213ab"></script>
-  <script src="js/side-menu.js?v=20261213ab"></script>
-  <script src="js/admin.js?v=20261213ab"></script>
+<script src="js/contacts.js?v=20261213ac"></script>
+  <script src="js/side-menu.js?v=20261213ac"></script>
+  <script src="js/admin.js?v=20261213ac"></script>
 </body>
 </html>
