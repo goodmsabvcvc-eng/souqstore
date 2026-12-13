@@ -511,8 +511,12 @@ window.souqLogo=(badge,value)=>{
 };
 function start(){
  const host=document.querySelector('.search-row,.page-head-in,.admin-store-nav')||document.body;
- const btn=document.createElement('button');btn.type='button';btn.className='cur-btn language-switch';btn.textContent=lang==='en'?'العربية':'English';btn.title=lang==='en'?'Switch to Arabic':'Switch to English';
- btn.addEventListener('click',()=>{localStorage.setItem('souq-language',lang==='en'?'ar':'en');location.reload();});host.appendChild(btn);
+ const btn=document.createElement('button');btn.type='button';btn.className='cur-btn language-switch';
+ const currency=host.querySelector('.cur-toggle'), compact=!!currency;
+ btn.textContent=compact?(lang==='en'?'ع':'EN'):(lang==='en'?'العربية':'English');
+ const switchLabel=lang==='en'?'Switch to Arabic':'التبديل إلى الإنجليزية';btn.title=switchLabel;btn.setAttribute('aria-label',switchLabel);
+ btn.addEventListener('click',()=>{localStorage.setItem('souq-language',lang==='en'?'ar':'en');location.reload();});
+ if(currency)currency.after(btn);else host.appendChild(btn);
  const admin=document.querySelector('.admin-topbar-actions');if(admin){const other=btn.cloneNode(true);other.addEventListener('click',()=>btn.click());admin.appendChild(other);}
  tree(document.body);document.title=tr(document.title);
  if(lang==='en')new MutationObserver(changes=>{for(const c of changes){if(c.type==='characterData')tree(c.target.parentElement);else if(c.type==='attributes')attributes(c.target);else for(const n of c.addedNodes)if(n.nodeType===1)tree(n);else if(n.nodeType===3)tree(n.parentElement);}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs});

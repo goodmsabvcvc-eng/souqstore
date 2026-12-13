@@ -391,6 +391,19 @@ export default async function handler(req, res) {
       return;
     }
 
+    if (action === "profile_update") {
+      const name=typeof body.name==='string'?body.name.trim().normalize('NFC'):'';
+      if(!name||Array.from(name).length>80||/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(name)||Object.keys(body).some(key=>!['action','pin','email','phone','name'].includes(key))){res.status(400).json({ok:false,error:'fields'});return;}
+      const r=await transact('Update customer profile name',data=>{
+        const a=authAccount(data,body);
+        if(!a)return reject(401,'auth');
+        a.name=name;
+        return {name:a.name};
+      });
+      if(r.abort){res.status(r.status).json(r.payload);return;}
+      res.status(200).json({ok:true,name:r.name});return;
+    }
+
     if (action === "google_auth") {
       const idToken = String(body.idToken || "");
       if (!idToken || idToken.length > 8192) { res.status(400).json({ ok: false, error: "token" }); return; }

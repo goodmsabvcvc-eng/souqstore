@@ -6,7 +6,7 @@
   <title>اولاد فوزي استور — كروت وشحن ألعاب</title>
   <script>
   (function () {
-    var build = "20261213r";
+    var build = "20261213s";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -20,8 +20,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261213r">
-  <script src="js/i18n.js?v=20261213r"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261213s">
+  <script src="js/i18n.js?v=20261213s"></script>
 </head>
 <body>
 
@@ -319,6 +319,14 @@
           <div class="acct-sec">
             <h4>بيانات الحساب</h4>
             <div id="profileList" class="mini-list"></div>
+            <button id="profileEdit" type="button" class="mini-btn profile-edit-btn">تعديل الاسم</button>
+            <form id="profileForm" class="profile-form" hidden>
+              <label for="profileName">الاسم المعروض</label>
+              <input id="profileName" class="acct-input" dir="auto" autocomplete="name" maxlength="80" required>
+              <p class="modal-note" id="profileLocked">بيانات تسجيل الدخول لا تتغير من هنا.</p>
+              <div><button type="submit" class="mini-btn od-primary" id="profileSave">حفظ الاسم</button><button type="button" class="mini-btn" id="profileCancel">إلغاء</button></div>
+            </form>
+            <p id="profileStatus" class="modal-note" role="status" hidden></p>
             <button id="acctOpenWallet" type="button" class="switch-btn">محفظتي</button>
           </div>
         </div>
@@ -342,6 +350,6 @@
     </div>
   </div>
 
-  <script src="js/app.js?v=20261213r"></script>
+  <script src="js/app.js?v=20261213s"></script>
 </body>
 </html>

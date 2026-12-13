@@ -776,6 +776,10 @@
     }).join('');
     var prof = $("#profileList");
     if (prof) {
+      $('#profileEdit').textContent=en('تعديل الاسم','Edit name');
+      $('label[for="profileName"]').textContent=en('الاسم المعروض','Display name');
+      $('#profileLocked').textContent=en('بيانات تسجيل الدخول لا تتغير من هنا.','Sign-in details cannot be changed here.');
+      $('#profileSave').textContent=en('حفظ الاسم','Save name');$('#profileCancel').textContent=en('إلغاء','Cancel');
       var pr = '<div class="mini-item"><b>' + esc(acctData.name) + "</b><small>الاسم</small></div>";
       if (acctData.email) pr += '<div class="mini-item"><b class="ltr">' + esc(acctData.email) + "</b><small>الإيميل</small></div>";
       if (acctData.phone) pr += '<div class="mini-item"><b class="ltr">' + esc(acctData.phone) + "</b><small>رقم الهاتف</small></div>";
@@ -824,6 +828,7 @@
   function closeAcct() { $("#acctModal").hidden = true; document.body.style.overflow = $("#modal").hidden ? "" : "hidden"; }
 
   function logout() {
+    $('#profileForm').hidden=true;$('#profileName').value='';$('#profileStatus').hidden=true;$('#profileStatus').textContent='';
     acct = null; acctData = null;
     localStorage.removeItem("souq_acct");
     updateBuyBtn();
@@ -1107,6 +1112,29 @@
       if(!value)return;
       try{await navigator.clipboard.writeText(value);if(orderSelection!==id)return;toast(en('تم النسخ','Copied'));const original=b.innerHTML;b.innerHTML=ic('check')+esc(en('تم النسخ','Copied'));b.disabled=true;setTimeout(()=>{b.innerHTML=original;b.disabled=false;},1300);}
       catch{toast(en('لم يتم النسخ. اضغط مطولاً لتحديد النص.','Copy failed. Press and hold to select the text.'));}
+    });
+    const profileForm=$('#profileForm'),profileName=$('#profileName'),profileSave=$('#profileSave'),profileStatus=$('#profileStatus');
+    let profileSaving=false;
+    const statusProfile=text=>{profileStatus.hidden=!text;profileStatus.textContent=text;};
+    $('#profileEdit').addEventListener('click',()=>{
+      if(!acctData||profileSaving)return;
+      statusProfile('');profileName.value=acctData.name||'';
+      profileForm.hidden=false;profileName.focus();
+    });
+    $('#profileCancel').addEventListener('click',()=>{profileForm.hidden=true;statusProfile('');$('#profileEdit').focus();});
+    profileForm.addEventListener('submit',async e=>{
+      e.preventDefault();if(!acct||profileSaving)return;
+      const name=profileName.value.trim();if(!name){profileName.focus();return;}
+      const owner=acct;profileSaving=true;profileSave.disabled=true;profileName.readOnly=true;$('#profileCancel').disabled=true;
+      profileForm.setAttribute('aria-busy','true');statusProfile(en('جارٍ الحفظ…','Saving…'));
+      try{
+        const result=await walletCall('profile_update',Object.assign(acctCred(),{name}));
+        if(owner!==acct)return;
+        if(!result.ok){statusProfile(result.error==='auth'?en('سجّل الدخول من جديد لحفظ الاسم.','Sign in again to save your name.'):en('تعذّر حفظ الاسم. راجع الاسم وحاول مرة أخرى.','Could not save your name. Check it and try again.'));return;}
+        ++refreshVersion;if(acctData){acctData={...acctData,name:result.name};renderAccount();}
+        profileForm.hidden=true;statusProfile(en('تم حفظ الاسم','Name saved'));$('#profileEdit').focus({preventScroll:true});refreshAccount();
+      }catch{if(owner===acct)statusProfile(en('تعذّر الاتصال. حاول مرة أخرى.','Could not connect. Try again.'));}
+      finally{profileSaving=false;profileSave.disabled=false;profileName.readOnly=false;$('#profileCancel').disabled=false;profileForm.removeAttribute('aria-busy');}
     });
     $("#toastUndo").addEventListener("click",()=>{const undo=undoAdd;undoAdd=null;undo?.();});
     applyTheme(localStorage.getItem("theme") || "light");

@@ -6,7 +6,7 @@
   <title>تحميل التطبيق</title>
   <script>
   (function () {
-    var build = "20261213r";
+    var build = "20261213s";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -19,8 +19,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261213r">
-  <script src="js/i18n.js?v=20261213r"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261213s">
+  <script src="js/i18n.js?v=20261213s"></script>
 </head>
 <body class="page-body">
   <main class="page-main wrap">
@@ -43,6 +43,6 @@
       <p>بعدها تجد أيقونة <b data-store>المتجر</b> في شاشتك الرئيسية وتدخل للمتجر بضغطة واحدة.</p>
     </div>
   </main>
-  <script src="js/page.js?v=20261213r"></script>
+  <script src="js/page.js?v=20261213s"></script>
 </body>
 </html>
