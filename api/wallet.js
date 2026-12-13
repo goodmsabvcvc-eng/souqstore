@@ -1,4 +1,4 @@
-import { createHash } from "crypto";
+import { createHash, randomUUID } from "crypto";
 
 const REPO = process.env.DATA_REPO || "goodmsabvcvc-eng/souqstore-data";
 const CONFIG_REPO = process.env.REPO || "goodmsabvcvc-eng/souqstore";
@@ -110,7 +110,82 @@ function authorizeAdmin(body, data) {
   const a = agents.find(function (x) { return x.passHash === agentHash(String(x.name), String(body.password || "")); });
   if (!a) return null;
   const perms = a.perms || {};
-  return { role: "agent", name: a.name, perms: { topups: !!perms.topups, stock: !!perms.stock, transfer: !!perms.transfer, view: true, accounts: false } };
+  return { role: "agent", id: a.id, name: a.name, perms: { topups: !!perms.topups, stock: !!perms.stock, transfer: !!perms.transfer, view: true, accounts: false } };
+}
+
+// A linked agent's grant is authoritative. Standalone customer grants remain intact.
+function transferPolicy(data, account) {
+  const matches = (data.agents || []).filter(agent => agent.walletAcct ? agent.walletAcct === account.acctNo : account.phone && agent.phone === account.phone);
+  if (matches.length && data.accounts.filter(x=>x.phone===account.phone).length!==1) return {managed:true,allowed:false};
+  return { managed: matches.length > 0, allowed: matches.length === 1 ? matches[0].perms?.transfer === true : matches.length === 0 && account.canTransfer === true };
+}
+function reject(status, error) { return { abort: true, status, payload: { ok:false, error } }; }
+function transferKey(body){return body.requestId == null ? randomUUID() : /^[0-9a-f-]{36}$/i.test(body.requestId) ? body.requestId : null;}
+function moveBalance(data, source, targetKey, units, actor, id) {
+  const previous=(data.transfers || []).find(x=>x.id===id && x.from===source.acctNo);
+  if(previous) return previous.targetKey === targetKey && Math.round(previous.amount*100) === units ? {balance:source.balance,toName:data.accounts.find(x=>x.acctNo===previous.to)?.name,transferId:id} : reject(409,'request_conflict');
+  const matches = data.accounts.filter(a => a.phone === targetKey || a.acctNo === targetKey);
+  const target = matches.length === 1 && matches[0];
+  if (!source.acctNo || !target?.acctNo || target === source) return reject(404, "recipient");
+  const from = Math.round(source.balance * 100), to = Math.round(target.balance * 100);
+  if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from < units || !Number.isSafeInteger(to + units)) return reject(400, "balance");
+  source.balance = (from - units) / 100;
+  target.balance = (to + units) / 100;
+  const at = new Date().toISOString();
+  const transfer = {id, from: source.acctNo, to: target.acctNo, amount: units / 100, actor, at, targetKey};
+  (data.transfers ||= []).push(transfer);
+  (source.transactions ||= []).push({type:"transfer_out", amount:-transfer.amount, note:"تحويل رصيد إلى " + target.name, transferId:id, at});
+  (target.transactions ||= []).push({type:"transfer_in", amount:transfer.amount, note:"تحويل رصيد من " + source.name, transferId:id, at});
+  return { balance: source.balance, toName: target.name, transferId: id };
+}
+
+const STATES = {new:['review','progress','cancelled'],review:['progress','cancelled'],progress:['complete','failed','cancelled'],failed:['review','progress','cancelled'],complete:[],cancelled:[]};
+function orderStatus(order) { return order.status || 'complete'; }
+function orderOwner(data, order) { return data.accounts.find(a => order.account ? a.acctNo === order.account : (a.phone || a.email) === order.phone); }
+function ledger(a, units, type, id, at) {
+  a.balance = (Math.round(a.balance * 100) + units) / 100;
+  if (units) (a.transactions ||= []).push({type,amount:units/100,note:'طلب ' + id,orderId:id,at});
+}
+function catalogItem(cfg, pid, vi) {
+  const p = (cfg.products || []).find(x => x.id === pid);
+  const v = Number.isInteger(vi) && p?.variants?.[vi];
+  return p && p.available !== false && v ? {p,v} : null;
+}
+function stockSlot(data, product, variant, create) {
+  if (create) data.stock ||= {};
+  if (!data.stock || ['__proto__','constructor','prototype'].includes(product) || ['__proto__','constructor','prototype'].includes(variant)) return null;
+  if (create && !Object.hasOwn(data.stock, product)) data.stock[product] = {};
+  const slot = Object.hasOwn(data.stock, product) && data.stock[product];
+  if (!slot || typeof slot !== 'object') return null;
+  if (create && !Object.hasOwn(slot,variant)) slot[variant]=[];
+  return Object.hasOwn(slot,variant) && Array.isArray(slot[variant]) ? slot[variant] : null;
+}
+function usedCodes(data) {
+  return new Set((data.purchases || []).flatMap(o => [...(o.codes || []), ...String(o.code || '').split('\n').map(x=>x.trim()).filter(Boolean)]));
+}
+function heldCodes(data) {return (data.purchases || []).flatMap(o => o.reservation?.codes || []);}
+function releaseReservation(data,order) {
+  const hold=order.reservation;
+  if (!hold) return;
+  const slot=stockSlot(data,hold.pid,hold.variant,true);
+  if(!slot) throw new Error('reservation');
+  slot.push(...hold.codes.filter(x=>!slot.includes(x)));
+  delete order.reservation;
+}
+function stockCounts(data) {
+  const used=new Set([...usedCodes(data),...heldCodes(data)]), out=Object.create(null);
+  for (const [pid, slots] of Object.entries(data.stock || {})) out[pid] = Object.fromEntries(Object.entries(slots || {}).map(([vn,codes])=>[vn,Array.isArray(codes)?[...new Set(codes)].filter(c=>!used.has(c)).length:0]));
+  return out;
+}
+function consumeCodes(data, pid, vn, qty) {
+  const slot=stockSlot(data,pid,vn,false);
+  if (!slot) return null;
+  const used=new Set([...usedCodes(data),...heldCodes(data)]);
+  const available=[...new Set(slot)].filter(c => !used.has(c));
+  if (available.length<qty) return null;
+  const selected=available.slice(0,qty);
+  slot.splice(0,slot.length,...slot.filter(c=>!selected.includes(c)));
+  return selected;
 }
 
 function publicAccount(a, data) {
@@ -121,12 +196,12 @@ function publicAccount(a, data) {
     email: a.email || "",
     acctNo: a.acctNo || "",
     balance: a.balance,
-    canTransfer: !!a.canTransfer,
+    canTransfer: transferPolicy(data, a).allowed,
     topups: data.topups.filter(function (t) { return t.phone === contact; }).map(function (t) {
       return { id: t.id, amount: t.amount, currency: t.currency, usd: t.usd, status: t.status, at: t.at };
     }).reverse(),
-    purchases: data.purchases.filter(function (p) { return p.phone === contact; }).map(function (p) {
-      return { id: p.id, product: p.product, variant: p.variant, code: p.code, price: p.price, at: p.at, ref: p.ref || "" };
+    purchases: data.purchases.filter(function (p) { return p.account ? p.account === a.acctNo : p.phone === contact; }).map(function (p) {
+      return { id: p.id, product: p.product, variant: p.variant, code: orderStatus(p) === "complete" ? (p.code || (p.codes || []).join("\n")) : "", price: p.price, at: p.at, ref: p.ref || "", status: orderStatus(p), qty: p.qty || 1, delivery: p.delivery || "auto", deliveredAt: p.deliveredAt || "" };
     }).reverse(),
     transactions: (a.transactions || []).slice(-40).reverse()
   };
@@ -180,15 +255,8 @@ export default async function handler(req, res) {
     }
 
     if (action === "stock") {
-      const { data } = await readData();
-      const counts = {};
-      Object.keys(data.stock || {}).forEach(function (pid) {
-        counts[pid] = {};
-        const g = data.stock[pid] || {};
-        Object.keys(g).forEach(function (vn) { counts[pid][vn] = (g[vn] || []).length; });
-      });
-      res.status(200).json({ ok: true, counts: counts });
-      return;
+      const {data}=await readData();
+      res.status(200).json({ok:true,counts:stockCounts(data)});return;
     }
 
     if (action === "login") {
@@ -284,56 +352,47 @@ export default async function handler(req, res) {
     }
 
     if (action === "buy") {
-      const cfg = await readConfig();
-      const p = (cfg.products || []).find(function (x) { return x.id === body.productId; });
-      if (!p || p.available === false || p.delivery !== "auto") { res.status(404).json({ ok: false, error: "product" }); return; }
-      const vi = parseInt(body.variant, 10);
-      const v = (p.variants || [])[vi];
-      if (!v) { res.status(404).json({ ok: false, error: "variant" }); return; }
-      const price = Math.round(((typeof v.sale === "number" && v.sale > 0 && v.sale < v.price) ? v.sale : v.price) * 100) / 100;
-      const r = await transact("buy", function (data) {
-        const a = authAccount(data, body);
-        if (!a) return { abort: true, status: 401, payload: { ok: false, error: "auth" } };
-        const stockArr = data.stock && data.stock[p.id] && data.stock[p.id][v.name];
-        if (!Array.isArray(stockArr) || !stockArr.length) return { abort: true, status: 409, payload: { ok: false, error: "nostock" } };
-        if (Math.round(a.balance * 100) < Math.round(price * 100)) return { abort: true, status: 402, payload: { ok: false, error: "balance", balance: a.balance } };
-        const code = stockArr.shift();
-        a.balance = Math.round((a.balance - price) * 100) / 100;
-        const ref = String(body.ref || "").slice(0, 80);
-        const id = "P" + (data.seq++);
-        const at = new Date().toISOString();
-        data.purchases.push({ id, phone: a.phone || a.email || "", product: p.name, variant: v.name, code, price, ref, at });
-        a.transactions = a.transactions || [];
-        a.transactions.push({ type: "buy", amount: -price, note: p.name + " — " + v.name, at });
-        return { code, balance: a.balance, id };
+      const item = catalogItem(await readConfig(), body.productId, Number(body.variant));
+      if (!item) { res.status(404).json({ok:false,error:"product"}); return; }
+      const {p,v}=item, qty=1;
+      const units=Math.round(((typeof v.sale === 'number' && v.sale>0 && v.sale<v.price) ? v.sale:v.price)*100);
+      const key=String(body.requestId || (p.delivery==='auto' ? randomUUID() : ''));
+      const manual=p.delivery !== 'auto', ref=String(body.ref || '').trim().slice(0,500);
+      if (!Number.isSafeInteger(units) || units<=0 || (manual && p.inputLabel && !ref) || !/^[0-9a-f-]{36}$/i.test(key)) { res.status(400).json({ok:false,error:"fields"}); return; }
+      const r=await transact('order create',function(data){
+        const account=authAccount(data,body);
+        if (!account || !account.acctNo) return reject(401,'auth');
+        const prev=data.purchases.find(o=>o.account===account.acctNo && o.requestId===key);
+        if (prev) return {id:prev.id, status:orderStatus(prev), code:orderStatus(prev)==='complete' ? prev.code : '', balance:account.balance};
+        if (body.requestId && body.expectedCents !== units) return reject(409,"price_changed");
+        if (Math.round(account.balance*100)<units) return reject(402,'balance');
+        const codes=manual ? [] : consumeCodes(data,p.id,v.name,qty);
+        if (!codes) return reject(409,'nostock');
+        const at=new Date().toISOString(), id='P'+(data.seq++);
+        const order={ id, requestId:key, account:account.acctNo, phone:account.phone || account.email, product:p.name, productId:p.id, variant:v.name, vi:Number(body.variant), qty, price:units/100, ref, at, status:manual?'new':'complete', delivery:manual?'manual':'auto', codes, code:codes.join('\n'), rev:1, audit:[] };
+        if (!manual) {order.deliveredAt=at;order.deliveredBy='النظام';}
+        order.audit.push({at,actor:'customer',kind:'created',status:order.status,price:order.price});
+        data.purchases.push(order);ledger(account,-units,'buy',id,at);
+        return {id, status:order.status, code:order.code, balance:account.balance};
       });
-      if (r.abort) { res.status(r.status).json(r.payload); return; }
-      res.status(200).json({ ok: true, code: r.code, balance: r.balance, id: r.id });
-      return;
+      if (r.abort) {res.status(r.status).json(r.payload);return;}
+      res.status(200).json({ok:true,...r});return;
     }
 
     if (action === "transfer") {
-      const amount = Math.round(Number(body.amount) * 100) / 100;
-      const to = String(body.to || "").replace(/[^0-9]/g, "");
-      if (!(amount > 0) || amount > 10000 || !to) { res.status(400).json({ ok: false, error: "fields" }); return; }
-      const r = await transact("transfer", function (data) {
-        const a = authAccount(data, body);
-        if (!a) return { abort: true, status: 401, payload: { ok: false, error: "auth" } };
-        if (!a.canTransfer) return { abort: true, status: 403, payload: { ok: false, error: "denied" } };
-        const b = findAccount(data, to);
-        if (!b || b.phone === a.phone) return { abort: true, status: 404, payload: { ok: false, error: "recipient" } };
-        if (a.balance < amount) return { abort: true, status: 400, payload: { ok: false, error: "balance" } };
-        const at = new Date().toISOString();
-        a.balance = Math.round((a.balance - amount) * 100) / 100;
-        b.balance = Math.round((b.balance + amount) * 100) / 100;
-        a.transactions = a.transactions || [];
-        b.transactions = b.transactions || [];
-        a.transactions.push({ type: "transfer_out", amount: -amount, note: "تحويل رصيد إلى " + b.name + " (" + (b.phone || b.email || b.acctNo || "") + ")", at: at });
-        b.transactions.push({ type: "transfer_in", amount: amount, note: "تحويل رصيد من " + a.name + " (" + (a.phone || a.email || a.acctNo || "") + ")", at: at });
-        return { balance: a.balance, toName: b.name };
+      const units = Math.round(Number(body.amount) * 100);
+      const to = String(body.to || "").trim();
+      if (!Number.isSafeInteger(units) || units <= 0 || units > 1000000 || !/^[0-9]{1,15}$/.test(to)) { res.status(400).json({ok:false,error:"fields"}); return; }
+      const id = transferKey(body);
+      if (!id) {res.status(400).json({ok:false,error:"fields"});return;}
+      const r = await transact("wallet transfer", function (data) {
+        const account = authAccount(data, body);
+        if (!account) return reject(401,"auth");
+        if (!transferPolicy(data, account).allowed) return reject(403,"denied");
+        return moveBalance(data, account, to, units, { kind:"wallet", account: account.acctNo }, id);
       });
       if (r.abort) { res.status(r.status).json(r.payload); return; }
-      res.status(200).json({ ok: true, balance: r.balance, toName: r.toName });
+      res.status(200).json({ ok:true, ...r });
       return;
     }
 
@@ -367,39 +426,33 @@ export default async function handler(req, res) {
     if (action === "agent_transfer") {
       if (authz.role !== "agent" || !perms.transfer) { res.status(403).json({ ok: false, error: "perm" }); return; }
       const amount = Math.round(Number(body.amount) * 100) / 100;
-      const to = String(body.to || "").replace(/[^0-9]/g, "");
+      const to = String(body.to || "").trim();
       const cfg = await readConfig();
       const code = String(body.currency || "USD").toUpperCase().slice(0, 5);
-      let rate = 1, label = "";
-      if (code === "SDG") { rate = cfg.currencies && cfg.currencies.rate > 0 ? cfg.currencies.rate : 1; label = "ج.س"; }
+      let rate = 1;
+      if (code === "SDG") { rate = cfg.currencies?.rate; if (!Number.isFinite(rate) || rate <= 0) { res.status(400).json({ok:false,error:"currency"}); return; } }
       else if (code !== "USD") {
         const list = cfg.currencies && Array.isArray(cfg.currencies.list) ? cfg.currencies.list : [];
         const f = list.find(function (x) { return x.code === code; });
         if (!f || !(f.rate > 0)) { res.status(400).json({ ok: false, error: "currency" }); return; }
-        rate = f.rate; label = f.name || f.code;
+        rate = f.rate;
       }
       const usd = Math.round((amount / rate) * 100) / 100;
-      if (!(usd > 0) || usd > 10000 || !to) { res.status(400).json({ ok: false, error: "fields" }); return; }
-      const orig = code !== "USD" ? (Math.abs(amount).toLocaleString("en-US") + " " + label + " ≈ $" + usd) : "";
+      if (!(usd > 0) || usd > 10000 || !/^[0-9]{1,15}$/.test(to)) { res.status(400).json({ ok: false, error: "fields" }); return; }
+      const id = transferKey(body);
+      if (!id) {res.status(400).json({ok:false,error:"fields"});return;}
       const r = await transact("agent transfer", function (data) {
-        const rec = (data.agents || []).find(function (x) { return x.name === authz.name; });
-        if (!rec || !rec.phone) return { abort: true, status: 400, payload: { ok: false, error: "no_wallet" } };
-        const src = findAccount(data, rec.phone);
-        if (!src) return { abort: true, status: 400, payload: { ok: false, error: "no_wallet" } };
-        const dst = findAccountAny(data, to);
-        if (!dst || dst === src) return { abort: true, status: 404, payload: { ok: false, error: "account" } };
-        if (src.balance < usd) return { abort: true, status: 400, payload: { ok: false, error: "balance" } };
-        const at = new Date().toISOString();
-        src.balance = Math.round((src.balance - usd) * 100) / 100;
-        dst.balance = Math.round((dst.balance + usd) * 100) / 100;
-        src.transactions = src.transactions || [];
-        dst.transactions = dst.transactions || [];
-        src.transactions.push({ type: "transfer_out", amount: -usd, note: "تحويل إلى محفظة " + dst.name + (orig ? " — " + orig : ""), at: at });
-        dst.transactions.push({ type: "transfer_in", amount: usd, note: "تحويل من الوكيل " + rec.name + (orig ? " — " + orig : ""), at: at });
-        return { balance: src.balance, toName: dst.name };
+        const check = authorizeAdmin(body, data);
+        if (!check || check.role !== "agent" || !check.perms.transfer) return reject(403,"perm");
+        const rec = (data.agents || []).find(x => x.id === check.id);
+        const wallets = rec?.walletAcct ? data.accounts.filter(x=>x.acctNo===rec.walletAcct) : rec?.phone ? data.accounts.filter(x=>x.phone===rec.phone) : [];
+        const source = wallets.length===1 && wallets[0];
+        if (!source) return reject(400,"no_wallet");
+        if (!transferPolicy(data, source).allowed) return reject(403,"perm");
+        return moveBalance(data, source, to, Math.round(usd * 100), { kind:"agent", agent:rec.id }, id);
       });
       if (r.abort) { res.status(r.status).json(r.payload); return; }
-      res.status(200).json({ ok: true, balance: r.balance, toName: r.toName });
+      res.status(200).json({ ok:true, ...r });
       return;
     }
 
@@ -414,6 +467,7 @@ export default async function handler(req, res) {
         data.agents = data.agents || [];
         let a = body.id ? data.agents.find(function (x) { return x.id === body.id; }) : null;
         if (!a) {
+          if (editing) return reject(404,"agent");
           if (data.agents.length >= 10) return { abort: true, status: 400, payload: { ok: false, error: "limit" } };
           if (data.agents.some(function (x) { return x.name === name; })) return { abort: true, status: 409, payload: { ok: false, error: "exists" } };
           a = { id: "G" + Date.now().toString(36), name: name, at: new Date().toISOString() };
@@ -421,8 +475,14 @@ export default async function handler(req, res) {
         } else if (data.agents.some(function (x) { return x.name === name && x.id !== a.id; })) {
           return { abort: true, status: 409, payload: { ok: false, error: "exists" } };
         }
+        if (editing && a.name!==name && !pass) return reject(400,"password_required");
         a.name = name;
         if (pass) a.passHash = agentHash(name, pass);
+        if (phone && data.agents.some(x => x.id !== a.id && x.phone === phone)) return reject(409,"agent_phone");
+        const wallets = phone ? data.accounts.filter(x=>x.phone===phone) : [];
+        if (body.transfer === true && wallets.length!==1) return reject(400,"no_wallet");
+        if (wallets.length===1 && (data.agents || []).some(x=>x.id!==a.id && x.walletAcct===wallets[0].acctNo)) return reject(409,"agent_phone");
+        a.walletAcct = wallets.length===1 ? wallets[0].acctNo : "";
         a.phone = phone;
         a.public = body.public !== false;
         a.perms = { topups: !!body.topups, stock: !!body.stock, transfer: !!body.transfer };
@@ -449,7 +509,7 @@ export default async function handler(req, res) {
       await ensureAcctNos();
       const { data } = await readData();
       const accounts = data.accounts.map(function (x) {
-        return { name: x.name, phone: x.phone || "", email: x.email || "", acctNo: x.acctNo || "", balance: x.balance, at: x.at || "", canTransfer: !!x.canTransfer, transactions: (x.transactions || []).slice(-30).reverse() };
+        return { name: x.name, phone: x.phone || "", email: x.email || "", acctNo: x.acctNo || "", balance: x.balance, at: x.at || "", canTransfer: transferPolicy(data, x).allowed, transferManaged: transferPolicy(data, x).managed, transactions: (x.transactions || []).slice(-30).reverse() };
       });
       const stock = {};
       let stockCodes = 0;
@@ -497,10 +557,73 @@ export default async function handler(req, res) {
       return;
     }
 
+    if (action === 'admin_orders' || action === 'admin_transfers') {
+      if (!perms.accounts) {res.status(403).json({ok:false,error:'perm'});return;}
+      const {data}=await readData();
+      const rows=action==='admin_orders' ? data.purchases : (data.transfers || []);
+      const offset=Math.min(1000000,Math.max(0,parseInt(body.offset,10)||0));
+      const page=rows.slice(Math.max(0,rows.length-offset-25),Math.max(0,rows.length-offset)).reverse();
+      res.status(200).json({ok:true,rows:action==='admin_orders'?page.map(({reservation,...o})=>({...o,reserved:reservation?.codes.length || 0})):page,total:rows.length,offset});return;
+    }
+    if (action === 'admin_order_edit') {
+      if (!perms.accounts) {res.status(403).json({ok:false,error:'perm'});return;}
+      const cfg=await readConfig();
+      const next=String(body.status || ''), reason=String(body.reason || '').trim().slice(0,250), note=String(body.note || '').trim().slice(0,500);
+      const qty=Number(body.qty), units=Math.round(Number(body.price)*100), mode=body.delivery;
+      if (!Object.hasOwn(STATES,next) || !reason || !Number.isSafeInteger(qty) || qty<1 || qty>25 || !Number.isSafeInteger(units) || units<0 || units>1000000 || !['auto','manual'].includes(mode)) {res.status(400).json({ok:false,error:'fields'});return;}
+      const r=await transact('order edit',function(data){
+        const order=data.purchases.find(o=>o.id===body.id);
+        if (!order) return reject(404,'order');
+        if ((order.rev || 0)!==body.rev) return reject(409,'stale');
+        const prior=orderStatus(order), before={status:prior,product:order.product,variant:order.variant,qty:order.qty||1,price:order.price,ref:order.ref||'',delivery:order.delivery||'auto'};
+        if (next!==prior && !STATES[prior].includes(next)) return reject(409,'transition');
+        const final=prior==='complete'||prior==='cancelled';
+        const item=!final && next!=='cancelled' && catalogItem(cfg,body.productId,Number(body.vi));
+        if (item && mode==='auto' && item.p.delivery!=='auto') return reject(400,'product');
+        if (!final && next!=='cancelled' && !item) return reject(400,'product');
+        const account=orderOwner(data,order), at=new Date().toISOString(), old=Math.round(order.price*100);
+        if (!final && (!account || !Number.isSafeInteger(old) || old<0)) return reject(409,'account');
+        if (!final && next==='cancelled') {
+          releaseReservation(data,order);
+          ledger(account,old,'refund',order.id,at); order.refunded=old/100;
+        } else if (!final) {
+          if (Math.round(account.balance*100)+old-units<0) return reject(402,'balance');
+          const ref=String(body.ref || '').trim().slice(0,500);
+          if (mode==='manual' && item.p.inputLabel && !ref && next==='complete') return reject(400,'ref');
+          const needsCodes=mode==='auto' && ['progress','complete'].includes(next);
+          if(order.reservation && (!needsCodes || order.reservation.pid!==item.p.id || order.reservation.variant!==item.v.name || order.reservation.codes.length!==qty)) releaseReservation(data,order);
+          if(needsCodes && !order.reservation){
+            const codes=consumeCodes(data,item.p.id,item.v.name,qty);
+            if(!codes) return reject(409,'nostock');
+            order.reservation={pid:item.p.id,variant:item.v.name,codes};
+          }
+          if(next==='complete' && mode==='auto'){
+            order.codes=order.reservation.codes; order.code=order.codes.join('\n'); delete order.reservation;
+          }
+          if (next==='complete' && mode==='manual') {
+            const message=String(body.delivered || '').trim().slice(0,1000);
+            const blocked=new Set([...usedCodes(data),...heldCodes(data),...Object.values(data.stock || {}).flatMap(x=>Object.values(x).flat())]);
+            if (message.split('\n').some(x=>blocked.has(x.trim()))) return reject(409,'duplicate_delivery');
+            order.code=message;
+          }
+          ledger(account,old-units,'order_adjust',order.id,at);
+          Object.assign(order,{product:item.p.name,productId:item.p.id,variant:item.v.name,vi:Number(body.vi),qty,price:units/100,ref,delivery:mode});
+          if (next==='complete') {order.deliveredAt=at;order.deliveredBy='المالك';}
+        }
+        order.status=next;order.rev=(order.rev||0)+1;
+        const after={status:next,product:order.product,variant:order.variant,qty:order.qty||1,price:order.price,ref:order.ref||'',delivery:order.delivery||'auto',refund:next==='cancelled'?order.refunded:undefined};
+        (order.audit ||= []).push({at,actor:'المالك',kind:'edit',reason,note,before,after});
+        return {order};
+      });
+      if(r.abort){res.status(r.status).json(r.payload);return;}
+      res.status(200).json({ok:true,...r});return;
+    }
+
     if (action === "admin_transfer_toggle") {
       if (!perms.accounts) { res.status(403).json({ ok: false, error: "perm" }); return; }
       const r = await transact("transfer toggle", function (data) {
-        const a = findAccount(data, String(body.phone || "").replace(/[^0-9]/g, ""));
+        const a = data.accounts.find(x => body.acct ? x.acctNo === body.acct : x.phone && x.phone === body.phone);
+        if (a && transferPolicy(data,a).managed) return reject(409,"agent_managed");
         if (!a) return { abort: true, status: 404, payload: { ok: false, error: "account" } };
         a.canTransfer = !!body.allow;
         return { canTransfer: a.canTransfer };
@@ -585,21 +708,41 @@ export default async function handler(req, res) {
       return;
     }
 
-    if (action === "admin_stock_add") {
-      if (!perms.stock) { res.status(403).json({ ok: false, error: "perm" }); return; }
-      const pid = String(body.productId || "");
-      const vn = String(body.variant || "").trim();
-      const codes = String(body.codes || "").split("\n").map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 500);
-      if (!pid || !vn || !codes.length) { res.status(400).json({ ok: false, error: "fields" }); return; }
-      const r = await transact("stock add " + pid, function (data) {
-        data.stock = data.stock || {};
-        data.stock[pid] = data.stock[pid] || {};
-        data.stock[pid][vn] = (data.stock[pid][vn] || []).concat(codes);
-        return { count: data.stock[pid][vn].length };
+    if (action === 'admin_stock_add' || action === 'admin_stock_withdraw' || action === 'admin_stock_info') {
+      if (!perms.stock) {res.status(403).json({ok:false,error:'perm'});return;}
+      const pid=String(body.productId || ''), vn=String(body.variant || '').trim();
+      const item=(await readConfig()).products.find(p=>p.id===pid && p.delivery==='auto' && (p.variants || []).some(v=>v.name===vn));
+      if (!item) {res.status(400).json({ok:false,error:'product'});return;}
+      if (action==='admin_stock_info') {
+        const {data}=await readData();
+        const used=(data.purchases || []).filter(o=>(o.productId===pid || (!o.productId && o.product===item.name)) && o.variant===vn && orderStatus(o)==='complete').reduce((n,o)=>n+((o.codes?.length)||(o.code?1:0)),0);
+        const audit=(data.stockAudit || []).filter(x=>x.pid===pid && x.variant===vn).slice(-50).reverse();
+        res.status(200).json({ok:true,available:stockCounts(data)[pid]?.[vn] || 0,used,reserved:(data.purchases || []).reduce((n,o)=>n+(o.reservation?.pid===pid && o.reservation.variant===vn ? o.reservation.codes.length : 0),0),audit});return;
+      }
+      const add=action==='admin_stock_add', lines=String(body.codes || '').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+      const qty=Number(body.qty), reason=String(body.reason || '').trim().slice(0,200);
+      if (add ? (!lines.length || lines.length>500 || lines.some(x=>x.length>500)) : (!Number.isSafeInteger(qty)||qty<1||qty>500||body.confirm!==true||!reason)) {res.status(400).json({ok:false,error:'fields'});return;}
+      const r=await transact(add?'stock add':'stock withdraw',function(data){
+        const caller=authorizeAdmin(body,data);
+        if (!caller?.perms.stock) return reject(403,'perm');
+        const slot=stockSlot(data,pid,vn,true);
+        if (!slot) return reject(400,'product');
+        const used=new Set([...usedCodes(data),...heldCodes(data)]), old=[...new Set(slot)].filter(x=>!used.has(x));
+        let changed=0;
+        if (add) {
+          const seen=new Set([...used,...Object.values(data.stock).flatMap(o=>Object.values(o).flat())]);
+          const fresh=[...new Set(lines)].filter(x=>!seen.has(x));
+          changed=fresh.length; slot.push(...fresh);
+        } else {
+          if(old.length<qty) return reject(409,'nostock');
+          const removed=new Set(old.slice(0,qty)); changed=qty;
+          slot.splice(0,slot.length,...slot.filter(x=>!removed.has(x)));
+        }
+        if(changed) (data.stockAudit ||= []).push({pid,variant:vn,qty:changed,kind:add?'add':'withdraw',reason:reason||undefined,actor:caller.name||'المالك',at:new Date().toISOString()});
+        return {count:stockCounts(data)[pid]?.[vn] || 0,changed,skipped:add?lines.length-changed:0};
       });
-      if (r.abort) { res.status(r.status).json(r.payload); return; }
-      res.status(200).json({ ok: true, count: r.count });
-      return;
+      if(r.abort){res.status(r.status).json(r.payload);return;}
+      res.status(200).json({ok:true,...r});return;
     }
 
     res.status(400).json({ ok: false, error: "action" });

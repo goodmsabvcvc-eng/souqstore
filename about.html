@@ -6,7 +6,7 @@
   <title>عن المتجر</title>
   <script>
   (function () {
-    var build = "20261213d";
+    var build = "20261213e";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261213d">
+  <link rel="stylesheet" href="css/style.css?v=20261213e">
 </head>
 <body class="page-body">
   <main class="page-main wrap">
@@ -37,11 +37,10 @@
       <ul>
         <li><b>تسليم فوري:</b> المنتجات الرقمية تصلك لحظيا داخل حسابك بعد الدفع من رصيد محفظتك.</li>
         <li><b>محفظتك الخاصة:</b> اشحن رصيدك عبر بنكك أو فوري واشتر في أي وقت.</li>
-        <li><b>دعم مباشر:</b> خدمة العملاء متاحة عبر واتساب لأي استفسار.</li>
+        <li><b>دعم مباشر:</b> راجع حالة طلبك من صفحة مشترياتي.</li>
       </ul>
-      <a class="page-wa" data-wa href="#" target="_blank" rel="noopener">تواصل معنا واتساب</a>
     </div>
   </main>
-  <script src="js/page.js?v=20261213d"></script>
+  <script src="js/page.js?v=20261213e"></script>
 </body>
 </html>

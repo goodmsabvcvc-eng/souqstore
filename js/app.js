@@ -72,35 +72,14 @@
     return best && onSale(best) ? best.price : null;
   }
 
-  /* ---------- whatsapp ---------- */
-  function waNum() { return (state.config.store.whatsapp || "").replace(/[^0-9]/g, ""); }
-  function waLink(text) { return "https://wa.me/" + waNum() + "?text=" + encodeURIComponent(text); }
-
-  /* ---------- branding ---------- */
   function applyBranding() {
     var s = state.config.store;
     document.title = s.name + " — " + s.slogan;
-    $("#brandName").textContent = s.name;
+    $("#brandName").textContent = "أولاد فوزي ستور";
     var bt = $("#brandTag"); if (bt) bt.textContent = s.slogan || "";
     $("#brandBadge").textContent = s.name.trim().charAt(0);
     $("#drawerBrand").textContent = s.name;
     $("#footNote").textContent = "جميع الحقوق محفوظة © " + s.name;
-    var wa = waLink("السلام عليكم، عندي استفسار عن " + s.name);
-    var fw = document.getElementById("footWa"); if (fw) fw.href = wa;
-    var sup = (s.support || "").replace(/[^0-9]/g, "");
-    var dSup = document.getElementById("dSupport");
-    if (dSup) dSup.href = sup ? "https://wa.me/" + sup + "?text=" + encodeURIComponent("السلام عليكم، أحتاج مساعدة خدمة العملاء في " + s.name) : wa;
-    ["footSupport"].forEach(function (id) {
-      var el = document.getElementById(id);
-      if (!el) return;
-      el.hidden = !sup;
-      if (sup) el.href = "https://wa.me/" + sup + "?text=" + encodeURIComponent("السلام عليكم، عندي استفسار فني عن " + s.name);
-    });
-    var fg = document.getElementById("authForgot");
-    if (fg) {
-      var fgBase = sup ? "https://wa.me/" + sup : wa.split("?")[0];
-      fg.href = fgBase + "?text=" + encodeURIComponent("السلام عليكم، نسيت كلمة المرور لحسابي في " + s.name + ". بيانات حسابي (الإيميل أو رقم الهاتف): ");
-    }
   }
 
   function updateAuthUI() {
@@ -142,7 +121,7 @@
         : "")
       + (mo ? '<span class="badge-sale">خصم ' + Math.round((1 - mp / mo) * 100) + "%</span>" : "")
       + (p.available === false ? '<span class="badge-soon">قريبا</span>' : '<div class="card-cta">اطلب الآن</div>')
-      + (p.delivery === "auto" ? '<span class="badge-auto">' + ic("bolt") + ' تسليم فوري</span>' : '<span class="badge-manual">' + ic("chat") + ' عبر واتساب</span>')
+      + (p.delivery === "auto" ? '<span class="badge-auto">' + ic("bolt") + ' تسليم فوري</span>' : '<span class="badge-manual">' + ic("chat") + ' تسليم يدوي</span>')
       + "</div>";
   }
 
@@ -175,7 +154,7 @@
     if (manuals.length) {
       anyVisible = true;
       html += '<section class="sec" id="sec-manual">'
-        + '<div class="sec-head"><span class="sec-title">' + ic("chat") + ' الطلب عبر واتساب</span><small class="sec-sub">اطلب وبيتم التنفيذ معك يدويا عبر واتساب</small></div>'
+        + '<div class="sec-head"><span class="sec-title">' + ic("chat") + ' التسليم اليدوي</span><small class="sec-sub">اطلب من رصيدك وتابع الحالة من حسابك</small></div>'
         + groupByCat(manuals) + "</section>";
     }
     $("#sections").innerHTML = html;
@@ -280,6 +259,8 @@
     tile.className = "modal-tile tile-img";
     tile.innerHTML = '<img src="' + esc(prodImg(p)) + '" alt="' + esc(p.name) + '">';
     $("#mName").textContent = p.name;
+    $("#mOrderMsg").hidden = true;
+    $("#mInput").value = "";
     $("#mDesc").textContent = p.note || "";
     $("#mDescWrap").hidden = !(p.note && p.note.trim());
     var sim = $("#mSim"), simRow = $("#mSimRow");
@@ -299,9 +280,6 @@
     var hasInput = p.delivery !== "auto" && !!(p.inputLabel && p.inputLabel.trim());
     $("#mInputWrap").hidden = !hasInput;
     if (hasInput) { $("#mInputLabel").textContent = p.inputLabel; $("#mInput").value = ""; $("#mInput").placeholder = p.inputLabel; }
-    var isAuto = p.delivery === "auto";
-    $("#mAdd").hidden = isAuto;
-    $("#mOrder").hidden = isAuto;
     renderVariants();
     updateBuyBtn();
     $("#modal").hidden = false;
@@ -351,7 +329,6 @@
         stockEl.hidden = true;
       }
     }
-    updateOrder();
     updateBuyBtn();
   }
   function curName() {
@@ -360,25 +337,13 @@
     var f = curList().filter(function (x) { return x.code === state.cur; })[0];
     return f ? f.name : state.cur;
   }
-  function orderText(p, v, idVal) {
-    var msg = "السلام عليكم، أريد طلب:\n" + p.name;
-    if (v) msg += "\nالباقة: " + v.name + "\nالسعر: " + fmtMain(effPrice(v)) + " (" + curName() + ")";
-    if (idVal) msg += "\n" + (p.inputLabel || "المعرف") + ": " + idVal;
-    return msg;
-  }
-  function updateOrder() {
-    var p = state.product;
-    if (!p) return;
-    var v = (p.variants || [])[state.variant];
-    $("#mOrder").href = waLink(orderText(p, v, $("#mInput").value.trim()));
-  }
   function hideLayers() {
     $("#cartDrawer").hidden = true; $("#drawer").hidden = true; $("#drawerOverlay").hidden = true;
     $("#modal").hidden = true; state.product = null; document.body.style.overflow = "";
   }
   function closeModal() { hideLayers(); if (history.state && history.state.souqLayer === "modal") history.back(); }
   function openDrawer(restored) {
-    closeAcct(); hideLayers();
+    closeAcct(); hideLayers(); $("#codeModal").hidden=true;
     $("#drawer").hidden = false; $("#drawerOverlay").hidden = false;
     if (!restored) {
       var method = history.state && history.state.souqLayer ? "replaceState" : "pushState";
@@ -393,16 +358,6 @@
     $("#cartCount").hidden = n === 0;
     $("#cartCount").textContent = n;
   }
-  function addToCart() {
-    var p = state.product;
-    var v = (p.variants || [])[state.variant];
-    if (!v) return;
-    var idVal = $("#mInput").value.trim();
-    if (p.inputLabel && !idVal) { $("#mInput").focus(); return; }
-    state.cart.push({ pid: p.id, name: p.name, icon: p.icon, vname: v.name, price: effPrice(v), ref: idVal });
-    saveCart(); renderCart();
-    closeModal(); toast("أضيف إلى السلة");
-  }
   function renderCart() {
     var html = "";
     if (!state.cart.length) html = '<p class="cart-empty">السلة فارغة حاليا.</p>';
@@ -415,12 +370,6 @@
     $("#cartItems").innerHTML = html;
     var total = state.cart.reduce(function (s, it) { return s + it.price; }, 0);
     $("#cartTotal").textContent = state.cart.length ? fmtMain(total) + " (" + fmtAlt(total) + ")" : "—";
-    var lines = ["السلام عليكم، أريد إتمام طلب من " + state.config.store.name + ":"];
-    state.cart.forEach(function (it, i) {
-      lines.push((i + 1) + ") " + it.name + " — " + it.vname + " — " + fmtMain(it.price) + (it.ref ? " (" + it.ref + ")" : ""));
-    });
-    if (state.cart.length) lines.push("الإجمالي: " + fmtMain(total) + " (" + curName() + ")");
-    $("#cartCheckout").href = waLink(lines.join("\n"));
   }
   function openCart() { renderCart(); $("#cartDrawer").hidden = false; $("#drawerOverlay").hidden = false; history.pushState({ souqLayer: "cart" }, ""); }
   function closeAll() { hideLayers(); if (history.state && history.state.souqLayer) history.back(); }
@@ -523,6 +472,7 @@
     renderCatCards();
     renderBest();
     renderHomeWallet();
+    renderCartBadge();
     renderCart();
   }
 
@@ -606,11 +556,12 @@
         + '<div class="w-stat"><small>عدد العمليات</small><b>' + txAll.length + '</b></div>'
       : "";
     $("#transferSec").hidden = !acctData.canTransfer;
-    var ph = acctData.purchases || [];
+    var ph = acctData.purchases || [], states={new:"جديد",review:"قيد المراجعة",progress:"قيد التنفيذ",complete:"مكتمل",cancelled:"ملغي",failed:"فشل التسليم"};
     $("#purchasesList").innerHTML = ph.length ? ph.map(function (p) {
       return '<div class="mini-item"><b>' + esc(p.product) + " — " + esc(p.variant) + "</b>"
-        + '<span class="code-line">' + esc(p.code) + "</span>"
-        + "<small>$" + p.price + " · " + (p.at || "").slice(0, 10) + "</small></div>";
+        + "<small>" + esc(p.id) + " · " + esc(states[p.status] || states.complete) + " · الكمية " + esc(p.qty || 1) + "</small>"
+        + (p.code ? '<div class="code-line" style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(p.code) + "</div>" : "")
+        + "<small>" + fmtMain(p.price) + " · " + (p.at || "").slice(0, 10) + (p.deliveredAt ? " · تم التسليم " + esc(p.deliveredAt.slice(0, 16).replace("T", " ")) : "") + "</small></div>";
     }).join("") : '<p class="modal-note">لا مشتريات بعد. المنتجات ذات التسليم الفوري تظهر أكوادها هنا.</p>';
 
     var tx = acctData.transactions || [];
@@ -632,7 +583,7 @@
   }
 
   function openAcct(goto) {
-    goto = goto || "wallet";
+    goto = typeof goto === "string" ? goto : "wallet";
     var td = $("#topupDone"); if (td) td.hidden = true;
     document.querySelectorAll(".wallet-actions button").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-goto") === goto); });
     var pw = $("#panelWallet"); if (pw) pw.hidden = goto !== "wallet";
@@ -810,10 +761,11 @@
     if (!state.product) { btn.hidden = true; return; }
     var v = (state.product.variants || [])[state.variant];
     var auto = state.product.delivery === "auto";
-    $("#mFulfill").textContent = auto ? "تسليم فوري: يصلك الكود لحظيا في حسابك" : "تسليم يدوي: يتم تنفيذ طلبك عبر واتساب";
+    $("#mFulfill").textContent = auto ? "تسليم فوري: يصلك الكود لحظيا في حسابك" : "تسليم يدوي: تابع حالة طلبك من مشترياتي";
     $("#mFulfill").className = "fulfill-badge " + (auto ? "auto" : "manual");
-    if (!v || !auto) { btn.hidden = true; return; }
-    if (!acct) { btn.hidden = false; btn.disabled = false; btn.textContent = "سجل الدخول للشراء الفوري من رصيدك"; return; }
+    if (!v) { btn.hidden = true; return; }
+    if (purchasePending) return;
+    if (!acct) { btn.hidden = false; btn.disabled = false; btn.textContent = "سجل الدخول للشراء من رصيدك"; return; }
     btn.hidden = false;
     var stock = variantStock(state.product, v);
     if (stock === 0) {
@@ -824,33 +776,37 @@
     var bal = acctData ? acctData.balance : 0;
     if (bal >= effPrice(v)) {
       btn.disabled = false;
-      btn.textContent = "شراء فوري من رصيدك — " + fmtMain(effPrice(v));
+      btn.textContent = (auto ? "شراء فوري — " : "طلب من رصيدك — ") + fmtMain(effPrice(v));
     } else {
       btn.disabled = true;
-      btn.textContent = "رصيدك غير كافٍ للشراء الفوري — اشحن رصيدك";
+      btn.textContent = "رصيدك غير كافٍ للشراء — اشحن رصيدك";
     }
   }
 
+  var purchasePending = false, pendingRequest = null;
   function buyNow() {
+    if (purchasePending) return;
     if (!acct) { openAcct(); return; }
-    var p = state.product;
-    var v = (p.variants || [])[state.variant];
+    var p=state.product, v=p && (p.variants || [])[state.variant];
     if (!v) return;
-    var btn = $("#mBuy");
-    btn.disabled = true;
-    btn.textContent = "جارٍ تنفيذ الشراء…";
-    walletCall("buy", Object.assign(acctCred(), { productId: p.id, variant: state.variant, ref: $("#mInput").value.trim() })).then(function (res) {
-      if (res.ok) {
-        closeModal();
-        $("#codeProduct").textContent = p.name + " — " + v.name;
-        $("#codeValue").textContent = res.code;
-        $("#codeModal").hidden = false;
+    var btn=$("#mBuy"), msg=$("#mOrderMsg"), ref=$("#mInput").value.trim(), vi=state.variant;
+    if (p.delivery!=="auto" && p.inputLabel && !ref) { $("#mInput").focus(); msg.textContent="أكمل بيانات الطلب."; msg.hidden=false; return; }
+    var signature=JSON.stringify([acct.email || acct.phone,p.id,vi,ref]);
+    if (pendingRequest && pendingRequest.signature!==signature) { msg.textContent="تحقق من مشترياتك قبل طلب منتج آخر. نتيجة الطلب السابق غير مؤكدة."; msg.hidden=false; return; }
+    if (!pendingRequest && !confirm("تأكيد شراء " + p.name + " · " + v.name + " مقابل " + fmtMain(effPrice(v)) + " من رصيدك؟")) return;
+    pendingRequest ||= {signature:signature,id:crypto.randomUUID()};
+    purchasePending=true;btn.disabled=true;btn.textContent="جارٍ تنفيذ الطلب…";msg.hidden=true;
+    walletCall("buy",Object.assign(acctCred(),{productId:p.id,variant:vi,ref:ref,requestId:pendingRequest.id,expectedCents:Math.round(effPrice(v)*100)})).then(function(res){
+      if(res.ok){
+        pendingRequest=null;closeModal();
+        if(res.status==="complete" && res.code){ $("#codeProduct").textContent=p.name+" · "+v.name;$("#codeValue").textContent=res.code;$("#codeModal").hidden=false; }
+        else{openAcct("purchases");toast("تم تسجيل طلبك "+res.id);}
         refreshAccount();
-      } else {
-        btn.textContent = res.error === "nostock" ? "نفد المخزون حاليا" : "تعذر الشراء، حاول مجددا";
-        setTimeout(updateBuyBtn, 2500);
+      }else{
+        if(["balance","nostock","auth","fields","product","price_changed"].includes(res.error)) pendingRequest=null;
+        msg.textContent=res.error==="nostock"?"نفد المخزون حاليا.":res.error==="balance"?"الرصيد لا يكفي.":res.error==="price_changed"?"السعر تغيّر. حدّث الصفحة وراجع السعر قبل الطلب.":"تعذر تأكيد الطلب. راجع مشترياتك قبل المحاولة.";msg.hidden=false;
       }
-    }).catch(function () { btn.textContent = "فشل الاتصال، حاول مجددا"; setTimeout(updateBuyBtn, 2500); });
+    }).catch(function(){msg.textContent="تعذر تأكيد النتيجة. راجع مشترياتك ثم أعد المحاولة لنفس الطلب إن لزم.";msg.hidden=false;}).finally(function(){purchasePending=false;updateBuyBtn();});
   }
 
   function applyTheme(theme) {
@@ -927,8 +883,6 @@
       state.variant = parseInt(b.getAttribute("data-i"), 10) || 0;
       renderVariants();
     });
-    $("#mInput").addEventListener("input", updateOrder);
-    $("#mAdd").addEventListener("click", addToCart);
     $("#modalClose").addEventListener("click", closeModal);
     $("#modal").addEventListener("click", function (e) { if (e.target === $("#modal")) closeModal(); });
 
@@ -985,7 +939,7 @@
       var el = document.getElementById("cat-" + b.getAttribute("data-cat"));
       if (el) setTimeout(function () { el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
     });
-    ["modalMenu", "acctMenu"].forEach(function (id) {
+    ["modalMenu", "acctMenu", "codeMenu", "cartMenu"].forEach(function (id) {
       $("#" + id).addEventListener("click", function () { openDrawer(); });
     });
     var hrBtn = $("#headRegister");
@@ -1009,27 +963,35 @@
       if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(n).then(done).catch(done); }
       else { var t = document.createElement("textarea"); t.value = n; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e) {} t.remove(); done(); }
     });
+    var walletTransferRequest = null;
     $("#trGo").addEventListener("click", function () {
-      var to = $("#trTo").value.replace(/[^0-9]/g, "");
+      var to = $("#trTo").value.trim();
       var amount = parseFloat($("#trAmount").value);
       var msg = $("#trMsg");
       msg.hidden = true;
-      if (!to || !(amount > 0)) { msg.textContent = "اكتب رقم هاتف المستلم والمبلغ."; msg.hidden = false; return; }
+      if (!/^[0-9]{1,15}$/.test(to) || !(amount > 0)) { msg.textContent = "اكتب رقم هاتف المستلم والمبلغ."; msg.hidden = false; return; }
       var btn = $("#trGo");
+      if (btn.disabled) return;
+      var sig=JSON.stringify([acct?.email || acct?.phone,to,amount]);
+      if (walletTransferRequest && walletTransferRequest.sig!==sig) {msg.textContent="راجع السجل لحسم التحويل السابق أولا.";msg.hidden=false;return;}
+      if (!walletTransferRequest && !confirm("تأكيد تحويل $"+amount+" إلى الحساب أو الهاتف "+to+"؟")) return;
+      walletTransferRequest ||= {sig,id:crypto.randomUUID()};
       btn.disabled = true; btn.textContent = "جارٍ الإرسال…";
-      walletCall("transfer", Object.assign(acctCred(), { to: to, amount: amount })).then(function (res) {
+      walletCall("transfer", Object.assign(acctCred(), { to: to, amount: amount, requestId:walletTransferRequest.id })).then(function (res) {
         btn.disabled = false; btn.textContent = "إرسال التحويل";
         if (res.ok) {
-          msg.textContent = "تم التحويل إلى " + (res.toName || to) + ".";
+          walletTransferRequest=null;
+          msg.textContent = "تم التحويل إلى " + (res.toName || to) + ". المرجع: " + (res.transferId || "");
           $("#trTo").value = ""; $("#trAmount").value = "";
           refreshAccount();
         } else {
+          if (["recipient","balance","denied","auth","fields"].includes(res.error)) walletTransferRequest=null;
           msg.textContent = res.error === "recipient" ? "الرقم غير مسجل في المتجر." : res.error === "balance" ? "رصيدك غير كافٍ لهذا التحويل." : res.error === "denied" ? "صلاحية التحويل غير مفعلة لحسابك — تواصل مع المتجر." : "تعذر التحويل، حاول مجددا.";
         }
         msg.hidden = false;
       }).catch(function () {
         btn.disabled = false; btn.textContent = "إرسال التحويل";
-        msg.textContent = "فشل الاتصال."; msg.hidden = false;
+        msg.textContent = "تعذر تأكيد النتيجة. راجع السجل أو أعد نفس الطلب."; msg.hidden = false;
       });
     });
     $("#tpMethods").addEventListener("click", function (e) {

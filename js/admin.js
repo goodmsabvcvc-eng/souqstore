@@ -46,7 +46,7 @@
     var at = document.getElementById("secAgentTransfer");
     if (at) at.hidden = !(role === "agent" && perms.transfer);
     if (role === "owner") return;
-    ["secSettings", "secCurrency", "secDesign", "secCats", "secProducts", "secAgents"].forEach(function (id) {
+    ["secSettings", "secCurrency", "secDesign", "secCats", "secProducts", "secAgents", "secOrders", "secTransfers"].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.hidden = true;
     });
@@ -64,6 +64,7 @@
         perms = res.perms || perms;
         window._wallet = res;
         $("#loginView").hidden = true;
+        $("#adminLoginBrand").hidden = true;
         $("#editorView").hidden = false;
         applyRole();
         if (role === "owner") loadConfig();
@@ -137,7 +138,6 @@
       config = cfg;
       $("#edName").value = cfg.store.name || "";
       $("#edSlogan").value = cfg.store.slogan || "";
-      $("#edWa").value = cfg.store.whatsapp || "";
       $("#edSupport").value = cfg.store.support || "";
       $("#edTopupWarn").value = cfg.store.topupWarning || "";
       $("#edTopupEta").value = cfg.store.topupEta || "";
@@ -243,7 +243,7 @@
         + '<label class="admin-label">اسم المنتج</label><input class="admin-input p-name" value="' + esc(p.name) + '">'
         + '<label class="admin-label">القسم</label><select class="admin-input p-cat">' + catOpts + "</select>"
         + '<label class="admin-label">طريقة التسليم</label><select class="admin-input p-delivery">'
-        + '<option value="manual"' + (p.delivery === "auto" ? "" : " selected") + '>يدوي — الطلب عبر واتساب</option>'
+        + '<option value="manual"' + (p.delivery === "auto" ? "" : " selected") + '>يدوي — من لوحة الطلبات</option>'
         + '<option value="auto"' + (p.delivery === "auto" ? " selected" : "") + '>تلقائي — كود فوري من المخزون</option></select>'
         + '<label class="admin-label">صورة المنتج (اختياري — إن تركتها فارغة تظهر صورة القسم)</label>'
         + '<div class="prod-row">'
@@ -279,7 +279,6 @@
     var cfg = JSON.parse(JSON.stringify(config));
     cfg.store.name = $("#edName").value.trim();
     cfg.store.slogan = $("#edSlogan").value.trim();
-    cfg.store.whatsapp = $("#edWa").value.replace(/[^0-9]/g, "");
     cfg.store.support = $("#edSupport").value.replace(/[^0-9]/g, "");
     cfg.store.topupWarning = $("#edTopupWarn").value.trim().slice(0, 200);
     cfg.store.topupEta = $("#edTopupEta").value.trim().slice(0, 60);
@@ -370,6 +369,7 @@
       renderSales(res.purchases || []);
       window._stock = res.stock || {};
       updateStockCount();
+      if (role === "owner") { loadOrders(); loadTransfers(); }
     });
   }
 
@@ -398,7 +398,7 @@
     var buys = (w.purchases || []).filter(function (p) { return p.phone === contact; });
     var html = '<div class="ad-head"><b>' + escHtml(a.name) + "</b> <small>" + escHtml(a.phone || a.email || "") + (a.acctNo ? " · حساب " + escHtml(a.acctNo) : "") + "</small>"
       + '<span class="t-usd">$' + escHtml(a.balance) + "</span>"
-      + '<button class="mini-btn' + (a.canTransfer ? " danger" : "") + '" id="adTransfer">' + (a.canTransfer ? "إيقاف صلاحية التحويل" : "منح صلاحية التحويل") + "</button>"
+      + (a.transferManaged ? '<small class="admin-hint">صلاحية التحويل تُدار من قسم الوكلاء</small>' : '<button class="mini-btn' + (a.canTransfer ? " danger" : "") + '" id="adTransfer">' + (a.canTransfer ? "إيقاف صلاحية التحويل" : "منح صلاحية التحويل") + "</button>")
       + '<button class="mini-btn ghost" id="adClose">إغلاق</button></div>';
     html += '<div class="ad-adjust">'
       + '<input class="admin-input" id="adAmount" inputmode="decimal" dir="ltr" placeholder="المبلغ" style="max-width:110px">'
@@ -430,7 +430,7 @@
     box.hidden = false;
     box.scrollIntoView({ block: "start", behavior: "smooth" });
     $("#adClose").addEventListener("click", function () { box.hidden = true; });
-    $("#adTransfer").addEventListener("click", function () {
+    if ($("#adTransfer")) $("#adTransfer").addEventListener("click", function () {
       walletAdmin("admin_transfer_toggle", Object.assign({ allow: !a.canTransfer }, idKey)).then(function (res) {
         if (!res.ok) return;
         walletAdmin("admin_state").then(function (st) {
@@ -545,25 +545,80 @@
     }).join("");
     updateStockCount();
   }
-  function updateStockCount() {
-    var s = window._stock || {};
-    var pid = $("#stockProduct").value, vn = $("#stockVariant").value;
-    var n = s[pid] && s[pid][vn] ? s[pid][vn] : 0;
-    $("#stockCount").textContent = "المخزون الحالي لهذه الباقة: " + n + " كود";
+  function stockKey(){return {productId:$("#stockProduct").value,variant:$("#stockVariant").value};}
+  function updateStockCount(){
+    if(!perms.stock) return;
+    var key=stockKey(); if(!key.productId || !key.variant) return;
+    walletAdmin("admin_stock_info",key).then(function(r){
+      if(JSON.stringify(key)!==JSON.stringify(stockKey())) return;
+      if(!r.ok){$("#stockCount").textContent="تعذر قراءة المخزون.";return;}
+      $("#stockCount").textContent="متاح: " + r.available + " · مستخدم: " + r.used + " · محجوز: " + r.reserved;
+      $("#stockAudit").innerHTML=r.audit.map(function(x){return '<p class="admin-hint">'+esc(x.kind==="add"?"إضافة":"سحب")+' '+esc(x.qty)+' · '+esc(x.actor)+' · '+esc(x.at)+' '+esc(x.reason||"")+'</p>';}).join("")||"لا عمليات مسجلة لهذه الباقة.";
+    }).catch(function(){$("#stockCount").textContent="تعذر قراءة المخزون.";});
   }
-
-  function stockAdd() {
-    var codes = $("#stockCodes").value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
-    if (!codes.length) { $("#stockMsg").textContent = "أدخل كودا واحدا على الأقل."; return; }
-    walletAdmin("admin_stock_add", { productId: $("#stockProduct").value, variant: $("#stockVariant").value, codes: codes.join("\n") }).then(function (res) {
-      if (res.ok) {
-        $("#stockMsg").textContent = "تمت الإضافة ✓ المخزون الآن: " + res.count;
-        $("#stockCodes").value = "";
-        loadWallet();
-      } else {
-        $("#stockMsg").textContent = "فشلت الإضافة، حاول مجددا.";
-      }
-    });
+  function stockWrite(mode){
+    var msg=$("#stockMsg"), key=stockKey(), add=mode==="add", qty=Number($("#stockQty").value), reason=$("#stockReason").value.trim();
+    var btn=add?$("#stockAddBtn"):$("#stockWithdraw"); if(btn.disabled)return;
+    if (add && !$("#stockCodes").value.trim()){msg.textContent="أدخل كودا واحدا على الأقل.";return;}
+    if(!add){if(!Number.isInteger(qty)||qty<1||!reason){msg.textContent="أدخل الكمية وسبب السحب.";return;}if(!confirm("سحب "+qty+" من أكواد "+key.variant+"؟ لن تظهر الأكواد المسحوبة للشراء."))return;}
+    btn.disabled=true;
+    walletAdmin(add?"admin_stock_add":"admin_stock_withdraw",Object.assign(key,add?{codes:$("#stockCodes").value}:{qty,reason,confirm:true})).then(function(r){
+      if(!r.ok){msg.textContent=r.error==="nostock"?"الكمية أكبر من المخزون المتاح.":"تعذر التنفيذ.";return;}
+      msg.textContent=(add?"أضيف: ":"سُحب: ")+r.changed+(r.skipped?" · مكرر لم يضف: "+r.skipped:"");
+      if(add)$("#stockCodes").value="";else{$("#stockQty").value="";$("#stockReason").value="";}
+      updateStockCount();
+    }).catch(function(){msg.textContent="راجع سجل المخزون قبل إعادة العملية.";}).finally(function(){btn.disabled=false;});
+  }
+  function stockAdd(){stockWrite("add");}
+  var orderOffset=0, transferOffset=0, orderStates={new:"جديد",review:"قيد المراجعة",progress:"قيد التنفيذ",complete:"مكتمل",cancelled:"ملغي",failed:"فشل التسليم"};
+  function pageButtons(prefix,r){$("#"+prefix+"Prev").hidden=!r.offset;$("#"+prefix+"Next").hidden=r.offset+r.rows.length>=r.total;}
+  function loadTransfers(){
+    var box=$("#transfersList");
+    walletAdmin("admin_transfers",{offset:transferOffset}).then(function(r){
+      if(!r.ok)throw new Error();pageButtons("transfers",r);
+      box.innerHTML=r.rows.map(function(x){return '<div class="topup-row-item"><div><b>'+esc(x.amount)+' USD</b> · من '+esc(x.from)+' إلى '+esc(x.to)+'<br><small>'+esc(x.actor.kind==="agent"?"لوحة الوكيل":"المحفظة")+' · '+esc(x.at)+' · '+esc(x.id)+'</small></div></div>';}).join("")||'<p class="admin-hint">لا تحويلات مسجلة في هذا السجل.</p>';
+    }).catch(function(){box.textContent="تعذر تحميل سجل التحويلات.";});
+  }
+  function orderEditor(x){
+    var st=x.status||"complete", final=st==="complete"||st==="cancelled";
+    var paths={new:["review","progress","cancelled"],review:["progress","cancelled"],progress:["complete","failed","cancelled"],failed:["review","progress","cancelled"]};
+    var products=(config?.products||[]).filter(function(p){return p.available!==false;});
+    var selected=products.find(p=>p.id===x.productId);
+    var form='<form class="order-editor"><label class="admin-label">الحالة<select class="admin-input o-state">'+[st].concat(paths[st]||[]).map(k=>'<option value="'+esc(k)+'">'+esc(orderStates[k])+'</option>').join("")+'</select></label>';
+    if(!final){form+='<label class="admin-label">المنتج<select class="admin-input o-prod"><option value="">اختر المنتج</option>'+products.map(p=>'<option value="'+esc(p.id)+'"'+(p===selected?' selected':'')+'>'+esc(p.name)+'</option>').join("")+'</select></label><label class="admin-label">الباقة<select class="admin-input o-var"></select></label>'
+      +'<label class="admin-label">الكمية<input type="number" class="admin-input o-qty" min="1" max="25" value="'+esc(x.qty||1)+'"></label>'
+      +'<label class="admin-label">إجمالي الطلب بالدولار<input type="number" class="admin-input o-price" step="0.01" min="0" value="'+esc(x.price)+'"></label>'
+      +'<label class="admin-label">بيانات العميل / المعرف / الرابط<input class="admin-input o-ref" maxlength="500" value="'+esc(x.ref||"")+'"></label>'
+      +'<label class="admin-label">طريقة التسليم<select class="admin-input o-mode"><option value="manual">يدوي</option><option value="auto"'+(x.delivery==="auto"?' selected':'')+'>من المخزون</option></select></label>'
+      +'<label class="admin-label">بيانات التسليم للعميل (اختياري عند إتمام التسليم اليدوي)<textarea class="admin-input o-delivered" maxlength="1000"></textarea></label>';}
+    form+='<label class="admin-label">سبب التغيير<input class="admin-input o-reason" required maxlength="250"></label><label class="admin-label">ملاحظة إدارية<textarea class="admin-input o-note" maxlength="500"></textarea></label><button type="submit" class="mini-btn">حفظ الطلب</button><p class="admin-hint o-msg" role="status"></p></form>';
+    var audit=(x.audit||[]).slice().reverse().map(function(e){var a=e.after,b=e.before;return '<li>'+esc(e.at)+' · '+esc(e.actor)+' · '+esc(e.reason||"إنشاء الطلب")+(e.note?' · '+esc(e.note):'')+(a?'<div>'+esc(orderStates[b.status])+' / '+esc(b.product)+' / '+esc(b.variant)+' / '+esc(b.qty)+' / $'+esc(b.price)+' / '+esc(b.delivery)+' / '+esc(b.ref)+' ← '+esc(orderStates[a.status])+' / '+esc(a.product)+' / '+esc(a.variant)+' / '+esc(a.qty)+' / $'+esc(a.price)+' / '+esc(a.delivery)+' / '+esc(a.ref)+(a.refund!==undefined?' · مسترد $'+esc(a.refund):'')+'</div>':'')+'</li>';}).join("");
+    return '<details class="order-card" data-order="'+esc(x.id)+'"><summary>'+esc(x.id)+' · '+esc(x.product)+' · '+esc(orderStates[st])+' · $'+esc(x.price)+'</summary><p class="admin-hint">'+esc(x.variant)+' · حساب '+esc(x.account||x.phone)+' · '+esc(x.at)+(x.deliveredAt?' · تسليم '+esc(x.deliveredAt)+' بواسطة '+esc(x.deliveredBy):'')+'</p>'+form+'<details><summary>سجل التعديلات</summary><ul>'+audit+'</ul></details></details>';
+  }
+  function loadOrders(openId){
+    var box=$("#ordersList");
+    walletAdmin("admin_orders",{offset:orderOffset}).then(function(r){
+      if(!r.ok)throw new Error();pageButtons("orders",r);
+      box.innerHTML=r.rows.map(orderEditor).join("")||'<p class="admin-hint">لا طلبات بعد.</p>';
+      r.rows.forEach(function(o,i){
+        var card=box.children[i], form=card.querySelector("form"), sel=form.querySelector(".o-prod"), vs=form.querySelector(".o-var");
+        if(o.id===openId) card.open=true;
+        function variants(i){if(!sel)return;var p=(config.products||[]).find(x=>x.id===sel.value);vs.innerHTML=p?(p.variants||[]).map((v,j)=>'<option value="'+j+'"'+(j===i?' selected':'')+'>'+esc(v.name)+'</option>').join(""):'';}
+        if(sel){variants(o.vi);sel.addEventListener("change",()=>variants());}
+        form.addEventListener("submit",function(e){
+          e.preventDefault();var msg=form.querySelector(".o-msg"), btn=form.querySelector("button[type=submit]");if(btn.disabled)return;
+          var get=(cls,f)=>form.querySelector(cls)?.value ?? f, status=get(".o-state"), qty=Number(get(".o-qty",o.qty||1)), price=Number(get(".o-price",o.price));
+          if(status==="cancelled" && status!==o.status && !confirm("إلغاء الطلب "+o.id+" وإرجاع $"+o.price+" إلى محفظته؟"))return;
+          if(status==="complete" && status!==o.status && !confirm("تأكيد إتمام الطلب "+o.id+"؟"))return;
+          if(status!=="cancelled" && price!==o.price && !confirm("تغيير إجمالي الطلب من $"+o.price+" إلى $"+price+" وتعديل رصيد العميل بالفرق؟"))return;
+          btn.disabled=true;
+          walletAdmin("admin_order_edit",{id:o.id,rev:o.rev||0,status,qty,price,delivery:get(".o-mode",o.delivery||"auto"),productId:get(".o-prod",o.productId),vi:Number(get(".o-var",o.vi||0)),ref:get(".o-ref",o.ref),reason:get(".o-reason"),note:get(".o-note"),delivered:get(".o-delivered")}).then(function(x){
+            if(x.ok){loadOrders(o.id);return;}
+            msg.textContent=({stale:"تغيّر الطلب، حدّث القائمة.",balance:"رصيد العميل لا يغطي الفرق.",nostock:"الأكواد المتاحة لا تكفي.",product:"اختر المنتج والباقة.",ref:"أكمل بيانات العميل.",transition:"انتقال الحالة غير مسموح."})[x.error]||"تعذر الحفظ. راجع البيانات.";
+          }).catch(function(){msg.textContent="راجع سجل الطلب قبل إعادة المحاولة.";}).finally(function(){btn.disabled=false;});
+        });
+      });
+    }).catch(function(){box.textContent="تعذر تحميل الطلبات.";});
   }
 
   document.addEventListener("DOMContentLoaded", function () {
@@ -745,7 +800,7 @@
       msg.textContent = "جارٍ الحفظ...";
       walletAdmin("admin_agent_save", { id: editId || undefined, name: name, pass: pass, phone: $("#agPhone").value.replace(/[^0-9]/g, ""), public: $("#agPublic").checked, topups: $("#agTopups").checked, stock: $("#agStock").checked, transfer: $("#agTransfer").checked }).then(function (res) {
         if (res.ok) { msg.textContent = editId ? "تم حفظ التعديلات ✓" : "تمت إضافة الوكيل ✓ — يظهر الآن في صفحة وكلاءنا بالموقع."; resetAgentForm(); loadAgents(); }
-        else { msg.textContent = res.error === "exists" ? "الاسم مسجل لوكيل آخر." : "تعذر الحفظ."; }
+        else { msg.textContent = ({exists:"الاسم مسجل لوكيل آخر.",agent_phone:"الرقم مربوط بوكيل آخر.",no_wallet:"أدخل رقم محفظة مسجلة قبل تفعيل التحويل.",password_required:"تغيير اسم الوكيل يتطلب تعيين كلمة مرور جديدة."})[res.error] || "تعذر الحفظ."; }
       }).catch(function () { msg.textContent = "فشل الاتصال."; });
     });
     $("#agentsList").addEventListener("click", function (e) {
@@ -754,15 +809,22 @@
       if (!confirm("حذف هذا الوكيل؟")) return;
       walletAdmin("admin_agent_delete", { id: b.getAttribute("data-id") }).then(function (res) { if (res.ok) loadAgents(); });
     });
+    var agentTransferRequest = null;
     $("#trSend").addEventListener("click", function () {
-      var to = $("#trTo").value.replace(/[^0-9]/g, ""), amt = parseFloat($("#trAmount").value);
+      var to = $("#trTo").value.trim(), amt = parseFloat($("#trAmount").value);
       var msg = $("#trMsg");
-      if (!to || !(amt > 0)) { msg.textContent = "أدخل حساب الزبون والمبلغ."; return; }
+      if (!/^[0-9]{1,15}$/.test(to) || !(amt > 0)) { msg.textContent = "أدخل حساب الزبون والمبلغ."; return; }
+      var btn = $("#trSend"), currency=$("#trCur").value, sig=JSON.stringify([to,amt,currency]);
+      if (btn.disabled) return;
+      if(agentTransferRequest && agentTransferRequest.sig!==sig){msg.textContent="راجع التحويل السابق أولا.";return;}
+      if(!agentTransferRequest && !confirm("تأكيد تحويل "+amt+" "+currency+" إلى الحساب أو الهاتف "+to+"؟"))return;
+      agentTransferRequest ||= {sig,id:crypto.randomUUID()};btn.disabled=true;
       msg.textContent = "جارٍ التحويل...";
-      walletAdmin("agent_transfer", { to: to, amount: amt, currency: $("#trCur").value }).then(function (res) {
+      walletAdmin("agent_transfer", { to: to, amount: amt, currency:currency,requestId:agentTransferRequest.id }).then(function (res) {
+        if (res.ok || ["recipient","balance","perm","no_wallet","fields","currency"].includes(res.error)) agentTransferRequest=null;
         if (res.ok) { msg.textContent = "تم التحويل إلى " + res.toName + " ✓ — رصيدك الآن $" + res.balance; $("#trTo").value = ""; $("#trAmount").value = ""; }
-        else { msg.textContent = res.error === "no_wallet" ? "محفظتك غير مرتبطة — اطلب من صاحب المتجر تسجيل رقم هاتفك في بيانات الوكيل." : res.error === "account" ? "حساب الزبون غير موجود." : res.error === "balance" ? "رصيد محفظتك لا يكفي." : res.error === "perm" ? "لا تملك صلاحية التحويل." : "تعذر التحويل."; }
-      }).catch(function () { msg.textContent = "فشل الاتصال."; });
+        else { msg.textContent = res.error === "no_wallet" ? "محفظتك غير مرتبطة — اطلب من صاحب المتجر تسجيل رقم هاتفك في بيانات الوكيل." : res.error === "recipient" ? "راجع رقم حساب المستلم أو هاتفه." : res.error === "balance" ? "رصيد محفظتك لا يكفي." : res.error === "perm" ? "لا تملك صلاحية التحويل." : "تعذر التحويل."; }
+      }).catch(function () { msg.textContent = "تعذر تأكيد النتيجة، راجع السجل قبل إعادة المحاولة."; }).finally(function () { btn.disabled = false; });
     });
     if (role === "owner") loadAgents();
     $("#curAdd").addEventListener("click", function () {
@@ -813,6 +875,12 @@
     if (as) as.addEventListener("input", applyAcctFilter);
     $("#stockVariant").addEventListener("change", updateStockCount);
     $("#stockAddBtn").addEventListener("click", stockAdd);
+    $("#stockWithdraw").addEventListener("click", function(){stockWrite("withdraw");});
+    $("#ordersReload").addEventListener("click", function(){loadOrders();loadTransfers();});
+    $("#ordersPrev").addEventListener("click", function(){orderOffset=Math.max(0,orderOffset-25);loadOrders();});
+    $("#ordersNext").addEventListener("click", function(){orderOffset+=25;loadOrders();});
+    $("#transfersPrev").addEventListener("click", function(){transferOffset=Math.max(0,transferOffset-25);loadTransfers();});
+    $("#transfersNext").addEventListener("click", function(){transferOffset+=25;loadTransfers();});
   });
 
   function setAuthModeAdmin() {}

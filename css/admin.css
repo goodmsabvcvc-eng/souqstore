@@ -122,3 +122,9 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .ad-adjust{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:.4rem 0 .8rem;padding:.7rem;border:1px dashed var(--accent);border-radius:.7rem}
 .ad-adjust .admin-input{flex:1;min-width:110px;margin:0}
 .ad-adjust .admin-hint{flex-basis:100%;margin:0}
+
+.admin-store-nav{position:sticky;top:0;z-index:8;text-align:center;padding:.65rem;background:var(--bg);border-bottom:1px solid var(--line)}
+.order-card{margin:.5rem 0;padding:.65rem;border:1px solid var(--line);border-radius:.65rem;overflow-wrap:anywhere}
+.order-card summary{cursor:pointer}.order-editor{margin:.5rem 0}.order-editor .admin-label{display:block}.order-editor input,.order-editor select,.order-editor textarea{display:block;max-width:100%}
+
+.admin-topbar{flex-wrap:wrap}.admin-top-brand{display:block;flex:0 0 100%;text-align:center;font-weight:800}

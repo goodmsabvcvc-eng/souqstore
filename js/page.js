@@ -22,7 +22,6 @@
     + '<a class="d-row" href="about.html">عن المتجر</a>'
     + '<a class="d-row" href="usage.html">طريقة استخدام الموقع</a>'
     + '<a class="d-row" href="agents.html">وكلاءنا</a>'
-    + '<a class="d-row" id="pgSupport" href="#" target="_blank" rel="noopener">خدمة العملاء</a>'
     + '<a class="d-row" href="app.html">تحميل التطبيق</a>'
     + '<button id="pgGamesBtn" class="d-row d-exp" type="button" aria-expanded="false">ألعابنا<span class="d-arrow"></span></button>'
     + '<div id="pgGamesSub" class="d-sub" hidden></div>'
@@ -50,18 +49,10 @@
     var s = (cfg && cfg.store) || {};
     var name = s.name || "المتجر";
     document.querySelectorAll("[data-store]").forEach(function (el) { el.textContent = name; });
-    var pn = document.getElementById("pgName"); if (pn) pn.textContent = name;
+    var pn = document.getElementById("pgName"); if (pn) pn.textContent = "أولاد فوزي ستور";
     var pb = document.getElementById("pgBadge"); if (pb) pb.textContent = name.trim().charAt(0);
     var db = document.getElementById("pgDrawerBrand"); if (db) db.textContent = name;
     document.title = document.title + " — " + name;
-    var num = (s.support || s.whatsapp || "").replace(/[^0-9]/g, "");
-    var msg = "السلام عليكم، عندي استفسار عن " + name;
-    document.querySelectorAll("[data-wa]").forEach(function (el) {
-      el.href = num ? "https://wa.me/" + num + "?text=" + encodeURIComponent(msg) : "#";
-      el.hidden = !num;
-    });
-    var sup = document.getElementById("pgSupport");
-    if (sup) sup.href = num ? "https://wa.me/" + num + "?text=" + encodeURIComponent("السلام عليكم، أحتاج مساعدة خدمة العملاء في " + name) : "#";
     var games = (cfg && cfg.categories) || [];
     document.getElementById("pgGamesSub").innerHTML = games.map(function (c) {
       return '<a href="index.html#cat-' + c.id + '">' + (c.name || "") + "</a>";
@@ -75,9 +66,8 @@
       .then(function (r) { return r.json(); }).then(function (res) {
         var list = (res && res.agents) || [];
         dir.innerHTML = list.length ? list.map(function (a) {
-          var wa = a.phone ? ' <a class="page-wa" style="margin-top:8px;padding:8px 16px;font-size:13px" href="https://wa.me/' + a.phone + '" target="_blank" rel="noopener">واتساب الوكيل</a>' : "";
           var ph = a.phone ? ' <small style="display:block;color:var(--muted);margin-top:4px" dir="ltr">' + a.phone + "</small>" : "";
-          return '<div class="mini-item" style="margin-bottom:10px"><b>' + (a.name || "").replace(/</g, "&lt;") + "</b>" + ph + wa + "</div>";
+          return '<div class="mini-item" style="margin-bottom:10px"><b>' + (a.name || "").replace(/</g, "&lt;") + "</b>" + ph + "</div>";
         }).join("") : '<p>نعمل على بناء شبكة وكلاء معتمدين في مختلف المناطق، وسيتم إعلان قائمة الوكلاء هنا قريبا.</p>';
       }).catch(function () { dir.innerHTML = '<p>تعذر تحميل القائمة حاليا.</p>'; });
   }

@@ -6,7 +6,7 @@
   <title>اولاد فوزي استور — كروت وشحن ألعاب</title>
   <script>
   (function () {
-    var build = "20261213d";
+    var build = "20261213e";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261213d">
+  <link rel="stylesheet" href="css/style.css?v=20261213e">
 </head>
 <body>
 
@@ -37,7 +37,7 @@
       </div>
       <a class="brand" href="#" id="brandHome" title="الرئيسية">
         <span class="brand-badge" id="brandBadge">ا</span>
-        <span class="brand-txt"><span class="brand-name" id="brandName">اولاد فوزي استور</span><small class="brand-tag" id="brandTag"></small></span>
+        <span class="brand-txt"><span class="brand-name" id="brandName">أولاد فوزي ستور</span><small class="brand-tag" id="brandTag"></small></span>
       </a>
       <button id="menuBtn" class="head-ic" aria-label="القائمة">☰</button>
     </div>
@@ -68,7 +68,6 @@
       <a class="d-row" href="about.html">عن المتجر</a>
       <a class="d-row" href="usage.html">طريقة استخدام الموقع</a>
       <a class="d-row" href="agents.html">وكلاءنا</a>
-      <a class="d-row" id="dSupport" href="#" target="_blank" rel="noopener">خدمة العملاء</a>
       <a class="d-row" href="app.html">تحميل التطبيق</a>
       <button id="dGamesBtn" class="d-row d-exp" type="button" aria-expanded="false">ألعابنا<span class="d-arrow"></span></button>
       <div id="dGamesSub" class="d-sub" hidden></div>
@@ -118,13 +117,11 @@
   <section class="feats wrap">
     <div class="feat-box"><span class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 5.8v5.4c0 4.3 2.9 7.3 7 8.8 4.1-1.5 7-4.5 7-8.8V5.8z"/><path d="m9.3 11.8 2 2 3.6-3.8"/></svg></span><div><b>دفع آمن ومضمون</b><small>حماية كاملة لكل عملية 100%</small></div></div>
     <div class="feat-box"><span class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H13z"/></svg></span><div><b>تسليم فوري ومضمون</b><small>طلبك يوصل في دقائق</small></div></div>
-    <div class="feat-box"><span class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4.5" height="6.5" rx="2"/><rect x="17" y="13" width="4.5" height="6.5" rx="2"/><path d="M19 19.5a3 3 0 0 1-3 2.5h-2.5"/></svg></span><div><b>دعم محلي متميز</b><small>معك في أي وقت عبر واتساب</small></div></div>
+    <div class="feat-box"><span class="feat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4.5" height="6.5" rx="2"/><rect x="17" y="13" width="4.5" height="6.5" rx="2"/><path d="M19 19.5a3 3 0 0 1-3 2.5h-2.5"/></svg></span><div><b>دعم محلي متميز</b><small>تابع حالة طلبك من حسابك</small></div></div>
   </section>
 
   <footer class="site-foot">
     <div class="wrap">
-      <a id="footWa" class="foot-wa" href="#" target="_blank" rel="noopener">تواصل معنا واتساب</a>
-      <a id="footSupport" class="foot-wa" href="#" target="_blank" rel="noopener" hidden>الدعم الفني</a>
       <p class="foot-note" id="footNote">جميع الحقوق محفوظة © اولاد فوزي استور</p>
     </div>
   </footer>
@@ -140,6 +137,7 @@
   <div id="modal" class="modal" hidden>
     <div class="modal-card">
       <div class="sheet-nav">
+        <a class="sheet-store-name" href="index.html">أولاد فوزي ستور</a>
       <button id="modalMenu" class="modal-close modal-menu" aria-label="القائمة">☰</button>
       <button id="modalHome" class="modal-close modal-home" aria-label="الرئيسية"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></button>
       <button id="modalClose" class="modal-close" aria-label="إغلاق">✕</button>
@@ -158,9 +156,8 @@
         <label id="mInputLabel" for="mInput"></label>
         <input id="mInput" class="id-input" type="text">
       </div>
-      <button id="mAdd" class="add-btn">إضافة إلى السلة</button>
       <button id="mBuy" class="buy-btn" hidden></button>
-      <a id="mOrder" class="order-btn" href="#" target="_blank" rel="noopener">اطلب الآن عبر واتساب</a>
+      <p id="mOrderMsg" class="modal-note" role="status" hidden></p>
       <div class="sim-sec" id="mSim" hidden>
         <div class="sim-head">منتجات مشابهة</div>
         <div class="sim-row" id="mSimRow"></div>
@@ -174,14 +171,14 @@
 
   <div id="cartDrawer" class="cart-drawer" hidden>
     <div class="cart-head">
-      <strong>سلة المشتريات</strong>
+      <a href="index.html" class="sheet-store-name">أولاد فوزي ستور</a>
+      <button id="cartMenu" class="drawer-close" aria-label="القائمة">☰</button>
       <button id="cartHome" class="drawer-close modal-home" aria-label="الرئيسية"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></button>
       <button id="cartClose" class="drawer-close" aria-label="إغلاق">✕</button>
     </div>
     <div id="cartItems" class="cart-items"></div>
     <div class="cart-foot">
       <div class="cart-total"><span>الإجمالي</span><b id="cartTotal"></b></div>
-      <a id="cartCheckout" class="order-btn" href="#" target="_blank" rel="noopener">إتمام الطلب عبر واتساب</a>
     </div>
   </div>
 
@@ -190,6 +187,7 @@
   <div id="acctModal" class="modal" hidden>
     <div class="modal-card acct-card">
       <div class="sheet-nav">
+        <a class="sheet-store-name" href="index.html">أولاد فوزي ستور</a>
       <button id="acctMenu" class="modal-close modal-menu" aria-label="القائمة">☰</button>
       <button id="acctHome2" class="modal-close modal-home" aria-label="الرئيسية"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></button>
       <button id="acctClose" class="modal-close" aria-label="إغلاق">✕</button>
@@ -228,7 +226,6 @@
           <small class="auth-hint">ادخل أو سجل مباشرة بحساب قوقل — بدون رقم سري</small>
         </div>
         <button id="authSwitch" class="switch-btn">ليس لديك حساب؟ سجل الآن</button>
-        <a id="authForgot" class="switch-btn auth-forgot" href="#" target="_blank" rel="noopener">نسيت كلمة المرور؟ تواصل معنا واتساب</a>
       </div>
 
       <div id="acctView" hidden>
@@ -291,7 +288,7 @@
           </div>
           <div class="acct-sec" id="transferSec" hidden>
             <h4>تحويل رصيد لمستخدم</h4>
-            <input id="trTo" class="id-input topup-field" type="text" inputmode="numeric" dir="ltr" placeholder="رقم هاتف المستلم">
+            <input id="trTo" class="id-input topup-field" type="text" inputmode="numeric" dir="ltr" placeholder="هاتف المستلم أو رقم حسابه">
             <input id="trAmount" class="id-input topup-field" type="text" inputmode="decimal" dir="ltr" placeholder="المبلغ بالدولار $">
             <button id="trGo" class="add-btn">إرسال التحويل</button>
             <p class="modal-note" id="trMsg" hidden></p>
@@ -300,7 +297,7 @@
 
         <div class="acct-panel" id="panelPurchases" hidden>
           <div class="acct-sec">
-            <h4>مشترياتي (الأكواد)</h4>
+            <h4>مشترياتي</h4>
             <div id="purchasesList" class="mini-list"></div>
           </div>
         </div>
@@ -327,8 +324,12 @@
 
   <div id="codeModal" class="modal" hidden>
     <div class="modal-card">
+      <div class="sheet-nav">
+        <a class="sheet-store-name" href="index.html">أولاد فوزي ستور</a>
+        <button id="codeMenu" class="modal-close modal-menu" aria-label="القائمة">☰</button>
       <button id="codeHome" class="modal-close modal-home" aria-label="الرئيسية"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></button>
       <button id="codeClose" class="modal-close" aria-label="إغلاق">✕</button>
+      </div>
       <div class="code-success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m8 12.4 2.8 2.8L16.4 9"/></svg></div>
       <h3>تم الشراء بنجاح</h3>
       <p class="modal-note" id="codeProduct"></p>
@@ -338,6 +339,6 @@
     </div>
   </div>
 
-  <script src="js/app.js?v=20261213d"></script>
+  <script src="js/app.js?v=20261213e"></script>
 </body>
 </html>

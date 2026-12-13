@@ -6,7 +6,7 @@
 <title>لوحة التحكم</title>
   <script>
   (function () {
-    var build = "20261213d";
+    var build = "20261213e";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -19,9 +19,10 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=20261213d">
+<link rel="stylesheet" href="css/admin.css?v=20261213e">
 </head>
 <body class="admin-body">
+  <div class="admin-store-nav" id="adminLoginBrand"><a href="index.html" class="brand-name">أولاد فوزي ستور</a></div>
 
 <div class="admin-wrap" id="loginView">
   <div class="admin-card login-card">
@@ -37,6 +38,7 @@
 
 <div class="admin-wrap" id="editorView" hidden>
   <header class="admin-topbar">
+    <a href="index.html" class="admin-top-brand">أولاد فوزي ستور</a>
     <strong>لوحة التحكم</strong>
     <div class="admin-topbar-actions">
       <a class="btn-ghost btn-sm" href="/" target="_blank" rel="noopener">المتجر</a>
@@ -53,8 +55,6 @@
       <input class="admin-input" id="edName">
       <label class="admin-label" for="edSlogan">الشعار النصي</label>
       <input class="admin-input" id="edSlogan">
-      <label class="admin-label" for="edWa">رقم الواتساب لاستقبال الطلبات (بالمفتاح الدولي، بدون +)</label>
-      <input class="admin-input" id="edWa" inputmode="numeric" dir="ltr">
       <label class="admin-label" for="edSupport">رقم الدعم الفني (يظهر للزبائن كدعم فني — اتركه فارغا ليختفي)</label>
       <input class="admin-input" id="edSupport" inputmode="numeric" dir="ltr">
       <label class="admin-label" for="edTopupWarn">تحذير يظهر للزبون في نموذج شحن الرصيد (اختياري — مثال: تأكد من رقم الحساب قبل التحويل)</label>
@@ -103,6 +103,19 @@
       <button class="btn-ghost btn-sm" id="addProdBtn">+ إضافة منتج</button>
     </section>
 
+    <section class="admin-card" id="secOrders">
+      <h2>الطلبات</h2>
+      <button type="button" class="mini-btn" id="ordersReload">تحديث</button>
+      <div id="ordersList"></div>
+      <button type="button" class="mini-btn" id="ordersPrev" hidden>السابق</button>
+      <button type="button" class="mini-btn" id="ordersNext" hidden>التالي</button>
+    </section>
+    <section class="admin-card" id="secTransfers">
+      <h2>سجل التحويلات</h2>
+      <div id="transfersList"></div>
+      <button type="button" class="mini-btn" id="transfersPrev" hidden>السابق</button>
+      <button type="button" class="mini-btn" id="transfersNext" hidden>التالي</button>
+    </section>
     <section class="admin-card" id="secTopups">
       <h2>طلبات شحن الرصيد</h2>
       <p class="admin-hint">راجع التحويل في بنكك ثم أكد الطلب ليُضاف الرصيد للزبون فورا.</p>
@@ -111,7 +124,7 @@
 
     <section class="admin-card" id="secStock">
       <h2>مخزون الأكواد (التسليم التلقائي)</h2>
-      <p class="admin-hint">المنتجات التلقائية فقط تظهر هنا. أضف الأكواد الجاهزة لكل باقة (سطر لكل كود)، والمشتري يستلم كودا منها لحظيا عند الشراء برصيده. المنتجات اليدوية تصل طلباتها عبر واتساب ولا تحتاج مخزونا.</p>
+      <p class="admin-hint">المنتجات التلقائية فقط تظهر هنا. أضف الأكواد الجاهزة لكل باقة (سطر لكل كود)، والمشتري يستلم كودا منها لحظيا عند الشراء برصيده. المنتجات اليدوية تظهر في قسم الطلبات ولا تحتاج أكوادا.</p>
       <label class="admin-label" for="stockProduct">المنتج</label>
       <select class="admin-input" id="stockProduct"></select>
       <label class="admin-label" for="stockVariant">الباقة</label>
@@ -120,7 +133,12 @@
       <label class="admin-label" for="stockCodes">الأكواد (سطر لكل كود)</label>
       <textarea class="admin-input admin-textarea" id="stockCodes" rows="4" dir="ltr"></textarea>
       <button class="btn-primary btn-sm" id="stockAddBtn" style="margin-top:.6rem">إضافة للمخزون</button>
-      <p class="admin-hint" id="stockMsg"></p>
+      <p class="admin-hint" id="stockMsg" role="status"></p>
+      <label class="admin-label" for="stockQty">سحب من المخزون</label>
+      <input type="number" class="admin-input" id="stockQty" min="1" max="500" placeholder="الكمية">
+      <input class="admin-input" id="stockReason" placeholder="سبب السحب">
+      <button type="button" class="mini-btn danger" id="stockWithdraw">سحب الكمية</button>
+      <details><summary>سجل المخزون</summary><div id="stockAudit"></div></details>
     </section>
 
     <section class="admin-card" id="secAgentTransfer" hidden>
@@ -142,7 +160,7 @@
       <div class="pm-row" style="margin-top:.5rem">
         <input class="admin-input" id="agName" placeholder="اسم الوكيل" style="flex:1.2;min-width:100px">
         <input class="admin-input" id="agPass" placeholder="كلمة مرور (4+ أحرف)" dir="ltr" style="flex:1.2;min-width:110px">
-        <input class="admin-input" id="agPhone" placeholder="واتساب الوكيل (اختياري)" dir="ltr" style="flex:1.2;min-width:110px">
+        <input class="admin-input" id="agPhone" placeholder="رقم المحفظة المرتبطة (الهاتف)" dir="ltr" style="flex:1.2;min-width:110px">
       </div>
       <div class="pm-row">
         <label class="pm-on"><input type="checkbox" id="agTopups" checked> تأكيد طلبات الشحن</label>
@@ -179,6 +197,6 @@
   </div>
 </div>
 
-<script src="js/admin.js?v=20261213d"></script>
+<script src="js/admin.js?v=20261213e"></script>
 </body>
 </html>
