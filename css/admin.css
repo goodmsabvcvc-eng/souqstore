@@ -128,3 +128,5 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 .order-card summary{cursor:pointer}.order-editor{margin:.5rem 0}.order-editor .admin-label{display:block}.order-editor input,.order-editor select,.order-editor textarea{display:block;max-width:100%}
 
 .admin-topbar{flex-wrap:wrap}.admin-top-brand{display:block;flex:0 0 100%;text-align:center;font-weight:800}
+.p-variants .var-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;margin:.5rem 0;padding:.45rem;border:1px solid var(--line)}
+.p-variants .var-row input,.p-variants .var-row select{min-width:0}

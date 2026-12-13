@@ -6,7 +6,7 @@
   <title>اولاد فوزي استور — كروت وشحن ألعاب</title>
   <script>
   (function () {
-    var build = "20261213e";
+    var build = "20261213f";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261213e">
+  <link rel="stylesheet" href="css/style.css?v=20261213f">
 </head>
 <body>
 
@@ -44,10 +44,7 @@
     <div class="wrap search-row">
       <span class="search-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
       <input id="searchInput" class="search-input" type="search" placeholder="ابحث عن منتج…">
-      <div class="cur-toggle" role="group" aria-label="العملة">
-        <button id="curUsd" class="cur-btn active" data-code="usd" type="button">$ دولار</button>
-        <button id="curSdg" class="cur-btn" data-code="sdg" type="button">ج.س</button>
-      </div>
+      <label class="cur-toggle" aria-label="العملة"><select id="currencySelect" class="cur-btn" aria-label="عرض الأسعار بعملة"></select></label>
     </div>
   </header>
 
@@ -156,6 +153,7 @@
         <label id="mInputLabel" for="mInput"></label>
         <input id="mInput" class="id-input" type="text">
       </div>
+      <button id="mAddCart" class="add-btn" type="button">أضف للسلة</button>
       <button id="mBuy" class="buy-btn" hidden></button>
       <p id="mOrderMsg" class="modal-note" role="status" hidden></p>
       <div class="sim-sec" id="mSim" hidden>
@@ -178,7 +176,12 @@
     </div>
     <div id="cartItems" class="cart-items"></div>
     <div class="cart-foot">
+      <label for="cartCoupon">كوبون الخصم (اختياري)</label><input id="cartCoupon" class="id-input" maxlength="32" dir="ltr" placeholder="مثال: SAVE10">
+      <button type="button" id="cartQuote" class="mini-btn">حساب السعر النهائي</button>
+      <div id="cartDiscount" class="modal-note" hidden></div>
       <div class="cart-total"><span>الإجمالي</span><b id="cartTotal"></b></div>
+      <button type="button" id="cartPay" class="order-btn" hidden>تأكيد الدفع من المحفظة</button>
+      <p id="cartMsg" class="modal-note" role="status" hidden></p>
     </div>
   </div>
 
@@ -268,6 +271,8 @@
                 <option value="USD">$</option>
               </select>
             </div>
+            <a id="tpMethodLink" class="switch-btn" target="_blank" rel="noopener noreferrer" hidden>فتح صفحة الدفع</a>
+            <label class="admin-hint" id="tpDetailWrap" hidden><span id="tpDetailLabel"></span><input id="tpDetail" class="id-input topup-field" maxlength="200"></label>
             <input id="tpTxn" class="id-input topup-field" type="text" inputmode="numeric" dir="ltr" placeholder="رقم العملية (أو أرفق الإشعار — يكفي أحدهما)">
             <label class="receipt-box" id="tpReceiptBox" for="tpReceipt">
               <span class="rb-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h12v19l-2.4-1.6-2.4 1.6-2.4-1.6L9 21.5l-3 1.6z"/><path d="M9.5 8h5M9.5 12h5"/></svg></span>
@@ -339,6 +344,6 @@
     </div>
   </div>
 
-  <script src="js/app.js?v=20261213e"></script>
+  <script src="js/app.js?v=20261213f"></script>
 </body>
 </html>

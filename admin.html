@@ -6,7 +6,7 @@
 <title>لوحة التحكم</title>
   <script>
   (function () {
-    var build = "20261213e";
+    var build = "20261213f";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -19,7 +19,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=20261213e">
+<link rel="stylesheet" href="css/admin.css?v=20261213f">
 </head>
 <body class="admin-body">
   <div class="admin-store-nav" id="adminLoginBrand"><a href="index.html" class="brand-name">أولاد فوزي ستور</a></div>
@@ -71,12 +71,12 @@
       <h2>العملات والأسعار</h2>
       <label class="admin-label" for="edRate">سعر الدولار بالجنيه (لعرض الأسعار بالجنيه)</label>
       <input class="admin-input" id="edRate" inputmode="numeric" dir="ltr">
-      <p class="admin-hint">كل الأسعار تُدخل بالدولار، والموقع يحوّلها تلقائيا للجنيه بهذا السعر.</p>
+      <p class="admin-hint">الرصيد يُحسب بالدولار. أدخل الأسعار بالعملة المحددة، وتُحوّل إلى الدولار وتُقرّب لأقرب سنت. سعر الصرف يدخله المالك.</p>
       <h3 class="ad-h">عملات أخرى (اختياري)</h3>
       <p class="admin-hint">أضف أي عملة ثانية بسعرها مقابل الدولار — تظهر تلقائيا في زر تبديل العملة بالمتجر وفي شحن وسحب الرصيد.</p>
       <div id="curList"></div>
       <div class="pm-row" style="margin-top:.5rem">
-        <input class="admin-input" id="curCode" placeholder="الرمز (مثل AED)" dir="ltr" style="flex:1;min-width:90px">
+        <input class="admin-input" id="curCode" placeholder="الرمز (مثل EGP)" dir="ltr" style="flex:1;min-width:90px">
         <input class="admin-input" id="curName" placeholder="الاسم (مثل درهم إماراتي)" style="flex:1.6;min-width:120px">
         <input class="admin-input" id="curRate" placeholder="سعرها مقابل الدولار" inputmode="decimal" dir="ltr" style="flex:1.2;min-width:110px">
       </div>
@@ -103,6 +103,15 @@
       <button class="btn-ghost btn-sm" id="addProdBtn">+ إضافة منتج</button>
     </section>
 
+    <section class="admin-card" id="secSalesReport">
+      <h2>تقرير المبيعات</h2>
+      <div class="pm-row"><label>من <input id="salesFrom" class="admin-input" type="date"></label><label>إلى <input id="salesTo" class="admin-input" type="date"></label><button type="button" class="mini-btn" id="salesRefresh">عرض</button></div>
+      <div id="salesReport"></div>
+    </section>
+    <section class="admin-card" id="secCoupons">
+      <h2>الكوبونات</h2><p class="admin-hint">احفظ المنتجات أولاً، ثم احفظ الكوبونات والتكاليف من هنا. القيم الثابتة والحد الأدنى بالدولار.</p>
+      <div id="couponsEditor"></div><button type="button" class="mini-btn" id="couponAdd">إضافة كوبون</button><button type="button" class="mini-btn" id="commercialSave" disabled>حفظ الكوبونات والتكاليف</button><p id="commercialMsg" class="admin-hint" role="status"></p>
+    </section>
     <section class="admin-card" id="secOrders">
       <h2>الطلبات</h2>
       <button type="button" class="mini-btn" id="ordersReload">تحديث</button>
@@ -197,6 +206,6 @@
   </div>
 </div>
 
-<script src="js/admin.js?v=20261213e"></script>
+<script src="js/admin.js?v=20261213f"></script>
 </body>
 </html>

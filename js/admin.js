@@ -1,6 +1,7 @@
 (function () {
   "use strict";
   var $ = function (s) { return document.querySelector(s); };
+  var $$ = s => Array.from(document.querySelectorAll(s));
   var password = "";
   var config = null;
 
@@ -46,7 +47,7 @@
     var at = document.getElementById("secAgentTransfer");
     if (at) at.hidden = !(role === "agent" && perms.transfer);
     if (role === "owner") return;
-    ["secSettings", "secCurrency", "secDesign", "secCats", "secProducts", "secAgents", "secOrders", "secTransfers"].forEach(function (id) {
+    ["secSettings", "secCurrency", "secDesign", "secCats", "secProducts", "secAgents", "secOrders", "secTransfers", "secCoupons", "secSalesReport"].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.hidden = true;
     });
@@ -112,6 +113,10 @@
         + '<input class="admin-input pm-name" data-i="' + i + '" value="' + esc(m.name || "") + '" placeholder="اسم الطريقة (بنكك)">'
         + '<input class="admin-input pm-number" data-i="' + i + '" value="' + esc(m.number || "") + '" placeholder="رقم الحساب / المحفظة" dir="ltr">'
         + '<input class="admin-input pm-holder" data-i="' + i + '" value="' + esc(m.holder || "") + '" placeholder="اسم صاحب الحساب">'
+        + '<input class="admin-input pm-link" value="'+esc(m.link||'')+'" placeholder="رابط دفع HTTPS (اختياري)">'
+        + '<input class="admin-input pm-detail" value="'+esc(m.detailLabel||'')+'" placeholder="بيانات يطلبها هذا الدفع (اختياري)">'
+        + '<select class="admin-input pm-type"><option value="text">نص / معرف</option><option value="url"'+(m.detailType==='url'?' selected':'')+'>رابط</option><option value="tel"'+(m.detailType==='tel'?' selected':'')+'>هاتف</option></select>'
+        + '<label class="pm-on"><input class="pm-req" type="checkbox"'+(m.detailRequired?' checked':'')+'> حقل إلزامي</label>'
         + '<button class="mini-btn danger pm-del" data-i="' + i + '" type="button">✕</button>'
         + "</div>";
     }).join("");
@@ -125,16 +130,18 @@
       var number = r.querySelector(".pm-number").value.trim();
       var holder = r.querySelector(".pm-holder").value.trim();
       var enabled = r.querySelector(".pm-enabled").checked;
-      if (!name && !number) return;
-      out.push({ id: name.toLowerCase().replace(/\s+/g, "-").slice(0, 24) || "m" + out.length, name: name, number: number, holder: holder, enabled: enabled && !!number });
+      var link=r.querySelector(".pm-link").value.trim(),detailLabel=r.querySelector(".pm-detail").value.trim();
+      if (!name && !number && !link) return;
+      out.push({ id: name.toLowerCase().replace(/\s+/g, "-").slice(0, 24) || "m" + out.length, name: name, number: number, holder: holder, link, detailLabel, detailType:r.querySelector(".pm-type").value, detailRequired:r.querySelector(".pm-req").checked, enabled: enabled && !!(number||link) });
     });
     return out;
   }
 
+  var configRevision = "";
   function loadConfig() {
-    fetch("/api/config?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : fetch("config.json").then(function (r2) { return r2.json(); }); }).catch(function () {
-      return fetch("config.json").then(function (r) { return r.json(); });
-    }).then(function (cfg) {
+    $("#saveBtn").disabled=true;
+    fetch("/api/config",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({password})}).then(function (r) { if(!r.ok)throw Error();configRevision=r.headers.get("X-Config-Revision")||"";return r.json(); }).then(function (cfg) {
+      if(!cfg||!cfg.store||!Array.isArray(cfg.products))throw Error();
       config = cfg;
       $("#edName").value = cfg.store.name || "";
       $("#edSlogan").value = cfg.store.slogan || "";
@@ -150,11 +157,14 @@
       renderHero();
       renderCats();
       renderProducts();
+      renderCoupons();
+      loadCommercial();
       renderStockForm();
       loadWallet();
       if (role === "owner") walletAdmin("admin_agents").then(function (res) { if (res.ok) { window._agents = res.agents; var box = document.querySelector("#agentsList"); if (box) box.innerHTML = agentsHtml(res.agents); } });
+      $("#saveBtn").disabled=false;
       status("تم تحميل المحتوى الحالي", "ok");
-    });
+    }).catch(function(){status("تعذر تحميل الإعدادات الحية؛ حدّث الصفحة قبل التعديل.","bad");});
   }
 
   /* ---------- extra currencies ---------- */
@@ -163,13 +173,13 @@
     var box = $("#curList");
     if (!box) return;
     box.innerHTML = _curList.length ? _curList.map(function (c, i) {
-      return '<div class="pm-row"><b style="flex:1" dir="ltr">' + esc(c.code) + '</b><small style="flex:2;color:var(--muted)">' + esc(c.name) + ' · 1$ = ' + esc(c.rate) + '</small>'
+      return '<div class="pm-row"><b style="flex:1" dir="ltr">' + esc(c.code) + '</b><small style="flex:2;color:var(--muted)">' + esc(c.name) + '</small><label>لكل USD <input class="admin-input cur-edit" data-i="'+i+'" type="number" step="any" min="0" value="'+esc(c.rate)+'"></label>'
         + '<button class="mini-btn danger cur-del" data-i="' + i + '" type="button">حذف</button></div>';
     }).join("") : '<p class="admin-hint">لا عملات إضافية — الدولار والجنيه متاحان دائما.</p>';
   }
   function curOptsHtml(sel) {
     var opts = [['USD', '$ دولار'], ['SDG', 'ج.س جنيه']];
-    var list = (config && config.currencies && Array.isArray(config.currencies.list)) ? config.currencies.list : [];
+    var list = _curList.length ? _curList : (config && config.currencies && Array.isArray(config.currencies.list)) ? config.currencies.list : [];
     list.forEach(function (c) { opts.push([c.code, c.code + ' ' + c.name]); });
     return opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === sel ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join("");
   }
@@ -232,6 +242,58 @@
     return (p.variants || []).map(function (v) { return v.name + " | " + v.price + (typeof v.sale === "number" && v.sale > 0 ? " | " + v.sale : ""); }).join("\n");
   }
 
+  function fxRate(code,cfg){return code==='USD'?1:code==='SDG'?Number(cfg.currencies.rate):Number((cfg.currencies.list||[]).find(x=>x.code===code)?.rate);}
+  function rawPrice(v,key){
+    if(v.entryCurrency && v[key+'Input']!=null)return v[key+'Input'];
+    return v[key] == null ? '' : v[key];
+  }
+  function renderCoupons(){
+    if(!config)return;
+    var counts=window._couponUsage||{};
+    $("#couponsEditor").innerHTML=(config.coupons||[]).map(function(c,i){return '<details class="order-card cp-row" data-i="'+i+'"><summary>'+esc(c.code||"كوبون جديد")+' · الاستخدام '+esc(counts[c.code]||0)+'</summary>'
+      +'<label class="admin-label">الرمز<input class="admin-input cp-code" maxlength="32" value="'+esc(c.code||'')+'"></label>'
+      +'<label class="admin-label">النوع<select class="admin-input cp-kind"><option value="percent">نسبة %</option><option value="fixed"'+(c.kind==='fixed'?' selected':'')+'>مبلغ ثابت USD</option></select></label>'
+      +'<label class="admin-label">القيمة<input class="admin-input cp-value" type="number" min="0.01" step="0.01" value="'+esc(c.value||'')+'"></label>'
+      +'<label class="admin-label">النطاق<select class="admin-input cp-scope"><option value="">كل المنتجات</option><option value="product"'+(c.scope==='product'?' selected':'')+'>منتج</option><option value="category"'+(c.scope==='category'?' selected':'')+'>قسم</option></select></label>'
+      +'<label class="admin-label">رمز المنتج أو القسم<select class="admin-input cp-target"><option value="">اختر</option>'+config.categories.concat(config.products).map(x=>'<option value="'+esc(x.id)+'"'+(c.target===x.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label>'
+      +'<label class="admin-label">حد أدنى USD<input class="admin-input cp-min" type="number" step="0.01" min="0" value="'+esc(c.min||0)+'"></label>'
+      +'<label class="admin-label">انتهاء (توقيت السودان)<input class="admin-input cp-expires" type="datetime-local" value="'+esc(sudanInput(c.expires))+'"></label>'
+      +'<label class="admin-label">حد الاستخدام (0 بلا حد)<input class="admin-input cp-max" type="number" min="0" value="'+esc(c.max||0)+'"></label>'
+      +'<label class="pm-on"><input class="cp-on" type="checkbox"'+(c.enabled?' checked':'')+'> مفعّل</label><label class="pm-on"><input class="cp-once" type="checkbox"'+(c.once?' checked':'')+'> مرة واحدة لكل حساب</label>'
+      +'<button class="mini-btn danger cp-del" type="button" data-i="'+i+'">حذف</button></details>';}).join('');
+  }
+  function sudanInput(iso){var t=Date.parse(iso);return Number.isFinite(t)?new Date(t+7200000).toISOString().slice(0,16):'';}
+  function sudanIso(val){return val?new Date(val+':00+02:00').toISOString():undefined;}
+  var commercialRevision=null, commercialCosts=[];
+  function loadCommercial(){
+    walletAdmin('admin_commercial').then(r=>{
+      if(!r.ok)return;
+      commercialRevision=r.commercial.revision;commercialCosts=r.commercial.costs||[];
+      config.coupons=r.commercial.coupons||[];renderCoupons();
+      $$(".prod-editor").forEach((el,i)=>{var p=config.products[i];el.querySelectorAll('.var-row').forEach(row=>{var n=row.querySelector('.v-name').value, x=commercialCosts.find(c=>c.productId===p.id&&c.variant===n);row.querySelector('.v-cost').value=x?.usd??'';});});
+      $("#commercialSave").disabled=false;
+    });
+  }
+  function saveCommercial(){
+    var msg=$("#commercialMsg"),btn=$("#commercialSave"), costs=[];
+    if(btn.disabled||commercialRevision===null)return;
+    try{$$(".prod-editor").forEach((el,i)=>{var p=config.products[i];el.querySelectorAll('.var-row').forEach(row=>{var v=row.querySelector('.v-cost').value.trim();if(v){if(!Number.isFinite(Number(v))||Number(v)<0)throw Error();costs.push({productId:p.id,variant:row.querySelector('.v-name').value.trim(),usd:Number(v)});}});});}catch{msg.textContent='راجع تكاليف الباقات.';return;}
+    btn.disabled=true;walletAdmin('admin_commercial_save',{revision:commercialRevision,coupons:collectCoupons(),costs}).then(r=>{
+      if(!r.ok){msg.textContent=r.error==='stale'?'الإعدادات تغيّرت؛ حدّث الصفحة.':'راجع الكوبونات والتكاليف. احفظ المنتجات الجديدة قبل ربطها بالكوبونات.';return;}
+      commercialRevision=r.revision;commercialCosts=costs;config.coupons=collectCoupons();msg.textContent='تم حفظ الكوبونات والتكاليف.';
+    }).catch(()=>{msg.textContent='تعذر تأكيد الحفظ.';}).finally(()=>{btn.disabled=false;});
+  }
+  function collectCoupons(){return Array.from(document.querySelectorAll('.cp-row')).map(r=>{var v=k=>r.querySelector('.cp-'+k).value;return {code:v('code').trim().toUpperCase(),kind:v('kind'),value:Number(v('value')),scope:v('scope'),target:v('target'),min:Number(v('min')),max:Number(v('max')),expires:sudanIso(v('expires')),enabled:r.querySelector('.cp-on').checked,once:r.querySelector('.cp-once').checked};}).filter(c=>c.code);}
+  function variantRow(v){return '<div class="var-row">'
+    +'<input class="admin-input v-name" placeholder="اسم الفئة" value="'+esc(v.name||'')+'">'
+    +'<input class="admin-input v-price" inputmode="decimal" value="'+esc(rawPrice(v,'price'))+'" placeholder="السعر الأصلي">'
+    +'<input class="admin-input v-sale" inputmode="decimal" value="'+esc(rawPrice(v,'sale'))+'" placeholder="السعر المخفض">'
+    +'<input class="admin-input v-cost" inputmode="decimal" value="'+esc(v.costUsd ?? '')+'" placeholder="التكلفة بالدولار (اختياري)">'
+    +'<select class="admin-input v-cur" aria-label="عملة التسعير">'+curOptsHtml(v.entryCurrency||'USD')+'</select>'
+    +'<label>بداية العرض<input class="admin-input v-start" type="datetime-local" value="'+esc(sudanInput(v.saleStart))+'"></label>'
+    +'<label>نهاية العرض<input class="admin-input v-end" type="datetime-local" value="'+esc(sudanInput(v.saleEnd))+'"></label>'
+    +'<button class="mini-btn danger var-del" type="button">✕</button></div>';}
+
   function renderProducts() {
     var html = "";
     config.products.forEach(function (p, i) {
@@ -253,16 +315,10 @@
         + (p.image ? '<img class="p-imgprev" src="' + esc(imgUrl(p.image)) + '" alt="">' : "")
         + '<label class="admin-label">ملاحظة تظهر للعميل (اختياري)</label><input class="admin-input p-note" value="' + esc(p.note || "") + '">'
         + '<label class="admin-label">حقل إدخال يطلبه من العميل (مثل: اكتب الايدي هنا) — اتركه فارغا لإخفائه</label><input class="admin-input p-inputlabel" value="' + esc(p.inputLabel || "") + '">'
-        + '<label class="admin-label">الباقات (الفئات) والأسعار بالدولار</label>'
-        + '<div class="var-head"><span>اسم الفئة (مثال: 110 جوهرة)</span><span>السعر $</span><span>المخفض $</span></div>'
-        + '<div class="p-variants">' + (p.variants || []).map(function (v) {
-            return '<div class="var-row">'
-              + '<input class="admin-input v-name" value="' + esc(v.name || "") + '" placeholder="اسم الفئة">'
-              + '<input class="admin-input v-price" inputmode="decimal" dir="ltr" value="' + esc(String(v.price != null ? v.price : "")) + '" placeholder="0.99">'
-              + '<input class="admin-input v-sale" inputmode="decimal" dir="ltr" value="' + (typeof v.sale === "number" && v.sale > 0 ? esc(String(v.sale)) : "") + '" placeholder="بدون خصم">'
-              + '<button class="mini-btn danger var-del" type="button">✕</button>'
-              + "</div>";
-          }).join("") + "</div>"
+        + '<label class="pm-on"><input type="checkbox" class="p-required"'+(p.inputRequired!==false?' checked':'')+'> مطلوب من العميل</label>'
+        + '<label class="admin-label">نوع بيانات الطلب<select class="admin-input p-inputtype"><option value="text">نص أو معرف</option><option value="url"'+(p.inputType==='url'?' selected':'')+'>رابط</option><option value="tel"'+(p.inputType==='tel'?' selected':'')+'>هاتف</option></select></label>'
+        + '<label class="admin-label">الباقات والأسعار (مواعيد العرض بتوقيت السودان)</label>'
+        + '<div class="p-variants">' + (p.variants || []).map(v=>variantRow({...v,costUsd:v.costUsd ?? commercialCosts.find(x=>x.productId===p.id&&x.variant===v.name)?.usd})).join('') + '</div>'
         + '<button class="mini-btn var-add" type="button">+ إضافة فئة</button>'
         + '<label class="check-row"><input type="checkbox" class="p-available"' + (p.available === false ? "" : " checked") + "> متاح للطلب</label>"
         + '<div class="prod-actions">'
@@ -286,7 +342,8 @@
     var firstOn = cfg.paymentMethods.filter(function (m) { return m.enabled; })[0];
     cfg.store.bankak = firstOn ? firstOn.number : "";
     cfg.currencies.rate = parseFloat($("#edRate").value) || 0;
-    cfg.currencies.list = _curList;
+    cfg.currencies.list = _curList.map((c,i)=>({...c,rate:Number($('.cur-edit[data-i="'+i+'"]')?.value ?? c.rate)}));
+    delete cfg.coupons;
     document.querySelectorAll(".cat-name").forEach(function (el) {
       var i = parseInt(el.getAttribute("data-i"), 10);
       cfg.categories[i].name = el.value.trim();
@@ -313,20 +370,23 @@
       p.name = el.querySelector(".p-name").value.trim();
       p.category = el.querySelector(".p-cat").value;
       p.image = el.querySelector(".p-image").value.trim();
-      delete p.icon;
-      delete p.tile;
       p.note = el.querySelector(".p-note").value.trim();
       p.inputLabel = el.querySelector(".p-inputlabel").value.trim();
+      p.inputType=el.querySelector(".p-inputtype").value;
+      p.inputRequired=el.querySelector(".p-required").checked;
       p.delivery = el.querySelector(".p-delivery").value === "auto" ? "auto" : "manual";
       p.available = el.querySelector(".p-available").checked;
       p.variants = [];
       el.querySelectorAll(".p-variants .var-row").forEach(function (row) {
         var name = row.querySelector(".v-name").value.trim();
-        var price = parseFloat(row.querySelector(".v-price").value);
-        if (!name || !isFinite(price)) return;
-        var out = { name: name, price: price };
-        var sale = parseFloat(row.querySelector(".v-sale").value);
-        if (isFinite(sale) && sale > 0 && sale < price) out.sale = sale;
+        var input=row.querySelector('.v-price').value.trim(), price=Number(input), currency=row.querySelector('.v-cur').value, rate=fxRate(currency,cfg);
+        if(!name&&!input)return;
+        if(!name||!input||!Number.isFinite(price)||price<=0||!Number.isFinite(rate)||rate<=0)throw Error('راجع اسم الباقة وسعرها وعملتها.');
+        var out={name,price:Math.round(price/rate*100)/100,entryCurrency:currency,priceInput:price};
+        if(out.price<=0)throw Error('سعر الباقة أقل من سنت.');
+        var saleTxt=row.querySelector('.v-sale').value.trim(), sale=Number(saleTxt), start=sudanIso(row.querySelector('.v-start').value), end=sudanIso(row.querySelector('.v-end').value);
+        if(saleTxt){var usd=Math.round(sale/rate*100)/100;if(!Number.isFinite(usd)||usd<0.01||usd>=out.price)throw Error('السعر المخفض يجب أن يكون أقل من السعر الأصلي.');out.sale=usd;out.saleInput=sale;if(start)out.saleStart=start;if(end)out.saleEnd=end;if(start&&end&&start>end)throw Error('نهاية العرض تسبق البداية.');}
+        var cost=row.querySelector(".v-cost").value.trim();if(cost){if(!Number.isFinite(Number(cost))||Number(cost)<0)throw Error("تكلفة الباقة غير صحيحة.");out.costUsd=Math.round(Number(cost)*100)/100;}
         p.variants.push(out);
       });
     });
@@ -335,17 +395,19 @@
 
   function save() {
     status("جارٍ الحفظ...", "");
-    var cfg = collectConfig();
+    var cfg; try{cfg=collectConfig();cfg.products.forEach(p=>p.variants.forEach(v=>{delete v.costUsd;}));}catch(e){status(e.message,"bad");return;}
     fetch("/api/save-config", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password: password, config: cfg })
+      body: JSON.stringify({ password: password, config: cfg, revision:configRevision })
     }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }).then(function (res) {
       if (res.ok && res.j.ok) {
-        config = cfg;
+        var coupons=config.coupons;config = cfg;config.coupons=coupons;
+        configRevision=res.j.revision||"";
+        _curList=cfg.currencies.list||[];
         status("تم الحفظ — تظهر التعديلات في الموقع خلال دقيقة تقريبا", "ok");
       } else {
-        status("فشل الحفظ، حاول مرة أخرى", "bad");
+        status(({stale:"الإعدادات تغيّرت في جلسة أخرى. حدّث الصفحة قبل الحفظ.",coupons:"راجع رموز الكوبونات والنسب والنطاق.",currencies:"راجع رموز العملات وأسعارها.",payment:"رابط الدفع يجب أن يبدأ بـ https."})[res.j.error] || "فشل الحفظ، حاول مرة أخرى", "bad");
       }
     }).catch(function () { status("فشل الاتصال، حاول مرة أخرى", "bad"); });
   }
@@ -369,7 +431,7 @@
       renderSales(res.purchases || []);
       window._stock = res.stock || {};
       updateStockCount();
-      if (role === "owner") { loadOrders(); loadTransfers(); }
+      if (role === "owner") { loadOrders(); loadTransfers(); loadSalesReport(); walletAdmin("admin_coupon_usage").then(r=>{if(r.ok){window._couponUsage=r.counts;var forms=$("#couponsEditor");if(!forms.querySelector("[open]"))renderCoupons();}}); }
     });
   }
 
@@ -486,6 +548,7 @@
         + '<small>' + escHtml(t.phone) + " · " + escHtml((t.at || "").slice(0, 16).replace("T", " ")) + "</small>"
         + (t.method ? '<br><small>الطريقة: <b>' + escHtml(t.method) + "</b></small>" : "")
         + (t.senderName ? '<br><small>المرسل: <b>' + escHtml(t.senderName) + "</b></small>" : "")
+        + (t.detail ? '<br><small>'+escHtml(t.detailLabel||'بيانات الدفع')+': '+escHtml(t.detail)+'</small>' : '')
         + (t.txnNo ? '<br><small>رقم العملية: <b dir="ltr">' + escHtml(t.txnNo) + "</b></small>" : "")
         + (t.hasReceipt ? '<br><button class="mini-btn ghost t-receipt" data-id="' + escHtml(t.id) + '">🧾 عرض الإشعار</button>' : "")
         + "</div>"
@@ -572,6 +635,14 @@
   function stockAdd(){stockWrite("add");}
   var orderOffset=0, transferOffset=0, orderStates={new:"جديد",review:"قيد المراجعة",progress:"قيد التنفيذ",complete:"مكتمل",cancelled:"ملغي",failed:"فشل التسليم"};
   function pageButtons(prefix,r){$("#"+prefix+"Prev").hidden=!r.offset;$("#"+prefix+"Next").hidden=r.offset+r.rows.length>=r.total;}
+  function loadSalesReport(){
+    var box=$("#salesReport"), parameters={from:$("#salesFrom").value,to:$("#salesTo").value};
+    walletAdmin('admin_sales_report',parameters).then(r=>{
+      if(!r.ok){box.textContent='راجع الفترة أو أعد محاولة تحميل التقرير.';return;}
+      var lines=['إجمالي الطلبات: '+r.orders,'مكتمل: '+r.complete+' · ملغي: '+r.cancelled,'صافي المكتمل: $'+r.completedUsd,'استردادات: $'+r.refundedUsd+' · قيمة قيد التنفيذ: $'+r.pendingUsd,r.withCost?'ربح الطلبات المسجلة تكلفتها ('+r.withCost+'): $'+r.profitUsd:'لا توجد تكاليف مسجلة لحساب الربح.'];
+      box.innerHTML=lines.map(x=>'<p>'+esc(x)+'</p>').join('')+Object.entries(r.currencies).map(([k,v])=>'<p>'+esc(k)+' '+esc(v.original)+' · USD '+esc(v.usd)+'</p>').join('')+'<h3>الأكثر مبيعاً</h3>'+Object.entries(r.products).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,v])=>'<p>'+esc(k)+' · '+esc(v)+'</p>').join('');
+    }).catch(()=>{box.textContent='تعذر تحميل التقرير.';});
+  }
   function loadTransfers(){
     var box=$("#transfersList");
     walletAdmin("admin_transfers",{offset:transferOffset}).then(function(r){
@@ -665,7 +736,7 @@
         var box = d.querySelector(".p-variants");
         var row = document.createElement("div");
         row.className = "var-row";
-        row.innerHTML = '<input class="admin-input v-name" placeholder="اسم الفئة"><input class="admin-input v-price" inputmode="decimal" dir="ltr" placeholder="0.99"><input class="admin-input v-sale" inputmode="decimal" dir="ltr" placeholder="بدون خصم"><button class="mini-btn danger var-del" type="button">✕</button>';
+        var temp=document.createElement('div');temp.innerHTML=variantRow({});row.innerHTML=temp.firstElementChild.innerHTML;
         box.appendChild(row);
         row.querySelector(".v-name").focus();
       } else if (e.target.closest(".var-del")) {
@@ -834,15 +905,19 @@
       var msg = $("#curMsg");
       if (!code || !name || !(rate > 0)) { msg.textContent = "أكمل الرمز والاسم والسعر."; return; }
       if (code === "USD" || code === "SDG" || _curList.some(function (c) { return c.code === code; })) { msg.textContent = "هذه العملة موجودة."; return; }
+      _curList = _curList.map((c,i)=>({...c,rate:Number($('.cur-edit[data-i="'+i+'"]')?.value ?? c.rate)}));
       _curList.push({ code: code, name: name, rate: Math.round(rate * 10000) / 10000 });
       $("#curCode").value = ""; $("#curName").value = ""; $("#curRate").value = "";
       msg.textContent = "أضيفت — اضغط زر الحفظ لتثبيتها في الموقع.";
       renderCurList();
+      document.querySelectorAll(".v-cur").forEach(function(sel){sel.innerHTML=curOptsHtml(sel.value);});
     });
     $("#curList").addEventListener("click", function (e) {
       var b = e.target.closest(".cur-del");
       if (!b) return;
-      _curList.splice(parseInt(b.getAttribute("data-i"), 10), 1);
+      var i=Number(b.dataset.i), code=_curList[i]?.code;
+      if($$(".v-cur").some(x=>x.value===code)){ $("#curMsg").textContent="غيّر عملة الباقات التي تستخدم هذه العملة قبل حذفها.";return;}
+      _curList.splice(i,1);
       renderCurList();
     });
     setAuthModeAdmin();
@@ -876,6 +951,10 @@
     $("#stockVariant").addEventListener("change", updateStockCount);
     $("#stockAddBtn").addEventListener("click", stockAdd);
     $("#stockWithdraw").addEventListener("click", function(){stockWrite("withdraw");});
+    $("#salesRefresh").addEventListener("click",loadSalesReport);
+    $("#commercialSave").addEventListener("click",saveCommercial);
+    $("#couponAdd").addEventListener("click",function(){config.coupons=collectCoupons();config.coupons.push({enabled:false});renderCoupons();$("#couponsEditor").lastElementChild.open=true;});
+    $("#couponsEditor").addEventListener("click",function(e){var b=e.target.closest(".cp-del");if(!b)return;b.closest(".cp-row").remove();config.coupons=collectCoupons();renderCoupons();});
     $("#ordersReload").addEventListener("click", function(){loadOrders();loadTransfers();});
     $("#ordersPrev").addEventListener("click", function(){orderOffset=Math.max(0,orderOffset-25);loadOrders();});
     $("#ordersNext").addEventListener("click", function(){orderOffset+=25;loadOrders();});

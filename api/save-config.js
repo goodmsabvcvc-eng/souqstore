@@ -28,6 +28,7 @@ export default async function handler(req, res) {
     const cur = await fetch(api + "?ref=" + encodeURIComponent(BRANCH), { headers });
     if (!cur.ok) { res.status(502).json({ ok: false, error: "read" }); return; }
     const sha = (await cur.json()).sha;
+    if (body.revision !== sha) {res.status(409).json({ok:false,error:"stale"});return;}
     const content = Buffer.from(JSON.stringify(config, null, 2) + "\n", "utf8").toString("base64");
     const put = await fetch(api, {
       method: "PUT", headers,
@@ -35,7 +36,7 @@ export default async function handler(req, res) {
     });
     if (!put.ok) { res.status(502).json({ ok: false, error: "write" }); return; }
     const out = await put.json();
-    res.status(200).json({ ok: true, commit: out.commit && out.commit.sha ? out.commit.sha.slice(0, 7) : null });
+    res.status(200).json({ ok: true, revision: out.content?.sha, commit: out.commit && out.commit.sha ? out.commit.sha.slice(0, 7) : null });
   } catch (e) {
     res.status(502).json({ ok: false, error: "net" });
   }
@@ -45,6 +46,8 @@ function validateConfig(c) {
   if (!c || typeof c !== "object" || Array.isArray(c)) return "shape";
   if (!c.store || typeof c.store.name !== "string" || typeof c.store.whatsapp !== "string") return "store";
   if (!c.currencies || typeof c.currencies.rate !== "number" || !(c.currencies.rate > 0)) return "currencies";
+  const list=c.currencies.list || [];
+  if(!Array.isArray(list)||list.length>20||list.some(x=>!x||!/^([A-Z]{3,5})$/.test(x.code)||['USD','SDG'].includes(x.code)||!Number.isFinite(x.rate)||x.rate<=0||typeof x.name!=='string')||new Set(list.map(x=>x.code)).size!==list.length)return 'currencies';
   if (!Array.isArray(c.categories) || !Array.isArray(c.products)) return "lists";
   if (c.categories.length > 30 || c.products.length > 200) return "lists";
   for (const cat of c.categories) {
@@ -56,6 +59,11 @@ function validateConfig(c) {
     for (const v of p.variants) {
       if (!v || typeof v.name !== "string" || typeof v.price !== "number" || !(v.price >= 0)) return "variants";
     }
+  }
+  if(Object.hasOwn(c,'coupons') || c.products.some(p=>p.variants.some(v=>Object.hasOwn(v,'costUsd')))) return 'private_fields';
+  for(const m of c.paymentMethods || []){
+    if(m.detailType&&!['text','tel','url'].includes(m.detailType))return 'payment';
+    if(m.link){try{if(new URL(m.link).protocol!=='https:')return 'payment';}catch{return 'payment';}}
   }
   if (JSON.stringify(c).length > 200000) return "size";
   return null;

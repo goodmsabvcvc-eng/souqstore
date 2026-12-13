@@ -151,6 +151,62 @@ function catalogItem(cfg, pid, vi) {
   const v = Number.isInteger(vi) && p?.variants?.[vi];
   return p && p.available !== false && v ? {p,v} : null;
 }
+function skuCost(data,p,v,qty) {
+  const cost=(data.commercial?.costs||[]).find(x=>x.productId===p.id&&x.variant===v.name)?.usd;
+  return Number.isFinite(cost)?Math.round(cost*qty*100)/100:undefined;
+}
+function unitsForVariant(v, now = Date.now()) {
+  const start = v.saleStart ? Date.parse(v.saleStart) : -Infinity;
+  const end = v.saleEnd ? Date.parse(v.saleEnd) : Infinity;
+  return Math.round(((v.sale > 0 && v.sale < v.price && now >= start && now <= end) ? v.sale : v.price) * 100);
+}
+function adminRate(cfg, code) {
+  if (code === 'USD') return 1;
+  const rate = code === 'SDG' ? cfg.currencies?.rate : cfg.currencies?.list?.find(x=>x.code===code)?.rate;
+  return Number.isFinite(rate) && rate > 0 ? rate : null;
+}
+function cartTerms(cfg,data,account,body) {
+  const lines=body.lines;
+  if (!Array.isArray(lines) || !lines.length || lines.length>20) return reject(400,'cart');
+  const currency=String(body.currency || 'USD');
+  const rate=adminRate(cfg,currency);
+  if (!rate) return reject(400,'currency');
+  const seen=new Set(), stock=new Map(), items=[];
+  for (const line of lines) {
+    if (!line || typeof line !== 'object') return reject(400,'cart');
+    const item=catalogItem(cfg,line.productId,Number(line.variant));
+    const qty=Number(line.qty), ref=String(line.ref || '').trim().slice(0,500);
+    if (!item || !Number.isSafeInteger(qty) || qty<1 || qty>25) return reject(400,'cart');
+    const {p,v}=item, manual=p.delivery!=='auto', sku=JSON.stringify([p.id,v.name]);
+    if (manual && p.inputLabel && p.inputRequired!==false && !ref) return reject(400,'ref');
+    if (p.inputType==='url' && ref) {try {if (new URL(ref).protocol!=='https:') return reject(400,'ref');} catch {return reject(400,'ref');}}
+    const key=JSON.stringify([sku,ref]);if(seen.has(key))return reject(400,'cart');seen.add(key);
+    if(!manual) stock.set(sku,(stock.get(sku)||0)+qty);
+    const unit=unitsForVariant(v); if(!Number.isSafeInteger(unit)||unit<1||unit>1000000)return reject(400,'price');
+    items.push({p,v,qty,unit,ref,manual,variant:Number(line.variant),subtotal:unit*qty,discount:0});
+  }
+  const available=stockCounts(data);
+  for(const [sku,qty] of stock){const [pid,vn]=JSON.parse(sku);if((available[pid]?.[vn]||0)<qty)return reject(409,'nostock');}
+  const subtotal=items.reduce((n,x)=>n+x.subtotal,0), key=String(body.coupon||'').trim().toUpperCase();
+  let coupon=null, discount=0;
+  if(key){
+    if(!account)return reject(401,'auth');
+    coupon=(data.commercial?.coupons||[]).find(x=>x.code===key && x.enabled===true);
+    if(!coupon || (coupon.expires && Date.now()>Date.parse(coupon.expires)) || subtotal<Math.round((coupon.min||0)*100))return reject(400,'coupon');
+    const uses=(data.couponUses||[]).filter(x=>x.code===key);
+    if((coupon.max>0 && uses.length>=coupon.max)||(coupon.once && uses.some(x=>x.account===account.acctNo)))return reject(409,'coupon_limit');
+    const eligible=items.filter(x=>!(coupon.scope||'').length||(coupon.scope==='product'&&x.p.id===coupon.target)||(coupon.scope==='category'&&x.p.category===coupon.target));
+    const basis=eligible.reduce((n,x)=>n+x.subtotal,0);
+    if(!basis)return reject(400,'coupon');
+    discount=Math.min(basis, coupon.kind==='percent'?Math.round(basis*coupon.value/100):Math.round(coupon.value*100));
+    if(!Number.isSafeInteger(discount)||discount<0)return reject(400,'coupon');
+    let previous=0, accumulated=0;eligible.forEach(x=>{accumulated+=x.subtotal;const allocated=Math.floor(discount*accumulated/basis);x.discount=allocated-previous;previous=allocated;});
+  }
+  const total=subtotal-discount;
+  const quote={currency,rate,subtotal,discount,total,lines:items.map(x=>({product:x.p.name,variant:x.v.name,qty:x.qty,unit:x.unit,discount:x.discount,total:x.subtotal-x.discount}))};
+  const stamp=createHash('sha256').update(JSON.stringify([quote,key,lines.map(l=>[l.productId,l.variant,l.ref || ''])])).digest('hex');
+  return {items,quote,key,stamp};
+}
 function stockSlot(data, product, variant, create) {
   if (create) data.stock ||= {};
   if (!data.stock || ['__proto__','constructor','prototype'].includes(product) || ['__proto__','constructor','prototype'].includes(variant)) return null;
@@ -322,6 +378,12 @@ export default async function handler(req, res) {
       const senderName = String(body.senderName || "").trim().slice(0, 80);
       const txnNo = String(body.txnNo || "").trim().slice(0, 60);
       const method = String(body.method || "").trim().slice(0, 40);
+      const methods=cfg.paymentMethods || [], selected=methods.find(m=>m.enabled && (m.number||m.link) && (body.methodId ? m.id===body.methodId : m.name===method));
+      const detail=String(body.detail || '').trim().slice(0,200);
+      if ((methods.length&&!selected)||(selected?.detailLabel&&selected.detailRequired&&!detail)) {res.status(400).json({ok:false,error:'payment_fields'});return;}
+      if(selected?.detailLabel&&selected.detailType==='url'&&detail){try {if(new URL(detail).protocol!=='https:')throw Error();} catch {res.status(400).json({ok:false,error:'payment_fields'});return;}}
+      const initial=await readData();if(!authAccount(initial.data,body)){res.status(401).json({ok:false,error:'auth'});return;}
+
       const usd = Math.round((amount / rate) * 100) / 100;
       if (!(usd > 0) || usd > 5000) { res.status(400).json({ ok: false, error: "amount" }); return; }
 
@@ -343,7 +405,7 @@ export default async function handler(req, res) {
         const a = authAccount(data, body);
         if (!a) return { abort: true, status: 401, payload: { ok: false, error: "auth" } };
         const id = "T" + (data.seq++);
-        data.topups.push({ id, phone: a.phone || a.email || "", amount, currency, usd, senderName, txnNo, method, receiptPath, status: "pending", at: new Date().toISOString() });
+        data.topups.push({ id, phone: a.phone || a.email || "", amount, currency, usd, senderName, txnNo, method, detail:selected?.detailLabel ? detail : "",detailLabel:selected?.detailLabel||"", receiptPath, status: "pending", at: new Date().toISOString() });
         return { id };
       });
       if (r.abort) { res.status(r.status).json(r.payload); return; }
@@ -355,10 +417,11 @@ export default async function handler(req, res) {
       const item = catalogItem(await readConfig(), body.productId, Number(body.variant));
       if (!item) { res.status(404).json({ok:false,error:"product"}); return; }
       const {p,v}=item, qty=1;
-      const units=Math.round(((typeof v.sale === 'number' && v.sale>0 && v.sale<v.price) ? v.sale:v.price)*100);
+      const units=unitsForVariant(v);
       const key=String(body.requestId || (p.delivery==='auto' ? randomUUID() : ''));
       const manual=p.delivery !== 'auto', ref=String(body.ref || '').trim().slice(0,500);
-      if (!Number.isSafeInteger(units) || units<=0 || (manual && p.inputLabel && !ref) || !/^[0-9a-f-]{36}$/i.test(key)) { res.status(400).json({ok:false,error:"fields"}); return; }
+      if (manual && p.inputType==='url' && ref) {try{if(new URL(ref).protocol!=='https:')throw Error();}catch{res.status(400).json({ok:false,error:'ref'});return;}}
+      if (!Number.isSafeInteger(units) || units<=0 || (manual && p.inputLabel && p.inputRequired!==false && !ref) || !/^[0-9a-f-]{36}$/i.test(key)) { res.status(400).json({ok:false,error:"fields"}); return; }
       const r=await transact('order create',function(data){
         const account=authAccount(data,body);
         if (!account || !account.acctNo) return reject(401,'auth');
@@ -369,7 +432,7 @@ export default async function handler(req, res) {
         const codes=manual ? [] : consumeCodes(data,p.id,v.name,qty);
         if (!codes) return reject(409,'nostock');
         const at=new Date().toISOString(), id='P'+(data.seq++);
-        const order={ id, requestId:key, account:account.acctNo, phone:account.phone || account.email, product:p.name, productId:p.id, variant:v.name, vi:Number(body.variant), qty, price:units/100, ref, at, status:manual?'new':'complete', delivery:manual?'manual':'auto', codes, code:codes.join('\n'), rev:1, audit:[] };
+        const order={ id, requestId:key, account:account.acctNo, phone:account.phone || account.email, product:p.name, productId:p.id, variant:v.name, vi:Number(body.variant), qty, price:units/100, costUsd:skuCost(data,p,v,1), ref, at, status:manual?'new':'complete', delivery:manual?'manual':'auto', codes, code:codes.join('\n'), rev:1, audit:[] };
         if (!manual) {order.deliveredAt=at;order.deliveredBy='النظام';}
         order.audit.push({at,actor:'customer',kind:'created',status:order.status,price:order.price});
         data.purchases.push(order);ledger(account,-units,'buy',id,at);
@@ -379,6 +442,39 @@ export default async function handler(req, res) {
       res.status(200).json({ok:true,...r});return;
     }
 
+    if (action === 'cart_quote' || action === 'cart_checkout') {
+      const cfg=await readConfig(), quoteOnly=action==='cart_quote';
+      const run=function(data) {
+        const account=authAccount(data,body);
+        if (!quoteOnly && !account?.acctNo) return reject(401,'auth');
+        const requestId=String(body.requestId||'');
+        if(!quoteOnly){
+          if(!/^[0-9a-f-]{36}$/i.test(requestId))return reject(400,'fields');
+          const prev=(data.checkouts||[]).find(x=>x.account===account.acctNo&&x.requestId===requestId);
+          if(prev)return prev.answer;
+        }
+        const terms=cartTerms(cfg,data,account,body);
+        if(terms.abort)return terms;
+        const {items,quote,key,stamp}=terms;
+        if(quoteOnly)return {quote,stamp};
+        if(body.stamp!==stamp)return reject(409,'price_changed');
+        if(Math.round(account.balance*100)<quote.total)return reject(402,'balance');
+        const at=new Date().toISOString(), ids=[];
+        for(const x of items){
+          const {p,v,qty}=x, codes=x.manual?[]:consumeCodes(data,p.id,v.name,qty);
+          if(!codes)return reject(409,'nostock');
+          const id='P'+(data.seq++), status=x.manual?'new':'complete';ids.push(id);
+          const order={id,checkout:requestId,account:account.acctNo,phone:account.phone||account.email,product:p.name,productId:p.id,variant:v.name,vi:x.variant,qty,price:(x.subtotal-x.discount)/100,costUsd:skuCost(data,p,v,qty),ref:x.ref,at,status,delivery:x.manual?'manual':'auto',codes,code:codes.join('\n'),rev:1,currency:quote.currency,fx:quote.rate,coupon:key||undefined,discount:x.discount/100,audit:[{at,actor:'customer',kind:'created',status}]};
+          if(!x.manual){order.deliveredAt=at;order.deliveredBy='النظام';}
+          data.purchases.push(order);ledger(account,x.discount-x.subtotal,'buy',id,at);
+        }
+        if(key)(data.couponUses ||= []).push({code:key,account:account.acctNo,requestId,discount:quote.discount/100,at});
+        const answer={ids,balance:account.balance,quote};(data.checkouts ||= []).push({account:account.acctNo,requestId,answer});return answer;
+      };
+      const r=quoteOnly?run((await readData()).data):await transact('cart checkout',run);
+      if(r.abort){res.status(r.status).json(r.payload);return;}
+      res.status(200).json({ok:true,...r});return;
+    }
     if (action === "transfer") {
       const units = Math.round(Number(body.amount) * 100);
       const to = String(body.to || "").trim();
@@ -534,7 +630,7 @@ export default async function handler(req, res) {
       res.status(200).json({
         ok: true,
         topups: data.topups.slice(-50).reverse().map(function (t) {
-          return { id: t.id, phone: t.phone, amount: t.amount, currency: t.currency, usd: t.usd, status: t.status, at: t.at, senderName: t.senderName || "", txnNo: t.txnNo || "", method: t.method || "", hasReceipt: !!t.receiptPath };
+          return { id: t.id, phone: t.phone, amount: t.amount, currency: t.currency, usd: t.usd, status: t.status, at: t.at, senderName: t.senderName || "", txnNo: t.txnNo || "", method: t.method || "", detail:t.detail||"", detailLabel:t.detailLabel||"", hasReceipt: !!t.receiptPath };
         }),
         purchases: data.purchases.slice(-50).reverse().map(function (p) {
           return { id: p.id, phone: p.phone, product: p.product, variant: p.variant, price: p.price, at: p.at };
@@ -557,9 +653,46 @@ export default async function handler(req, res) {
       return;
     }
 
-    if (action === 'admin_orders' || action === 'admin_transfers') {
+    if(action==='admin_commercial' || action==='admin_commercial_save'){
+      if(!perms.accounts){res.status(403).json({ok:false,error:'perm'});return;}
+      if(action==='admin_commercial'){
+        const {data}=await readData();res.status(200).json({ok:true,commercial:data.commercial||{revision:0,coupons:[],costs:[]}});return;
+      }
+      const cfg=await readConfig(), {coupons,costs}=body;
+      if(!Array.isArray(coupons)||coupons.length>100||new Set(coupons.map(x=>x?.code)).size!==coupons.length||!Array.isArray(costs)||costs.length>3000){res.status(400).json({ok:false,error:'commercial'});return;}
+      if(coupons.some(x=>!x||!/^([A-Z0-9_-]{2,32})$/.test(x.code)||!['percent','fixed'].includes(x.kind)||!Number.isFinite(x.value)||x.value<=0||x.value>(x.kind==='percent'?100:10000)||!Number.isFinite(x.min)||x.min<0||!Number.isSafeInteger(x.max)||x.max<0||!['','product','category'].includes(x.scope)||(x.scope==='product'&&!cfg.products.some(p=>p.id===x.target))||(x.scope==='category'&&!cfg.categories.some(p=>p.id===x.target))||(x.expires&&!Number.isFinite(Date.parse(x.expires))))||costs.some(x=>!x||!Number.isFinite(x.usd)||x.usd<0||x.usd>10000||!cfg.products.some(p=>p.id===x.productId&&p.variants.some(v=>v.name===x.variant)))){res.status(400).json({ok:false,error:'commercial'});return;}
+      const r=await transact('commercial settings',function(data){
+        const rev=data.commercial?.revision||0;if(body.revision!==rev)return reject(409,'stale');
+        data.commercial={revision:rev+1,coupons:coupons.map(({code,kind,value,min,max,scope,target,expires,enabled,once})=>({code,kind,value,min,max,scope,target,expires,enabled:enabled===true,once:once===true})),costs:costs.map(({productId,variant,usd})=>({productId,variant,usd}))};return {revision:rev+1};
+      });
+      if(r.abort){res.status(r.status).json(r.payload);return;}
+      res.status(200).json({ok:true,...r});return;
+    }
+    if (action === 'admin_sales_report') {
       if (!perms.accounts) {res.status(403).json({ok:false,error:'perm'});return;}
       const {data}=await readData();
+      const from=String(body.from||''), to=String(body.to||'');
+      if ((from&&!/^\d{4}-\d{2}-\d{2}$/.test(from))||(to&&!/^\d{4}-\d{2}-\d{2}$/.test(to))||(from&&to&&from>to)){res.status(400).json({ok:false,error:'fields'});return;}
+      const rows=data.purchases.filter(o=>{const day=String(o.at||'').slice(0,10);return (!from||day>=from)&&(!to||day<=to);});
+      const money=n=>Math.round(n*100)/100;
+      const out={orders:rows.length,complete:0,cancelled:0,completedUsd:0,refundedUsd:0,pendingUsd:0,products:{},currencies:{},withCost:0,profitUsd:0};
+      for(const o of rows){
+        const amount=Number(o.price)||0, q=Number(o.qty)||1, st=orderStatus(o), code=/^[A-Z]{3,5}$/.test(o.currency||'')?o.currency:'USD';
+        if(st==='cancelled'){out.cancelled++;out.refundedUsd+=Number(o.refunded)||0;continue;}
+        if(st!=='complete'){out.pendingUsd+=amount;continue;}
+        out.complete++;out.completedUsd+=amount;
+        const product=String(o.product||'');if(!Object.hasOwn(out.products,product)) Object.defineProperty(out.products,product,{value:0,writable:true,enumerable:true});out.products[product]+=q;
+        out.currencies[code] ||= {original:0,usd:0};out.currencies[code].original+=amount*(o.fx||1);out.currencies[code].usd+=amount;
+        if(Number.isFinite(o.costUsd)){out.withCost++;out.profitUsd+=amount-o.costUsd;}
+      }
+      out.completedUsd=money(out.completedUsd);out.refundedUsd=money(out.refundedUsd);out.pendingUsd=money(out.pendingUsd);out.profitUsd=money(out.profitUsd);
+      for(const sums of Object.values(out.currencies)){sums.original=money(sums.original);sums.usd=money(sums.usd);}
+      res.status(200).json({ok:true,...out});return;
+    }
+    if (action === 'admin_orders' || action === 'admin_transfers' || action === 'admin_coupon_usage') {
+      if (!perms.accounts) {res.status(403).json({ok:false,error:'perm'});return;}
+      const {data}=await readData();
+      if(action==='admin_coupon_usage'){const counts={};for(const x of data.couponUses || [])counts[x.code]=(counts[x.code]||0)+1;res.status(200).json({ok:true,counts});return;}
       const rows=action==='admin_orders' ? data.purchases : (data.transfers || []);
       const offset=Math.min(1000000,Math.max(0,parseInt(body.offset,10)||0));
       const page=rows.slice(Math.max(0,rows.length-offset-25),Math.max(0,rows.length-offset)).reverse();
@@ -607,7 +740,7 @@ export default async function handler(req, res) {
             order.code=message;
           }
           ledger(account,old-units,'order_adjust',order.id,at);
-          Object.assign(order,{product:item.p.name,productId:item.p.id,variant:item.v.name,vi:Number(body.vi),qty,price:units/100,ref,delivery:mode});
+          Object.assign(order,{product:item.p.name,productId:item.p.id,variant:item.v.name,vi:Number(body.vi),qty,price:units/100,costUsd:skuCost(data,item.p,item.v,qty),ref,delivery:mode});
           if (next==='complete') {order.deliveredAt=at;order.deliveredBy='المالك';}
         }
         order.status=next;order.rev=(order.rev||0)+1;
