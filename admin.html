@@ -6,7 +6,7 @@
 <title>لوحة التحكم</title>
   <script>
   (function () {
-    var build = "20261213h";
+    var build = "20261213i";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -19,8 +19,8 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/admin.css?v=20261213h">
-  <script src="js/i18n.js?v=20261213h"></script>
+<link rel="stylesheet" href="css/admin.css?v=20261213i">
+  <script src="js/i18n.js?v=20261213i"></script>
 </head>
 <body class="admin-body">
   <div class="admin-store-nav" id="adminLoginBrand"><a href="index.html" class="brand-name">أولاد فوزي ستور</a></div>
@@ -70,6 +70,7 @@
       <input class="admin-input" id="edTopupEta" placeholder="مثال: 15 دقيقة">
       <label class="admin-label">طرق استقبال شحن الرصيد</label>
       <p class="admin-hint">فعّل الطرق اللي تستقبل عليها، وحط رقم الحساب/المحفظة واسم صاحب الحساب لكل طريقة — بتظهر للزبون في صفحة الشحن وبيختار الطريقة اللي حول عليها.</p>
+      <p class="admin-hint">الحقول الإضافية: سطر لكل حقل بصيغة المعرّف | الاسم | النوع (text أو tel أو url) | required أو optional | الاسم بالإنجليزية (اختياري). لا تطلب بيانات البطاقات أو كلمات المرور.</p>
       <div id="pmEditor"></div>
       <button class="mini-btn" id="pmAdd" type="button">+ إضافة طريقة دفع</button>
     </section>
@@ -234,6 +235,6 @@
   </div>
 </div>
 
-<script src="js/admin.js?v=20261213h"></script>
+<script src="js/admin.js?v=20261213i"></script>
 </body>
 </html>

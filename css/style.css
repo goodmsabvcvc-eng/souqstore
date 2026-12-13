@@ -813,3 +813,10 @@ html[dir=ltr] #rewardsBox{text-align:start}
 @media(max-width:560px){.head-in .brand-badge.has-store-logo{display:grid;width:25px;height:25px;flex:none}}
 
 html[dir=ltr] .cart-badge{inset-inline-end:0;left:auto}
+@media(prefers-reduced-motion:no-preference){
+ .page-main,.modal:not([hidden])>.modal-card,.cart-drawer:not([hidden]){animation:souqEnter .17s ease-out}
+ @keyframes souqEnter{from{opacity:.82;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+}
+#tpFields label{display:block;margin-block:.45rem}#tpFields input{display:block;width:100%}
+
+html[dir=ltr] #tpFields label{text-align:start}

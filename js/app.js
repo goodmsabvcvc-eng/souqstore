@@ -260,7 +260,7 @@
 
   /* ---------- product modal ---------- */
   function openModal(p, restored) {
-    state.product = p; state.variant = 0;
+    state.product = p; state.variant = 0;state.stock=null;
     var tile = $("#mTile");
     tile.className = "modal-tile tile-img";
     tile.innerHTML = '<img src="' + esc(prodImg(p)) + '" alt="' + esc(copy(p,"name")) + '">';
@@ -292,8 +292,8 @@
     updateBuyBtn();
     $("#modal").hidden = false;
     document.body.style.overflow = "hidden";
-    if (p.delivery === "auto") {
-      walletCall("stock", {}).then(function (res) {
+    if (p.delivery === "auto" || p.variants?.some(v=>Number.isSafeInteger(v.manualLimit))) {
+      walletCall("stock", {productId:p.id}).then(function (res) {
         if (!res.ok || state.product !== p) return;
         var g = (res.counts || {})[p.id] || {};
         state.stock = g;
@@ -319,6 +319,7 @@
         + '<span class="v-price2">' + fmtMain(ep) + (onSale(v) ? ' <s>' + fmtMain(v.price) + "</s>" : "") + "</span></button>";
     });
     $("#mVariants").innerHTML = html;
+    const add=$("#mAddCart");add.disabled=variantStock(p,p.variants?.[state.variant])===0;add.textContent=T(add.disabled?"نفد المخزون حاليا":"أضف للسلة");
     var v = (p.variants || [])[state.variant];
     if (v) {
       var ep = effPrice(v);
@@ -395,17 +396,17 @@
     var body=Object.assign(acctCred(),{lines,currency:state.cur.toUpperCase(),coupon:$("#cartCoupon").value.trim()});
     var rev=cartRevision;
     if(pay){if(!cartRequest&&!confirm(en('تأكيد الطلب: ','Confirm order: ')+cartMoney(cartQuote.quote.total,cartQuote.quote)+en('، من الرصيد المدفوع ', ', from paid balance ')+cartMoney(cartQuote.quote.paid,cartQuote.quote)+en('؟','?')))return;cartRequest ||= {id:crypto.randomUUID(),stamp:cartQuote.stamp};body.requestId=cartRequest.id;body.stamp=cartRequest.stamp;}
-    cartBusy=true;renderCart();
+    cartBusy=true;const active=$(pay?"#cartPay":"#cartQuote");active.setAttribute("aria-busy","true");renderCart();
     walletCall(pay?'cart_checkout':'cart_quote',body).then(res=>{
       if(!res.ok){if(['auth','ref','nostock','coupon','coupon_limit','price_changed','balance','cart','fields'].includes(res.error)){cartRequest=null;invalidateCart();}msg.textContent=cartError(res.error);msg.hidden=false;return;}
       if(pay){cartRequest=null;cartQuote=null;state.cart=[];saveCart();closeAll();openAcct('purchases');toast('تم تسجيل الطلبات: '+res.ids.join('، '));}
       else if(rev===cartRevision){cartQuote=res;}
-    }).catch(()=>{msg.textContent=cartError();msg.hidden=false;}).finally(()=>{cartBusy=false;renderCart();});
+    }).catch(()=>{msg.textContent=cartError();msg.hidden=false;}).finally(()=>{cartBusy=false;active.removeAttribute("aria-busy");renderCart();});
   }
   function addCart(){
     if(cartBusy||cartRequest)return;
     var p=state.product,v=p?.variants?.[state.variant],ref=p?.delivery==='auto'?'':$("#mInput").value.trim();
-    if(!v)return;
+    if(!v||variantStock(p,v)===0)return;
     if(p.inputLabel&&p.delivery!=='auto'&&p.inputRequired!==false&&!ref){$("#mInput").focus();return;}
     var old=state.cart.find(it=>it.pid===p.id&&it.vname===v.name&&it.ref===ref);
     if(old){if((old.qty||1)>=25)return;old.qty=(old.qty||1)+1;}
@@ -565,6 +566,12 @@
     link.hidden=true;if(m?.link){try{var url=new URL(m.link);if(url.protocol==='https:'){link.href=url.href;link.hidden=false;}}catch{}}
     $("#tpDetailWrap").hidden=!m?.detailLabel;lbl.textContent=copy(m,"detailLabel")+(m?.detailRequired?en(" (إلزامي)"," (required)"):"");detail.type=m?.detailType==='url'?'url':m?.detailType==='tel'?'tel':'text';
     if(detail.dataset.method!==(m?.id||m?.name||'')){detail.value='';detail.dataset.method=m?.id||m?.name||'';}
+    const fields=$("#tpFields"), defs=m?.fields||[], key=JSON.stringify([m?.id||m?.name,defs]);
+    if(fields.dataset.method!==key){
+      fields.dataset.method=key;fields.replaceChildren();
+      for(const def of defs){const l=document.createElement('label'), span=document.createElement('span'), input=document.createElement('input');l.className='admin-label';span.textContent=copy(def,'label')+(def.required?en(' (إلزامي)',' (required)'):'');input.className='id-input topup-field';input.dataset.field=def.id;input.type=['url','tel'].includes(def.type)?def.type:'text';input.maxLength=200;input.required=def.required===true;l.append(span,input);fields.append(l);}
+    }
+    fields.hidden=!defs.length;
     $("#topupGo").disabled=!m;
     if (m) {
       $("#pcName").textContent = copy(m,"name");
@@ -771,6 +778,9 @@
     if (!(amount > 0)) { msg.textContent = "أدخل مبلغا صحيحا."; msg.hidden = false; return; }
     var method=payMethods()[selMethod];
     if(!method || (method.detailLabel && method.detailRequired && !$("#tpDetail").value.trim()) || !$("#tpDetail").checkValidity()){msg.textContent="أكمل بيانات وسيلة الدفع.";msg.hidden=false;return;}
+    const extra=$$('#tpFields input');
+    if(extra.some(f=>!f.checkValidity()||(f.required&&!f.value.trim()))){msg.textContent='أكمل بيانات وسيلة الدفع.';msg.hidden=false;return;}
+    const values=Object.fromEntries(extra.map(f=>[f.dataset.field,f.value.trim()]));
     var hasReceipt = !!($("#tpReceipt").files && $("#tpReceipt").files[0]);
     if (!txn && !hasReceipt) { msg.textContent = "أدخل رقم العملية أو أرفق صورة الإشعار — يكفي أحدهما."; msg.hidden = false; return; }
     var btn = $("#topupGo");
@@ -780,14 +790,14 @@
     prep.then(function (dataUri) {
       var ms = payMethods();
       var m=ms[selMethod];
-      var payload = Object.assign(acctCred(), { amount: amount, currency: $("#topupCur").value, txnNo: txn, method: m?.name || "", methodId:m?.id||"", detail:$("#tpDetail").value.trim() });
+      var payload = Object.assign(acctCred(), { amount: amount, currency: $("#topupCur").value, txnNo: txn, method: m?.name || "", methodId:m?.id||"", detail:$("#tpDetail").value.trim(),fields:values });
       if (dataUri) payload.receipt = dataUri;
       return walletCall("topup_request", payload);
     }).then(function (res) {
       btn.disabled = false; btn.textContent = "رفع الطلب";
       if (res.ok) {
         msg.textContent = "تم تسجيل طلبك. يُضاف رصيدك بعد تأكيد التحويل.";
-        $("#topupAmount").value = ""; $("#tpTxn").value = "";
+        $("#topupAmount").value = ""; $("#tpTxn").value = "";extra.forEach(f=>f.value="");
         var eta = copy(state.config.store,"topupEta").trim();
         $("#topupDoneEta").textContent = en("طلبك قيد المراجعة — " + (eta ? "بيتم شحن رصيدك خلال " + eta + " بإذن الله." : "بيتم شحن رصيدك بعد تأكيد التحويل."), "Your request is under review." + (eta ? " Expected top-up time: " + eta + "." : " We will add credit after confirming the transfer."));
         $("#topupDone").hidden = false;

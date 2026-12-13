@@ -195,6 +195,11 @@ function skuCost(data,p,v,qty) {
   const cost=(data.commercial?.costs||[]).find(x=>x.productId===p.id&&x.variant===v.name)?.usd;
   return Number.isFinite(cost)?Math.round(cost*qty*100)/100:undefined;
 }
+function manualRemaining(data,p,v,exclude){
+  if(p.delivery==='auto'||!Number.isSafeInteger(v.manualLimit))return null;
+  const used=(data.purchases||[]).reduce((n,o)=>n+(o.id!==exclude&&orderStatus(o)!=='cancelled'&&(o.productId===p.id||(!o.productId&&o.product===p.name))&&o.variant===v.name?(o.qty||1):0),0);
+  return Math.max(0,v.manualLimit-used);
+}
 function unitsForVariant(v, now = Date.now()) {
   const start = v.saleStart ? Date.parse(v.saleStart) : -Infinity;
   const end = v.saleEnd ? Date.parse(v.saleEnd) : Infinity;
@@ -211,7 +216,7 @@ function cartTerms(cfg,data,account,body) {
   const currency=String(body.currency || 'USD');
   const rate=adminRate(cfg,currency);
   if (!rate) return reject(400,'currency');
-  const seen=new Set(), stock=new Map(), items=[];
+  const seen=new Set(), stock=new Map(), manualQuantities=new Map(), items=[];
   for (const line of lines) {
     if (!line || typeof line !== 'object') return reject(400,'cart');
     const item=catalogItem(cfg,line.productId,Number(line.variant));
@@ -222,6 +227,7 @@ function cartTerms(cfg,data,account,body) {
     if (p.inputType==='url' && ref) {try {if (new URL(ref).protocol!=='https:') return reject(400,'ref');} catch {return reject(400,'ref');}}
     const key=JSON.stringify([sku,ref]);if(seen.has(key))return reject(400,'cart');seen.add(key);
     if(!manual) stock.set(sku,(stock.get(sku)||0)+qty);
+    else {const remaining=manualRemaining(data,p,v), accumulated=(manualQuantities.get(sku)||0)+qty; if(remaining!==null&&accumulated>remaining)return reject(409,'nostock');manualQuantities.set(sku,accumulated);}
     const unit=unitsForVariant(v); if(!Number.isSafeInteger(unit)||unit<1||unit>1000000)return reject(400,'price');
     items.push({p,v,qty,unit,ref,manual,variant:Number(line.variant),subtotal:unit*qty,discount:0});
   }
@@ -235,7 +241,7 @@ function cartTerms(cfg,data,account,body) {
     if(!coupon || (coupon.expires && Date.now()>Date.parse(coupon.expires)) || subtotal<Math.round((coupon.min||0)*100))return reject(400,'coupon');
     const uses=(data.couponUses||[]).filter(x=>x.code===key);
     if((coupon.max>0 && uses.length>=coupon.max)||(coupon.once && uses.some(x=>x.account===account.acctNo)))return reject(409,'coupon_limit');
-    const eligible=items.filter(x=>!(coupon.scope||'').length||(coupon.scope==='product'&&x.p.id===coupon.target)||(coupon.scope==='category'&&x.p.category===coupon.target));
+    const eligible=items.filter(x=>!(coupon.scope||'').length||(coupon.scope==='product'&&x.p.id===coupon.target)||(coupon.scope==='category'&&x.p.category===coupon.target)||(coupon.scope==='selected'&&((coupon.products||[]).includes(x.p.id)||(coupon.categories||[]).includes(x.p.category))));
     const basis=eligible.reduce((n,x)=>n+x.subtotal,0);
     if(!basis)return reject(400,'coupon');
     discount=Math.min(basis, coupon.kind==='percent'?Math.round(basis*coupon.value/100):Math.round(coupon.value*100));
@@ -356,7 +362,9 @@ export default async function handler(req, res) {
 
     if (action === "stock") {
       const {data}=await readData();
-      res.status(200).json({ok:true,counts:stockCounts(data)});return;
+      const counts=stockCounts(data);
+      if(body.productId){const p=(await readConfig()).products.find(x=>x.id===body.productId);if(p?.delivery!=='auto'&&p)counts[p.id]=Object.fromEntries((p.variants||[]).filter(v=>Number.isSafeInteger(v.manualLimit)).map(v=>[v.name,manualRemaining(data,p,v)]));}
+      res.status(200).json({ok:true,counts});return;
     }
 
     if (action === "login") {
@@ -427,6 +435,14 @@ export default async function handler(req, res) {
       const detail=String(body.detail || '').trim().slice(0,200);
       if ((methods.length&&!selected)||(selected?.detailLabel&&selected.detailRequired&&!detail)) {res.status(400).json({ok:false,error:'payment_fields'});return;}
       if(selected?.detailLabel&&selected.detailType==='url'&&detail){try {if(new URL(detail).protocol!=='https:')throw Error();} catch {res.status(400).json({ok:false,error:'payment_fields'});return;}}
+      const fields=[];
+      for(const def of selected?.fields||[]){
+        const value=typeof body.fields?.[def.id]==='string'?body.fields[def.id].trim().slice(0,200):'';
+        if(def.required&&!value){res.status(400).json({ok:false,error:'payment_fields'});return;}
+        if(value&&def.type==='url'){try{if(new URL(value).protocol!=='https:')throw Error();}catch{res.status(400).json({ok:false,error:'payment_fields'});return;}}
+        if(value&&def.type==='tel'&&(!/^[+0-9(). -]{7,25}$/.test(value)||value.replace(/\D/g,'').length<7)){res.status(400).json({ok:false,error:'payment_fields'});return;}
+        if(value)fields.push({id:def.id,label:def.label,labelEn:def.en?.label||undefined,value});
+      }
       const initial=await readData();if(!authAccount(initial.data,body)){res.status(401).json({ok:false,error:'auth'});return;}
 
       const usd = Math.round((amount / rate) * 100) / 100;
@@ -450,7 +466,7 @@ export default async function handler(req, res) {
         const a = authAccount(data, body);
         if (!a) return { abort: true, status: 401, payload: { ok: false, error: "auth" } };
         const id = "T" + (data.seq++);
-        data.topups.push({ id, phone: a.phone || a.email || "", amount, currency, usd, senderName, txnNo, method, detail:selected?.detailLabel ? detail : "",detailLabel:selected?.detailLabel||"", receiptPath, status: "pending", at: new Date().toISOString() });
+        data.topups.push({ id, phone: a.phone || a.email || "", amount, currency, usd, senderName, txnNo, method, detail:selected?.detailLabel ? detail : "",detailLabel:selected?.detailLabel||"", fields, receiptPath, status: "pending", at: new Date().toISOString() });
         return { id };
       });
       if (r.abort) { res.status(r.status).json(r.payload); return; }
@@ -481,6 +497,7 @@ export default async function handler(req, res) {
         const due=Math.max(0,units-credit.welcome-credit.loyalty);
         if(body.expectedPaidCents!==undefined && body.expectedPaidCents!==due) return reject(409,'funding_changed');
         if(due!==units && body.expectedPaidCents===undefined) return reject(409,'funding_changed');
+        if(manual && manualRemaining(data,p,v)===0)return reject(409,'nostock');
         const codes=manual ? [] : consumeCodes(data,p.id,v.name,qty);
         if (!codes) return reject(409,'nostock');
         const at=new Date().toISOString(), id='P'+(data.seq++);
@@ -703,7 +720,7 @@ export default async function handler(req, res) {
       res.status(200).json({
         ok: true,
         topups: data.topups.slice(-50).reverse().map(function (t) {
-          return { id: t.id, phone: t.phone, amount: t.amount, currency: t.currency, usd: t.usd, status: t.status, at: t.at, senderName: t.senderName || "", txnNo: t.txnNo || "", method: t.method || "", detail:t.detail||"", detailLabel:t.detailLabel||"", hasReceipt: !!t.receiptPath };
+          return { id: t.id, phone: t.phone, amount: t.amount, currency: t.currency, usd: t.usd, status: t.status, at: t.at, senderName: t.senderName || "", txnNo: t.txnNo || "", method: t.method || "", detail:t.detail||"", detailLabel:t.detailLabel||"", fields:t.fields||[], hasReceipt: !!t.receiptPath };
         }),
         purchases: data.purchases.slice(-50).reverse().map(function (p) {
           return { id: p.id, phone: p.phone, product: p.product, variant: p.variant, price: p.price, at: p.at };
@@ -735,10 +752,10 @@ export default async function handler(req, res) {
       const rewards=body.rewards;
       if(rewards && !validRewards(rewards,cfg)){res.status(400).json({ok:false,error:'rewards'});return;}
       if(!Array.isArray(coupons)||coupons.length>100||new Set(coupons.map(x=>x?.code)).size!==coupons.length||!Array.isArray(costs)||costs.length>3000){res.status(400).json({ok:false,error:'commercial'});return;}
-      if(coupons.some(x=>!x||!/^([A-Z0-9_-]{2,32})$/.test(x.code)||!['percent','fixed'].includes(x.kind)||!Number.isFinite(x.value)||x.value<=0||x.value>(x.kind==='percent'?100:10000)||!Number.isFinite(x.min)||x.min<0||!Number.isSafeInteger(x.max)||x.max<0||!['','product','category'].includes(x.scope)||(x.scope==='product'&&!cfg.products.some(p=>p.id===x.target))||(x.scope==='category'&&!cfg.categories.some(p=>p.id===x.target))||(x.expires&&!Number.isFinite(Date.parse(x.expires))))||costs.some(x=>!x||!Number.isFinite(x.usd)||x.usd<0||x.usd>10000||!cfg.products.some(p=>p.id===x.productId&&p.variants.some(v=>v.name===x.variant)))){res.status(400).json({ok:false,error:'commercial'});return;}
+      if(coupons.some(x=>!x||!/^([A-Z0-9_-]{2,32})$/.test(x.code)||!['percent','fixed'].includes(x.kind)||!Number.isFinite(x.value)||x.value<=0||x.value>(x.kind==='percent'?100:10000)||!Number.isFinite(x.min)||x.min<0||!Number.isSafeInteger(x.max)||x.max<0||!['','product','category','selected'].includes(x.scope)||(x.scope==='selected'&&(!Array.isArray(x.products)||!Array.isArray(x.categories)||x.products.length+x.categories.length<1||x.products.length>200||x.categories.length>30||x.products.some(id=>!cfg.products.some(p=>p.id===id))||x.categories.some(id=>!cfg.categories.some(c=>c.id===id))))||(x.scope==='product'&&!cfg.products.some(p=>p.id===x.target))||(x.scope==='category'&&!cfg.categories.some(p=>p.id===x.target))||(x.expires&&!Number.isFinite(Date.parse(x.expires))))||costs.some(x=>!x||!Number.isFinite(x.usd)||x.usd<0||x.usd>10000||!cfg.products.some(p=>p.id===x.productId&&p.variants.some(v=>v.name===x.variant)))){res.status(400).json({ok:false,error:'commercial'});return;}
       const r=await transact('commercial settings',function(data){
         const rev=data.commercial?.revision||0;if(body.revision!==rev)return reject(409,'stale');
-        data.commercial={revision:rev+1,coupons:coupons.map(({code,kind,value,min,max,scope,target,expires,enabled,once})=>({code,kind,value,min,max,scope,target,expires,enabled:enabled===true,once:once===true})),costs:costs.map(({productId,variant,usd})=>({productId,variant,usd})),rewards:rewards ?? data.commercial?.rewards};return {revision:rev+1};
+        data.commercial={revision:rev+1,coupons:coupons.map(({code,kind,value,min,max,scope,target,products,categories,expires,enabled,once})=>({code,kind,value,min,max,scope,target,products:scope==='selected'?[...new Set(products)]:undefined,categories:scope==='selected'?[...new Set(categories)]:undefined,expires,enabled:enabled===true,once:once===true})),costs:costs.map(({productId,variant,usd})=>({productId,variant,usd})),rewards:rewards ?? data.commercial?.rewards};return {revision:rev+1};
       });
       if(r.abort){res.status(r.status).json(r.payload);return;}
       res.status(200).json({ok:true,...r});return;
@@ -805,11 +822,13 @@ export default async function handler(req, res) {
           releaseReservation(data,order);
           order.refunded=refundOrder(account,order,old,at);
         } else if (!final) {
+          const remaining=manualRemaining(data,item.p,item.v,order.id);
+          if(remaining!==null&&qty>remaining&&!(order.productId===item.p.id&&order.variant===item.v.name&&qty<=(order.qty||1)))return reject(409,'nostock');
           const promoted=Boolean(order.charge?.welcome||order.charge?.loyalty);
           if(promoted && (units!==old||item.p.id!==order.productId))return reject(409,'promo_edit');
           if (!promoted && Math.round(account.balance*100)+old-units<0)return reject(402,'balance');
           const ref=String(body.ref || '').trim().slice(0,500);
-          if (mode==='manual' && item.p.inputLabel && !ref && next==='complete') return reject(400,'ref');
+          if (mode==='manual' && item.p.inputLabel && item.p.inputRequired!==false && !ref && next==='complete') return reject(400,'ref');
           const needsCodes=mode==='auto' && ['progress','complete'].includes(next);
           if(order.reservation && (!needsCodes || order.reservation.pid!==item.p.id || order.reservation.variant!==item.v.name || order.reservation.codes.length!==qty)) releaseReservation(data,order);
           if(needsCodes && !order.reservation){

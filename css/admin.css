@@ -145,3 +145,5 @@ html[dir=ltr] .admin-body label{text-align:start}
 .sales-metrics>div{display:flex;flex-wrap:wrap;gap:.2rem .65rem;justify-content:space-between;padding:.42rem 0;border-bottom:1px solid var(--line)}.sales-metrics dd{margin:0;font-weight:800}.sales-metrics dt{flex:1;min-width:13ch}
 
 #secSalesReport,#storeLogo{scroll-margin-block-start:235px}
+
+.pm-extra-wrap{flex:1 1 100%;min-width:0}.pm-extra-wrap textarea{width:100%}

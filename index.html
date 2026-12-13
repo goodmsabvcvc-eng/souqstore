@@ -6,7 +6,7 @@
   <title>اولاد فوزي استور — كروت وشحن ألعاب</title>
   <script>
   (function () {
-    var build = "20261213h";
+    var build = "20261213i";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -20,8 +20,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261213h">
-  <script src="js/i18n.js?v=20261213h"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261213i">
+  <script src="js/i18n.js?v=20261213i"></script>
 </head>
 <body>
 
@@ -275,6 +275,7 @@
             </div>
             <a id="tpMethodLink" class="switch-btn" target="_blank" rel="noopener noreferrer" hidden>فتح صفحة الدفع</a>
             <label class="admin-hint" id="tpDetailWrap" hidden><span id="tpDetailLabel"></span><input id="tpDetail" class="id-input topup-field" maxlength="200"></label>
+            <div id="tpFields" hidden></div>
             <input id="tpTxn" class="id-input topup-field" type="text" inputmode="numeric" dir="ltr" placeholder="رقم العملية (أو أرفق الإشعار — يكفي أحدهما)">
             <label class="receipt-box" id="tpReceiptBox" for="tpReceipt">
               <span class="rb-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h12v19l-2.4-1.6-2.4 1.6-2.4-1.6L9 21.5l-3 1.6z"/><path d="M9.5 8h5M9.5 12h5"/></svg></span>
@@ -346,6 +347,6 @@
     </div>
   </div>
 
-  <script src="js/app.js?v=20261213h"></script>
+  <script src="js/app.js?v=20261213i"></script>
 </body>
 </html>

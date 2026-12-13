@@ -449,6 +449,11 @@ for(const [a,b] of [['شعار المتجر (اختياري)','Store logo (optio
 dictionary.set('دخول الوكيل','Agent sign-in');
 for(const [a,b] of [['نهاية العرض','Sale ends'],['مفعّل','Enabled'],['جنيه مصري','Egyptian pound'],['اختر','Select'],['المالك','Owner'],['النظام','System'],['حساب اختبار','Test account']])dictionary.set(a,b);
 for(const [a,b] of [['إجمالي قيمة الطلبات قبل الكوبونات','Gross order value before coupons'],['تم التسليم','Delivered'],['بواسطة','by']])dictionary.set(a,b);
+for(const [a,b] of [['نسبة تخفيض الباقة','Package sale percentage'],['نسبة التخفيض يجب أن تكون أكبر من صفر وأقل من 100.','The discount percentage must be above zero and below 100.'],['اختيار متعدد','Multiple selections'],['المنتجات المشمولة','Eligible products'],['الأقسام المشمولة','Eligible categories']])dictionary.set(a,b);
+for(const [a,b] of [['حد كمية الباقة اليدوية (القديم والجديد، فارغ = بلا حد)','Manual package quantity cap (past and future orders, blank means unlimited)'],['أدخل حد كمية صحيحاً.','Enter a valid quantity cap.'],['الكمية المتاحة لا تكفي.','The available quantity is too low.']])dictionary.set(a,b);
+for(const [a,b] of [['حقول إضافية لوسيلة الدفع','Additional payment fields'],['راجع صيغة حقول الدفع الإضافية.','Check the format of additional payment fields.'],['استخدم حتى خمسة حقول بمعرّفات مختلفة.','Use up to five fields with distinct IDs.'],['راجع حقول الدفع والرابط (HTTPS).','Check the payment fields and HTTPS link.'],['الحقول الإضافية: سطر لكل حقل بصيغة المعرّف | الاسم | النوع (text أو tel أو url) | required أو optional | الاسم بالإنجليزية (اختياري). لا تطلب بيانات البطاقات أو كلمات المرور.','One field per line: ID | label | text, tel or url | required or optional | English label (optional). Never ask for card details or passwords.']])dictionary.set(a,b);
+dictionary.set('تحذير ⚠ اي عملية احتيال يعرض حسابك للحظر','Warning: Fraud may lead to an account ban.');
+dictionary.set('تحذير  ⚠️ اي عملية احتيال يعرض حسابك للحظر','Warning: Fraud may lead to an account ban.');
 const patterns=[
  [/^(\d+) بنود$/,m=>m[1]+' order lines'],
  [/^(\d+) (عملية|شحنة|حساب|شحن معلق)$/,m=>m[1]+' '+({'عملية':'transactions','شحنة':'top-ups','حساب':'accounts','شحن معلق':'pending top-ups'})[m[2]]],
