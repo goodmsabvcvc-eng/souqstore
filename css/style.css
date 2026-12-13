@@ -952,3 +952,45 @@ body:has(>#bnav) #bnav{z-index:142}
 body:has(>#bnav) :is(#modal,#acctModal,#codeModal,#drawer,#cartDrawer,#drawerOverlay){bottom:var(--store-nav-height,0px)}
 body:has(>#bnav) #toast{bottom:calc(var(--store-nav-height,0px) + 10px)}
 @media(max-width:679px){body:has(>#bnav){padding-bottom:var(--store-nav-height,62px)}}
+/* Order receipt and truthful delivery tracker, using the storefront palette. */
+#acctView[data-view="order"] :is(#walletBack,.acct-head,.wallet-summary,#rewardsBox){display:none}
+.order-detail{text-align:start;max-width:640px;margin:0 auto 8px;display:grid;gap:12px;min-width:0}
+.od-title,.od-status-title h4,.od-footer button,.od-copy,.od-success,.od-outcome{display:flex;align-items:center;gap:7px}
+.od-title{justify-content:center;justify-self:center;padding:8px 20px;border-radius:15px;font-size:20px;color:#fff;background:linear-gradient(135deg,var(--accent),var(--deep));box-shadow:0 5px 14px color-mix(in srgb,var(--accent) 33%,transparent)}
+.od-surface{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 3px 14px color-mix(in srgb,var(--deep) 10%,transparent)}
+.od-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:11px 13px;align-items:center;background:linear-gradient(135deg,var(--card-2),color-mix(in srgb,var(--accent) 13%,var(--card)))}
+.od-hero>div+div{border-inline-start:1px solid var(--line);padding-inline-start:11px}
+.od-hero small,.od-hero time,.od-footer small,.od-success small,.od-steps small{display:block}
+.od-hero small,.od-footer small,.od-steps small,.od-data dt{color:var(--muted);font-size:12px;font-weight:700}
+.od-hero strong{display:block;font-size:clamp(22px,7vw,32px);line-height:1.25;overflow-wrap:anywhere}
+.od-hero time,.od-hero span{font-size:13px;font-weight:800;line-height:1.4;margin-top:5px}
+.od-copy,.order-open,.od-status-title button{min-height:36px}
+.order-detail button:focus-visible,.order-open:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+.od-data{margin:0;padding:3px 13px}
+.od-data>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.13fr);align-items:center;gap:7px;padding:5px 0;min-height:38px}
+.od-data>div+div{border-top:1px solid var(--line)}
+.od-data dt{display:flex;align-items:center;gap:7px}
+.od-data dt i,.od-dot{display:grid;place-items:center;flex:none;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--card));border-radius:50%;width:26px;height:26px}
+.od-data dt svg,.od-copy svg,.od-dot svg{width:15px;height:15px}
+.od-data dd{margin:0;font-size:13px;font-weight:800;overflow-wrap:anywhere;user-select:text}
+.od-status-title{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-inline-end:10px}
+.od-status-title h4{margin:0;padding:8px 12px;background:var(--accent);color:#fff;border-end-end-radius:14px}
+.od-steps{list-style:none;margin:0;padding:10px 6px 12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:relative}
+.od-steps::before{content:'';position:absolute;inset-inline:13%;inset-block-start:28px;border-top:2px dashed var(--line)}
+.od-steps li{padding:0 2px;text-align:center;position:relative;font-size:11px;line-height:1.3;color:var(--muted)}
+.od-dot{width:36px;height:36px;margin:0 auto 6px;border:1px solid var(--line);color:var(--muted)}
+.od-steps [data-reached="true"] .od-dot{background:var(--accent);color:#fff}
+.od-steps [data-reached="true"] b,.od-steps [aria-current] b{color:var(--text)}
+.od-steps [aria-current] .od-dot{outline:2px solid var(--accent);outline-offset:2px}
+.od-steps small{font-size:9px;line-height:1.35;margin-top:3px}
+.od-success,.od-outcome{border:1px solid color-mix(in srgb,var(--ok) 30%,var(--line));border-radius:16px;padding:11px 13px;background:color-mix(in srgb,var(--ok) 13%,var(--card))}
+.od-success>svg{background:var(--ok);color:var(--bg-deep);padding:5px;border-radius:50%;width:31px;height:31px;flex:none}
+.od-success strong{font-size:16px}.od-success small{font-size:11px;color:var(--text)}
+.od-outcome{background:var(--card);border-color:var(--line)}
+.od-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px}
+.od-footer bdi{font-size:17px;font-weight:900;overflow-wrap:anywhere}.od-primary{background:var(--accent);color:#fff;min-height:42px;flex:none}
+.od-wait,.od-code{padding:11px 13px}.od-code .code-line{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.order-open{width:max-content;max-width:100%;margin-top:7px}
+@media(prefers-reduced-motion:no-preference){.order-detail:not([hidden]){animation:souqEnter .2s ease-out}.od-success{animation:souqEnter .28s ease-out}}
+
+.od-primary{border-radius:12px;padding-inline:10px}

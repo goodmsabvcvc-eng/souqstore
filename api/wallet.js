@@ -309,7 +309,14 @@ function publicAccount(a, data) {
       return { id: t.id, amount: t.amount, currency: t.currency, usd: t.usd, status: t.status, at: t.at };
     }).reverse(),
     purchases: data.purchases.filter(function (p) { return p.account ? p.account === a.acctNo : p.phone === contact; }).map(function (p) {
-      return { id: p.id, product: p.product, variant: p.variant, productEn:p.productEn, variantEn:p.variantEn, code: orderStatus(p) === "complete" ? (p.code || (p.codes || []).join("\n")) : "", price: p.price, currency:p.currency, fx:p.fx, at: p.at, ref: p.ref || "", status: orderStatus(p), qty: p.qty || 1, delivery: p.delivery || "auto", deliveredAt: p.deliveredAt || "" };
+      const charge=p.charge;
+      const hasCharge=Number.isSafeInteger(charge?.paid)&&charge.paid>=0;
+      const bonus=hasCharge&&Boolean(charge.welcome||charge.loyalty);
+      return { id: p.id, product: p.product, variant: p.variant, productEn:p.productEn, variantEn:p.variantEn, code: orderStatus(p) === "complete" ? (p.code || (p.codes || []).join("\n")) : "", price: p.price, currency:p.currency, fx:p.fx, at: p.at, ref: p.ref || "", status: orderStatus(p), qty: p.qty || 1, delivery: p.delivery || "auto", deliveredAt: p.deliveredAt || "",
+        deliveryRecorded:p.status==='complete'||!!p.deliveredAt,
+        paidUsd:hasCharge?charge.paid/100:undefined,
+        paymentKind:hasCharge?(bonus?(charge.paid>0?'mixed':'rewards'):(charge.paid>0?'wallet':undefined)):undefined,
+        pointsEarned:Number.isSafeInteger(p.pointsAwarded)&&p.pointsAwarded>0?p.pointsAwarded:undefined };
     }).reverse(),
     transactions: (a.transactions || []).slice(-40).reverse()
   };
