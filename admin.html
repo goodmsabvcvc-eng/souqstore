@@ -39,7 +39,7 @@
 
 <div class="admin-wrap" id="editorView" hidden>
   <header class="admin-topbar">
-    <div class="dash-brand"><span class="dash-mark" aria-hidden="true">ف</span><div><a href="index.html" class="admin-top-brand">أولاد فوزي ستور</a><small id="dashRole">لوحة التحكم</small></div></div>
+    <div class="dash-brand"><span class="dash-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 8h16l1 13H3L4 8Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg></span><div><a href="index.html" class="admin-top-brand">أولاد فوزي ستور</a><small id="dashRole">لوحة التحكم</small></div></div>
     <div class="admin-topbar-actions">
       <a class="btn-ghost btn-sm" href="/" target="_blank" rel="noopener">المتجر</a>
 
@@ -160,12 +160,17 @@
     </section>
     <section class="admin-card" id="secOrders">
       <div class="dash-heading"><div><small>المبيعات والتسليم</small><h2>طلبات المتجر</h2></div><button type="button" class="mini-btn" id="ordersReload">تحديث</button></div>
-      <div class="dash-toolbar"><label for="orderQuery">بحث</label><input class="admin-input" id="orderQuery" type="search" placeholder="رقم الطلب أو المنتج أو الحساب"><label for="orderStatusFilter">الحالة</label><select class="admin-input" id="orderStatusFilter"></select></div>
+      <div class="dash-toolbar"><label for="orderQuery">بحث</label><input class="admin-input" id="orderQuery" type="search" placeholder="رقم الطلب أو العميل أو المنتج"><label for="orderStatusFilter">الحالة</label><select class="admin-input" id="orderStatusFilter"></select></div>
       <div id="orderQuickFilters" class="dash-filters dash-order-filters" aria-label="تصفية طلبات المتجر"></div>
       <p id="orderFilterNote" class="admin-hint" role="status"></p>
       <div id="ordersList"></div>
       <button type="button" class="mini-btn" id="ordersPrev" hidden>السابق</button>
       <button type="button" class="mini-btn" id="ordersNext" hidden>التالي</button>
+    </section>
+    <section class="admin-card dash-activity" id="secOrderActivity" hidden>
+      <div class="dash-heading"><div><small>سجل الطلبات</small><h2>آخر تعديلات الطلبات</h2></div></div>
+      <p class="admin-hint">من سجل الطلبات في الصفحة الحالية</p>
+      <ul id="dashActivityList"></ul>
     </section>
     <section class="admin-card" id="secTransfers">
       <h2>سجل التحويلات</h2>

@@ -48,7 +48,7 @@
 
   var role = "owner", perms = { topups: true, stock: true, view: true, accounts: true };
 
-  const dashGroups=[['topups','طلبات الشحن',['secTopups']],['orders','طلبات المتجر',['secOrders']],['accounts','الحسابات',['secAccounts','secAgentTransfer','secTransfers']],['catalog','الكتالوج',['secCats','secProducts','secStock','secCoupons']],['insights','التقارير',['secStats','secSalesReport']],['settings','الإعدادات',['secSettings','secCurrency','secDesign','secAgents']]];
+  const dashGroups=[['topups','طلبات الشحن',['secTopups']],['orders','طلبات المتجر',['secOrders','secOrderActivity']],['accounts','الحسابات',['secAccounts','secAgentTransfer','secTransfers']],['catalog','الكتالوج',['secCats','secProducts','secStock','secCoupons']],['insights','التقارير',['secStats','secSalesReport']],['settings','الإعدادات',['secSettings','secCurrency','secDesign','secAgents']]];
   let dashActive='';
   const dashIcons={topups:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18m-6 4h3"/>',orders:'<path d="M3 4h2l2 12h11l3-8H6M9 20h.01M18 20h.01"/>',accounts:'<circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 6 0 0 1 14 0v1"/>',catalog:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',insights:'<path d="M5 20v-7m7 7V7m7 13V3"/>',settings:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>'};
   const dashIcon=key=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+dashIcons[key]+'</svg>';
@@ -616,7 +616,7 @@
   }
 
   function renderStats(s) {
-    const cards=[['orders','إجمالي الطلبات',s.salesCount,''],['accounts','حسابات العملاء',s.accounts,''],...(perms.topups?[['topups','شحن قيد المراجعة',s.pendingTopups,'']]:[]),...(role==='owner'?[['insights','قيمة الطلبات',s.salesUsd,'USD']]:[])];
+    const cards=[['orders','إجمالي الطلبات',s.salesCount,''],['accounts','حسابات العملاء',s.accounts,''],...(perms.topups?[['topups','شحن قيد المراجعة',s.pendingTopups,'']]:[]),...(role==='owner'?[['insights','قيمة الطلبات قبل الخصم',s.salesUsd,'USD']]:[])];
     $('#dashMetrics').innerHTML=cards.map(([key,label,n,currency])=>'<div class="dash-metric" data-metric="'+key+'">'+dashIcon(key)+'<div><small>'+esc(T(label))+'</small><strong><bdi>'+esc(localMoney(n,currency))+'</bdi></strong></div></div>').join('');
     var items = [
       ["إجمالي قيمة الطلبات قبل الكوبونات", "$" + (s.salesUsd || 0), s.salesCount || 0, "بنود"],
@@ -848,7 +848,7 @@
     var paths={new:["review","progress","complete","cancelled"],review:["progress","complete","cancelled"],progress:["complete","failed","cancelled"],failed:["review","progress","cancelled"]};
     var products=(config?.products||[]).filter(function(p){return p.available!==false;});
     var selected=products.find(p=>p.id===x.productId);
-    var form='<form class="order-editor"><label class="admin-label">الحالة<select class="admin-input o-state">'+[st].concat(paths[st]||[]).map(k=>'<option value="'+esc(k)+'">'+esc(k==='complete'?'مكتمل / تم التسليم':orderStates[k])+'</option>').join("")+'</select></label>';
+    var form='<form class="order-editor"><h3 class="dash-edit-label">تعديل الطلب</h3><label class="admin-label">الحالة<select class="admin-input o-state">'+[st].concat(paths[st]||[]).map(k=>'<option value="'+esc(k)+'">'+esc(k==='complete'?'مكتمل / تم التسليم':orderStates[k])+'</option>').join("")+'</select></label>';
     if(!final){form+='<label class="admin-label">المنتج<select class="admin-input o-prod"><option value="">اختر المنتج</option>'+products.map(p=>'<option value="'+esc(p.id)+'"'+(p===selected?' selected':'')+'>'+esc(copy(p,"name"))+'</option>').join("")+'</select></label><label class="admin-label">الباقة<select class="admin-input o-var"></select></label>'
       +'<label class="admin-label">الكمية<input type="number" class="admin-input o-qty" min="1" max="25" value="'+esc(x.qty||1)+'"></label>'
       +'<label class="admin-label">إجمالي الطلب بالدولار<input type="number" class="admin-input o-price" step="0.01" min="0" value="'+esc(x.price)+'"></label>'
@@ -857,8 +857,12 @@
       +'<label class="admin-label">بيانات التسليم للعميل (اختياري عند إتمام التسليم اليدوي)<textarea class="admin-input o-delivered" maxlength="1000"></textarea></label>';}
     form+='<label class="admin-label">سبب التغيير<input class="admin-input o-reason" required maxlength="250"></label><label class="admin-label">ملاحظة إدارية<textarea class="admin-input o-note" maxlength="500"></textarea></label><button type="submit" class="mini-btn">حفظ الطلب</button><p class="admin-hint o-msg" role="status"></p></form>';
     var audit=(x.audit||[]).slice().reverse().map(function(e){var a=e.after,b=e.before;return '<li>'+esc(e.at)+' · '+esc(e.actor)+' · '+esc(e.reason||"إنشاء الطلب")+(e.note?' · '+esc(e.note):'')+(a?'<div>'+esc(orderStates[b.status])+' / '+esc(b.product)+' / '+esc(b.variant)+' / '+esc(b.qty)+' / $'+esc(b.price)+' / '+esc(b.delivery)+' / '+esc(b.ref)+' ← '+esc(orderStates[a.status])+' / '+esc(a.product)+' / '+esc(a.variant)+' / '+esc(a.qty)+' / $'+esc(a.price)+' / '+esc(a.delivery)+' / '+esc(a.ref)+(a.refund!==undefined?' · مسترد $'+esc(a.refund):'')+'</div>':'')+'</li>';}).join("");
+    const business=(window._wallet?.accounts||[]).find(a=>x.account ? a.acctNo===x.account : !!x.phone&&(a.phone===x.phone||a.email===x.phone));
+    const customer=business?.name||x.account||x.phone||'';
+    const src=(config?.products||[]).find(p=>p.id===x.productId)?.image;
+    const art=typeof src==='string'&&(/^(assets\/[a-z0-9._-]+|https:\/\/[^\s]+)$/i.test(src))?'<img alt="" src="'+esc(imgUrl(src))+'" loading="lazy" referrerpolicy="no-referrer">':dashIcon('orders');
     const productTitle=esc(window.souqIsEnglish?(x.productEn||T(x.product)):x.product), variantTitle=esc(window.souqIsEnglish?(x.variantEn||T(x.variant)):x.variant);
-    return '<details class="order-card dash-request" data-order="'+esc(x.id)+'" data-stage="'+esc(st)+'"><summary><div><small class="dash-id">طلب <bdi>#'+esc(x.id)+'</bdi></small><strong>'+productTitle+'</strong><small>'+variantTitle+'</small></div><div class="dash-order-meta"><small>'+esc(localDate(x.at))+'</small><small>'+esc(T('حساب'))+' <bdi>'+esc(x.account||x.phone||'')+'</bdi></small></div><div class="dash-order-value">'+statusBadge(st,orderStates[st])+'<bdi>'+esc(localMoney(x.price,'USD'))+'</bdi></div><span class="dash-order-open">'+esc(T('عرض التفاصيل'))+' <span aria-hidden="true">⌄</span></span></summary><p class="admin-hint">'+esc(window.souqIsEnglish?(x.variantEn||T(x.variant)):x.variant)+' · '+esc(T('حساب'))+' '+esc(x.account||x.phone)+' · '+esc(x.at)+(x.deliveredAt?' · '+esc(T('تم التسليم'))+' '+esc(x.deliveredAt)+' '+esc(T('بواسطة'))+' '+esc(T(x.deliveredBy)):'')+'</p>'+adminProfileContact(x.customerProfile)+((x.orderFields||[]).length?'<dl class="admin-order-submitted">'+x.orderFields.map(f=>'<div><dt>'+esc(window.souqIsEnglish?(f.labelEn||f.label):f.label)+'</dt><dd><bdi data-no-translate>'+esc(f.value)+'</bdi></dd></div>').join('')+'</dl>':'')+form+'<details><summary>سجل التعديلات</summary><ul>'+audit+'</ul></details></details>';
+    return '<details class="order-card dash-request" data-order="'+esc(x.id)+'" data-stage="'+esc(st)+'"><summary><div class="dash-order-product"><span class="dash-thumb" aria-hidden="true">'+art+'</span><div><strong>'+productTitle+'</strong><small>'+variantTitle+'</small><small class="dash-mobile-id"><bdi>#'+esc(x.id)+'</bdi> · '+esc(customer)+'</small></div></div><div class="dash-order-meta"><strong><bdi>#'+esc(x.id)+'</bdi></strong><small>'+esc(customer)+'</small><small>'+esc(localDate(x.at))+'</small></div><div class="dash-order-value">'+statusBadge(st,orderStates[st])+'<bdi>'+esc(localMoney(x.price,'USD'))+'</bdi></div><span class="dash-order-open">'+esc(T('عرض التفاصيل'))+' <span aria-hidden="true">⌄</span></span></summary><p class="admin-hint">'+esc(window.souqIsEnglish?(x.variantEn||T(x.variant)):x.variant)+' · '+esc(T('حساب'))+' '+esc(x.account||x.phone)+' · '+esc(x.at)+(x.deliveredAt?' · '+esc(T('تم التسليم'))+' '+esc(x.deliveredAt)+' '+esc(T('بواسطة'))+' '+esc(T(x.deliveredBy)):'')+'</p>'+adminProfileContact(x.customerProfile)+((x.orderFields||[]).length?'<dl class="admin-order-submitted">'+x.orderFields.map(f=>'<div><dt>'+esc(window.souqIsEnglish?(f.labelEn||f.label):f.label)+'</dt><dd><bdi data-no-translate>'+esc(f.value)+'</bdi></dd></div>').join('')+'</dl>':'')+form+'<details><summary>سجل التعديلات</summary><ul>'+audit+'</ul></details></details>';
   }
   function filterOrders(){
     const q=$('#orderQuery').value.trim().toLowerCase(),stage=$('#orderStatusFilter').value,cards=$$('#ordersList [data-order]');
@@ -869,12 +873,20 @@
     let matched=0;for(const card of cards){card.hidden=!!((stage&&card.dataset.stage!==stage)||(q&&!(card.querySelector('summary').textContent+' '+(card.querySelector('p.admin-hint')?.textContent||'')).toLowerCase().includes(q)));if(!card.hidden)matched++;}
     $('#orderFilterNote').textContent=cards.length?`${matched} / ${cards.length} · ${T('الفلترة في الصفحة الحالية')}`:'';
   }
+  function renderOrderActivity(rows){
+    const section=$('#secOrderActivity'),list=$('#dashActivityList');
+    if(role!=='owner'){section.hidden=true;list.replaceChildren();return;}
+    const items=rows.flatMap(o=>(Array.isArray(o.audit)?o.audit:[]).filter(e=>e?.kind==='edit'&&e.at&&Number.isFinite(Date.parse(e.at))).map(e=>({id:o.id,at:e.at,status:e.after?.status,changed:e.before?.status!==e.after?.status})));
+    items.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+    list.innerHTML=items.slice(0,4).map(e=>'<li><div><bdi>#'+esc(e.id)+'</bdi> '+esc(T(e.changed&&orderStates[e.status]?'تغيير الحالة':'تعديل الطلب'))+(e.changed&&orderStates[e.status]?' '+statusBadge(e.status,orderStates[e.status]):'')+'</div><time datetime="'+esc(e.at)+'">'+esc(localDate(e.at))+'</time></li>').join('')||'<li>'+esc(T('لا تعديلات مسجلة لهذه الصفحة.'))+'</li>';
+    section.hidden=false;
+  }
   function loadOrders(openId){
     var box=$("#ordersList");
     walletAdmin("admin_orders",{offset:orderOffset}).then(function(r){
       if(!r.ok)throw new Error();pageButtons("orders",r);
       box.innerHTML=r.rows.map(orderEditor).join("")||'<p class="admin-hint">لا طلبات بعد.</p>';
-      filterOrders();
+      filterOrders();renderOrderActivity(r.rows);
       r.rows.forEach(function(o,i){
         var card=box.children[i], form=card.querySelector("form"), sel=form.querySelector(".o-prod"), vs=form.querySelector(".o-var");
         if(o.id===openId) card.open=true;
@@ -893,7 +905,7 @@
           }).catch(function(){msg.textContent="راجع سجل الطلب قبل إعادة المحاولة.";}).finally(function(){btn.disabled=false;});
         });
       });
-    }).catch(function(){box.textContent="تعذر تحميل الطلبات.";});
+    }).catch(function(){box.textContent="تعذر تحميل الطلبات.";$("#secOrderActivity").hidden=true;});
   }
 
   document.addEventListener("DOMContentLoaded", function () {
