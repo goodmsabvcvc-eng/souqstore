@@ -2,7 +2,7 @@ const TOKEN = process.env.GITHUB_TOKEN;
 const REPO = process.env.CONFIG_REPO || "goodmsabvcvc-eng/souqstore";
 const BRANCH = process.env.BRANCH || "main";
 
-module.exports = async function handler(req, res) {
+export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   try {
     const r = await fetch("https://api.github.com/repos/" + REPO + "/contents/config.json?ref=" + BRANCH, {

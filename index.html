@@ -6,7 +6,7 @@
   <title>اولاد فوزي استور — كروت وشحن ألعاب</title>
   <script>
   (function () {
-    var build = "20261213ah";
+    var build = "20261213ai";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -25,8 +25,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261213ah">
-  <script src="js/i18n.js?v=20261213ah"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261213ai">
+  <script src="js/i18n.js?v=20261213ai"></script>
 </head>
 <body>
 
@@ -49,7 +49,7 @@
     </div>
     <div class="wrap search-row">
       <span class="search-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
-      <input id="searchInput" class="search-input" type="search" autocomplete="off" aria-controls="searchSuggestions" placeholder="ابحث عن منتج…">
+      <input id="searchInput" name="catalog-query" class="search-input" type="search" autocomplete="off" enterkeyhint="search" aria-controls="searchSuggestions" placeholder="ابحث عن منتج…">
       <label class="cur-toggle" aria-label="العملة"><select id="currencySelect" class="cur-btn" aria-label="عرض الأسعار بعملة"></select></label>
       <div id="searchSuggestions" class="search-suggestions" hidden></div>
     </div>
@@ -214,24 +214,25 @@
         </div>
         <h3 id="authTitle">تسجيل الدخول</h3>
         <p class="modal-note" id="authIntro">ادخل بحسابك أو أنشئ حسابا جديدا للشراء الفوري من رصيدك.</p>
+        <form id="accountCredentials" method="post" novalidate>
         <div id="nameWrap" hidden>
           <label class="f-label" for="aName">الاسم</label>
-          <input id="aName" class="id-input" type="text" placeholder="اسمك الكامل">
+          <input id="aName" name="full-name" autocomplete="name" disabled class="id-input" type="text" placeholder="اسمك الكامل">
         </div>
         <div id="rowLoginId">
           <label class="f-label" for="aLogin">الإيميل أو رقم الهاتف</label>
-          <input id="aLogin" class="id-input" type="text" dir="ltr" placeholder="example@mail.com أو 09xxxxxxxx">
+          <input id="aLogin" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" class="id-input" type="text" dir="ltr" placeholder="example@mail.com أو 09xxxxxxxx">
         </div>
         <div id="rowEmail" hidden>
           <label class="f-label" for="aEmail">الإيميل</label>
-          <input id="aEmail" class="id-input" type="email" dir="ltr" placeholder="example@mail.com">
+          <input id="aEmail" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" disabled class="id-input" type="email" dir="ltr" placeholder="example@mail.com">
         </div>
         <div id="rowPhone" hidden>
           <label class="f-label" for="aPhone">رقم الهاتف (اختياري)</label>
-          <input id="aPhone" class="id-input" type="tel" inputmode="numeric" dir="ltr" placeholder="09xxxxxxxx">
+          <input id="aPhone" name="phone" autocomplete="tel" disabled class="id-input" type="tel" inputmode="numeric" dir="ltr" placeholder="09xxxxxxxx">
         </div>
         <label class="f-label" for="aPin" id="aPinLabel">كلمة المرور / الرقم السري</label>
-        <input id="aPin" class="id-input" type="password" dir="ltr" placeholder="••••" autocomplete="current-password">
+        <input id="aPin" name="password" class="id-input" type="password" dir="ltr" placeholder="••••" autocomplete="current-password">
         <section class="password-strength" id="passwordStrength" data-score="0" aria-label="قوة كلمة المرور" hidden>
           <div class="store-visually-hidden"><strong id="pwTitle">قوة كلمة المرور</strong><span id="pwState" role="status" aria-live="polite"></span></div>
           <div class="pw-bars" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -239,7 +240,8 @@
         </section>
         <p class="admin-error" id="authError" role="alert" hidden></p>
         <p id="authPending" class="store-visually-hidden" role="status" hidden></p>
-        <button id="authGo" class="order-btn">دخول</button>
+        <button id="authGo" class="order-btn" type="submit">دخول</button>
+        </form>
         <button id="forgotPassword" type="button" class="mini-btn recovery-link">نسيت كلمة المرور؟</button>
         <form id="forgotForm" class="recovery-box profile-form" hidden>
           <label for="forgotEmail" id="forgotLabel">البريد الإلكتروني المؤكد</label>
@@ -251,6 +253,8 @@
         <div id="googleWrap" class="google-wrap" hidden>
           <div class="auth-or"><span>أو</span></div>
           <div id="googleBtn" class="google-btn"></div>
+          <p id="googleStatus" class="modal-note google-status" role="status" hidden></p>
+          <button type="button" id="googleRetry" class="mini-btn" hidden>إعادة تحميل خيار Google</button>
           <small class="auth-hint" id="authGoogleHint">ادخل أو سجل مباشرة بحساب قوقل — بدون رقم سري</small>
         </div>
         <button id="authSwitch" class="switch-btn">ليس لديك حساب؟ سجل الآن</button>
@@ -409,8 +413,8 @@
       <div><button type="submit" value="cancel" class="mini-btn" id="storeConfirmCancel" autofocus>إلغاء</button><button type="submit" value="confirm" class="mini-btn od-primary" id="storeConfirmGo">تأكيد</button></div>
     </form>
   </dialog>
-  <script src="js/contacts.js?v=20261213ah"></script>
-  <script src="js/side-menu.js?v=20261213ah"></script>
-  <script src="js/app.js?v=20261213ah"></script>
+  <script src="js/contacts.js?v=20261213ai"></script>
+  <script src="js/side-menu.js?v=20261213ai"></script>
+  <script src="js/app.js?v=20261213ai"></script>
 </body>
 </html>

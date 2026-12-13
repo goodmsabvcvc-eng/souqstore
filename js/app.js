@@ -1030,6 +1030,7 @@
     $("#codeModal").hidden=true;
     $("#topupDone").hidden=true;$("#orderConfirmation").hidden=goto!=='purchases'||!confirmedOrderIds.length;
     $("#acctAuth").hidden=!!acct;$("#acctView").hidden=!acct;
+    $("#searchInput").disabled=!acct;
     $("#acctModal").hidden=false;document.body.style.overflow='hidden';
     $('#forgotForm').hidden=true;
     showAcctView(goto,acct?nav?.order:null,true);
@@ -1037,7 +1038,7 @@
     restoreAccountScroll();
     if(acct)refreshAccount();
   }
-  function closeAcct(){pendingAcctScroll=null;$("#acctModal").hidden=true;document.body.style.overflow=$("#modal").hidden?'':'hidden';}
+  function closeAcct(){$("#searchInput").disabled=false;pendingAcctScroll=null;$("#acctModal").hidden=true;document.body.style.overflow=$("#modal").hidden?'':'hidden';}
   function exitAccount(){
     if($('#acctView').dataset.view==='order'&&acct)returnToOrders();
     else if(history.state?.souqLayer==='account')closeAll();
@@ -1059,17 +1060,30 @@
   }
 
   /* ---------- Google sign-in (GIS) ---------- */
-  var googleReady = false;
+  let googleReady='',gsiScript,gsiFailed=false;
+  function googleNotice(error){
+    const status=$('#googleStatus'),retry=$('#googleRetry');
+    status.hidden=false;retry.hidden=!error;
+    status.textContent=error?en('تعذّر تحميل تسجيل الدخول بقوقل. حاول مجدداً أو ادخل بكلمة المرور.','Google sign-in could not load. Retry or sign in with a password.'):en('لو زر قوقل ما ظهر أو ما اشتغل، حدّث الصفحة أو ادخل بكلمة المرور.','If the Google button does not work, reload or sign in with a password.');
+  }
+  function loadGsi(){
+    gsiFailed=false;gsiScript?.remove();gsiScript=document.createElement('script');gsiScript.src='https://accounts.google.com/gsi/client';gsiScript.async=true;
+    gsiScript.onload=initGoogle;gsiScript.onerror=()=>{gsiFailed=true;if(!$('#googleWrap').hidden)googleNotice(true);};document.head.appendChild(gsiScript);
+  }
   function initGoogle() {
     var cid = state.config && state.config.integrations && state.config.integrations.googleClientId;
     var wrap = $("#googleWrap");
     if (!wrap) return;
     if (!cid) { wrap.hidden = true; return; }
     wrap.hidden = false;
-    if (googleReady || !window.google || !google.accounts) return;
-    googleReady = true;
-    google.accounts.id.initialize({ client_id: cid, callback: onGoogleCred });
-    google.accounts.id.renderButton($("#googleBtn"), { theme: "outline", size: "large", width: 280, text: "continue_with", locale: "ar" });
+    if(gsiFailed){googleNotice(true);return;}
+    if (googleReady===cid || !window.google?.accounts?.id) return;
+    const button=$('#googleBtn');button.replaceChildren();
+    try {
+      google.accounts.id.initialize({client_id:cid,callback:onGoogleCred});
+      google.accounts.id.renderButton(button,{theme:'outline',size:'large',width:280,text:'continue_with',locale:en('ar','en')});
+      googleReady=cid;googleNotice(false);
+    }catch{googleNotice(true);}
   }
   let authPending=false;
   function startAuth(label){
@@ -1137,6 +1151,7 @@
     authCopy();
     const signup=mode==='signup',pin=$('#aPin');
     pin.autocomplete=signup?'new-password':'current-password';
+    $("#aLogin").disabled=signup;for(const id of ["aName","aEmail","aPhone"])$("#"+id).disabled=!signup;
     $('#passwordStrength').hidden=!signup;
     if(signup)pin.setAttribute('aria-describedby','pwRules');else pin.removeAttribute('aria-describedby');
     pin.removeAttribute('aria-invalid');updateStrength();
@@ -1584,10 +1599,8 @@
     updateAuthUI();
     $("#tabLogin").addEventListener("click", function () { setAuthMode("login"); });
     $("#tabSignup").addEventListener("click", function () { setAuthMode("signup"); });
-    var gsi = document.createElement("script");
-    gsi.src = "https://accounts.google.com/gsi/client"; gsi.async = true; gsi.defer = true;
-    gsi.onload = function () { initGoogle(); };
-    document.head.appendChild(gsi);
+    $('#googleRetry').addEventListener('click',()=>{googleReady='';loadGsi();});
+    loadGsi();
     $("#drawerOverlay").addEventListener("click", closeAll);
     var dAcctBtn = $("#dAcctBtn"), dAcctSub = $("#dAcctSub");
     if (dAcctBtn) dAcctBtn.addEventListener("click", function () {
@@ -1630,11 +1643,11 @@
     $("#acctExit").addEventListener("click",exitAccount);
     $("#acctModal").addEventListener("click", function (e) { if (e.target === $("#acctModal")) exitAccount(); });
     $('#aPin').addEventListener('input',()=>{if(authMode==='signup'){updateStrength();$('#aPin').removeAttribute('aria-invalid');$('#authError').hidden=true;}});
-    $("#authGo").addEventListener("click", authGo);
+    $("#accountCredentials").addEventListener("submit",e=>{e.preventDefault();authGo();});
     function forgotSupport(){
       const el=$('#forgotSupport'),phone=window.souqContacts.phone(state.config?.store?.support);
       el.textContent=en('ما عندك بريد مؤكد أو ما وصل الرابط؟ تواصل مع الدعم الفني.','No verified email or no link? Contact store support.');
-      if(phone){const a=document.createElement('a');a.href='tel:'+phone;a.dir='ltr';a.textContent=state.config.store.support;el.append(' ',a);}
+      if(phone){const a=document.createElement('a'),chat=window.souqContacts.whatsapp(phone);a.href=chat||'tel:'+phone;if(chat){a.target='_blank';a.rel='noopener noreferrer';}a.dir='ltr';a.textContent=(chat?'WhatsApp · ':'')+phone;el.append(' ',a);}
     }
     $('#forgotPassword').addEventListener('click',async()=>{
       const form=$('#forgotForm');form.hidden=!form.hidden;if(form.hidden)return;
