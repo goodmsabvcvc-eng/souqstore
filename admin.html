@@ -39,17 +39,19 @@
 
 <div class="admin-wrap" id="editorView" hidden>
   <header class="admin-topbar">
-    <a href="index.html" class="admin-top-brand">أولاد فوزي ستور</a>
-    <strong>لوحة التحكم</strong>
+    <div class="dash-brand"><span class="dash-mark" aria-hidden="true">ف</span><div><a href="index.html" class="admin-top-brand">أولاد فوزي ستور</a><small id="dashRole">لوحة التحكم</small></div></div>
     <div class="admin-topbar-actions">
       <a class="btn-ghost btn-sm" href="/" target="_blank" rel="noopener">المتجر</a>
-      <span class="admin-status" id="saveStatus"></span>
+
       <button class="btn-primary btn-sm" id="saveBtn">حفظ التعديلات</button>
       <button class="btn-ghost btn-sm" id="logoutBtn">خروج</button>
     </div>
   </header>
 
-  <main class="admin-main">
+  <aside class="dash-sidebar"><div class="dash-sidebar-head"><span class="dash-person" aria-hidden="true">◉</span><strong>مساحة الإدارة</strong></div><nav id="dashTabs" class="dash-tabs" aria-label="أقسام لوحة التحكم"></nav></aside>
+  <main class="admin-main" id="dashMain">
+    <p class="admin-status dash-status" id="saveStatus" role="status"></p>
+    <div id="dashMetrics" class="dash-metrics" aria-label="ملخص الطلبات"></div>
     <section class="admin-card" id="secSettings">
       <h2>إعدادات المتجر</h2>
       <label class="admin-label" for="edName">اسم المتجر</label>
@@ -157,8 +159,10 @@
       <div id="couponsEditor"></div><button type="button" class="mini-btn" id="couponAdd">إضافة كوبون</button><button type="button" class="mini-btn" id="commercialSave" disabled>حفظ الكوبونات والتكاليف والمكافآت</button><p id="commercialMsg" class="admin-hint" role="status"></p>
     </section>
     <section class="admin-card" id="secOrders">
-      <h2>الطلبات</h2>
-      <button type="button" class="mini-btn" id="ordersReload">تحديث</button>
+      <div class="dash-heading"><div><small>المبيعات والتسليم</small><h2>طلبات المتجر</h2></div><button type="button" class="mini-btn" id="ordersReload">تحديث</button></div>
+      <div class="dash-toolbar"><label for="orderQuery">بحث</label><input class="admin-input" id="orderQuery" type="search" placeholder="رقم الطلب أو المنتج أو الحساب"><label for="orderStatusFilter">الحالة</label><select class="admin-input" id="orderStatusFilter"></select></div>
+      <div id="orderQuickFilters" class="dash-filters dash-order-filters" aria-label="تصفية طلبات المتجر"></div>
+      <p id="orderFilterNote" class="admin-hint" role="status"></p>
       <div id="ordersList"></div>
       <button type="button" class="mini-btn" id="ordersPrev" hidden>السابق</button>
       <button type="button" class="mini-btn" id="ordersNext" hidden>التالي</button>
@@ -170,8 +174,11 @@
       <button type="button" class="mini-btn" id="transfersNext" hidden>التالي</button>
     </section>
     <section class="admin-card" id="secTopups">
-      <h2>طلبات شحن الرصيد</h2>
-      <p class="admin-hint">راجع التحويل في بنكك ثم أكد الطلب ليُضاف الرصيد للزبون فورا.</p>
+      <div class="dash-heading"><div><small>إدارة المحفظة</small><h2>طلبات شحن الرصيد</h2></div><button type="button" class="mini-btn" id="topupsReload">تحديث</button></div>
+      <p class="admin-hint dash-guidance">طابق التحويل في البنك قبل تأكيد الطلب. بعد التأكيد يُضاف الرصيد للعميل.</p>
+      <div id="topupFilters" class="dash-filters" aria-label="تصفية طلبات الشحن"></div>
+      <label class="dash-search" for="topupQuery"><span>بحث</span><input class="admin-input" type="search" id="topupQuery" placeholder="رقم الطلب أو العميل أو العملية"></label>
+      <p id="topupMsg" class="admin-hint" role="status"></p>
       <div id="topupsList"></div>
     </section>
 
@@ -232,12 +239,12 @@
       <p class="admin-hint" id="agMsg"></p>
     </section>
 
-    <section class="admin-card">
+    <section class="admin-card" id="secStats">
       <h2>بيانات العمل</h2>
       <div id="statsGrid" class="stats-grid"></div>
     </section>
 
-    <section class="admin-card">
+    <section class="admin-card" id="secAccounts">
       <h2>الحسابات والمبيعات</h2>
       <input class="admin-input" id="acctSearch" placeholder="ابحث بالاسم أو الهاتف أو رقم الحساب" style="margin-bottom:.6rem">
       <div id="accountsList"></div>
