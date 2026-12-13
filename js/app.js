@@ -274,24 +274,7 @@
   }
 
   /* ---------- product modal ---------- */
-  var COND_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>';
-  var DEFAULT_CONDITIONS = [
-    "شحن آمن 100% — بياناتك في أمان تام",
-    "تسليم فوري للمنتجات التلقائية، والطلبات اليدوية خلال 24 ساعة",
-    "تأكد من بياناتك (الآيدي/الرقم) — لا استرجاع بعد تنفيذ الشحن"
-  ];
-  function storeConditions() {
-    var c = state.config && state.config.store && state.config.store.conditions;
-    return (Array.isArray(c) && c.filter(function (x) { return x && x.trim(); }).length) ? c.filter(function (x) { return x && x.trim(); }) : DEFAULT_CONDITIONS;
-  }
-  function renderConditions() {
-    var bar = $("#condBar");
-    if (bar) {
-      bar.innerHTML = storeConditions().map(function (c) { return '<div class="cond-item">' + COND_ICON + '<span>' + esc(c) + "</span></div>"; }).join("");
-      bar.hidden = false;
-    }
-  }
-  function openModal(p) {
+  function openModal(p, restored) {
     state.product = p; state.variant = 0;
     var tile = $("#mTile");
     tile.className = "modal-tile tile-img";
@@ -299,20 +282,19 @@
     $("#mName").textContent = p.name;
     $("#mDesc").textContent = p.note || "";
     $("#mDescWrap").hidden = !(p.note && p.note.trim());
-    var mc = $("#mCond");
-    if (mc) { mc.innerHTML = storeConditions().map(function (c) { return '<div class="cond-item">' + COND_ICON + '<span>' + esc(c) + "</span></div>"; }).join(""); mc.hidden = false; }
     var sim = $("#mSim"), simRow = $("#mSimRow");
     if (sim && simRow && state.config) {
       var sims = (state.config.products || []).filter(function (x) { return x.id !== p.id && x.available !== false && x.category === p.category; }).slice(0, 8);
       if (sims.length) {
         simRow.innerHTML = sims.map(function (x) {
           var mp = minPrice(x);
-          return '<div class="sim-card" data-pid="' + esc(x.id) + '">' + (x.image ? '<img class="sim-img" src="' + esc(prodImg(x)) + '" alt="">' : '<div class="sim-img"></div>') + '<b>' + esc(x.name) + '</b>' + (mp != null ? '<small>' + fmtMain(mp) + "</small>" : "") + "</div>";
+          return '<button type="button" class="sim-card" data-pid="' + esc(x.id) + '">' + (x.image ? '<img class="sim-img" src="' + esc(prodImg(x)) + '" alt="">' : '<div class="sim-img"></div>') + '<b>' + esc(x.name) + '</b>' + (mp != null ? '<small>' + fmtMain(mp) + "</small>" : "") + "</button>";
         }).join("");
         sim.hidden = false;
       } else sim.hidden = true;
     }
-    history.pushState({ souqLayer: "modal" }, "");
+    if (!restored) history.pushState({ souqLayer: "modal", product: p.id }, "");
+    $("#modal .modal-card").scrollTop = 0;
     state.stock = null;
     var hasInput = p.delivery !== "auto" && !!(p.inputLabel && p.inputLabel.trim());
     $("#mInputWrap").hidden = !hasInput;
@@ -394,7 +376,15 @@
     $("#cartDrawer").hidden = true; $("#drawer").hidden = true; $("#drawerOverlay").hidden = true;
     $("#modal").hidden = true; state.product = null; document.body.style.overflow = "";
   }
-  function closeModal() { if (history.state && history.state.souqLayer) { history.back(); } else hideLayers(); }
+  function closeModal() { hideLayers(); if (history.state && history.state.souqLayer === "modal") history.back(); }
+  function openDrawer(restored) {
+    closeAcct(); hideLayers();
+    $("#drawer").hidden = false; $("#drawerOverlay").hidden = false;
+    if (!restored) {
+      var method = history.state && history.state.souqLayer ? "replaceState" : "pushState";
+      history[method]({ souqLayer: "drawer" }, "");
+    }
+  }
 
   /* ---------- cart ---------- */
   function saveCart() { localStorage.setItem("cart", JSON.stringify(state.cart)); renderCartBadge(); }
@@ -433,7 +423,7 @@
     $("#cartCheckout").href = waLink(lines.join("\n"));
   }
   function openCart() { renderCart(); $("#cartDrawer").hidden = false; $("#drawerOverlay").hidden = false; history.pushState({ souqLayer: "cart" }, ""); }
-  function closeAll() { if (history.state && history.state.souqLayer) { history.back(); } else hideLayers(); }
+  function closeAll() { hideLayers(); if (history.state && history.state.souqLayer) history.back(); }
 
   function toast(msg) {
     var t = $("#toast");
@@ -528,14 +518,12 @@
     state.config = cfg;
     applyBranding();
     renderCurToggle();
-    setCur(state.cur);
-    renderConditions();
     renderHero();
     renderSections();
     renderCatCards();
     renderBest();
     renderHomeWallet();
-    renderCartBadge();
+    renderCart();
   }
 
   /* ---------- account / wallet ---------- */
@@ -902,7 +890,16 @@
       var b = e.target.closest(".cur-btn");
       if (b) setCur(b.getAttribute("data-code"));
     });
-    window.addEventListener("popstate", function () { hideLayers(); });
+    window.addEventListener("popstate", function (e) {
+      hideLayers();
+      var view = e.state || {};
+      if (view.souqLayer === "drawer") openDrawer(true);
+      if (view.souqLayer === "cart") { renderCart(); $("#cartDrawer").hidden = false; $("#drawerOverlay").hidden = false; }
+      if (view.souqLayer === "modal" && state.config) {
+        var p = (state.config.products || []).find(function (x) { return x.id === view.product && x.available !== false; });
+        if (p) openModal(p, true);
+      }
+    });
     var simRowEl = $("#mSimRow");
     if (simRowEl) simRowEl.addEventListener("click", function (e) {
       var c = e.target.closest(".sim-card");
@@ -935,7 +932,7 @@
     $("#modalClose").addEventListener("click", closeModal);
     $("#modal").addEventListener("click", function (e) { if (e.target === $("#modal")) closeModal(); });
 
-    $("#menuBtn").addEventListener("click", function () { $("#drawer").hidden = false; $("#drawerOverlay").hidden = false; history.pushState({ souqLayer: "drawer" }, ""); });
+    $("#menuBtn").addEventListener("click", function () { openDrawer(); });
     function goHome(e) {
       if (e) e.preventDefault();
       closeAll(); closeAcct();
@@ -983,16 +980,12 @@
     if (dGamesSub) dGamesSub.addEventListener("click", function (e) {
       var b = e.target.closest("button[data-cat]");
       if (!b) return;
-      closeAll();
       goHome();
       var el = document.getElementById("cat-" + b.getAttribute("data-cat"));
       if (el) setTimeout(function () { el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
     });
-    var mm = $("#modalMenu");
-    if (mm) mm.addEventListener("click", function () {
-      hideLayers();
-      $("#drawer").hidden = false; $("#drawerOverlay").hidden = false;
-      history.pushState({ souqLayer: "drawer" }, "");
+    ["modalMenu", "acctMenu"].forEach(function (id) {
+      $("#" + id).addEventListener("click", function () { openDrawer(); });
     });
     var hrBtn = $("#headRegister");
     if (hrBtn) hrBtn.addEventListener("click", function () { setAuthMode("signup"); openAcct(); });
@@ -1126,7 +1119,7 @@
       $$("#bnav .bn-item").forEach(function (x) { x.classList.toggle("on", x.id === id); });
     }
     $("#bnHome").addEventListener("click", function () { bnActivate("bnHome"); goHome(); });
-    $("#bnCats").addEventListener("click", function () { bnActivate("bnCats"); closeAll(); $("#drawer").hidden = false; $("#drawerOverlay").hidden = false; history.pushState({ souqLayer: "drawer" }, ""); });
+    $("#bnCats").addEventListener("click", function () { bnActivate("bnCats"); openDrawer(); });
     $("#bnOrders").addEventListener("click", function () { bnActivate("bnOrders"); openAcct("purchases"); });
     $("#bnWallet").addEventListener("click", function () { bnActivate("bnWallet"); openAcct("wallet"); });
     $("#bnAcct").addEventListener("click", function () { bnActivate("bnAcct"); openAcct("wallet"); });

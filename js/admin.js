@@ -141,10 +141,6 @@
       $("#edSupport").value = cfg.store.support || "";
       $("#edTopupWarn").value = cfg.store.topupWarning || "";
       $("#edTopupEta").value = cfg.store.topupEta || "";
-      var conds = Array.isArray(cfg.store.conditions) ? cfg.store.conditions : [];
-      $("#edCond1").value = conds[0] || "شحن آمن 100% — بياناتك في أمان تام";
-      $("#edCond2").value = conds[1] || "تسليم فوري للمنتجات التلقائية، والطلبات اليدوية خلال 24 ساعة";
-      $("#edCond3").value = conds[2] || "تأكد من بياناتك (الآيدي/الرقم) — لا استرجاع بعد تنفيذ الشحن";
       config.paymentMethods = getMethods(cfg);
       renderPayMethods();
       $("#edRate").value = cfg.currencies.rate || "";
@@ -287,7 +283,6 @@
     cfg.store.support = $("#edSupport").value.replace(/[^0-9]/g, "");
     cfg.store.topupWarning = $("#edTopupWarn").value.trim().slice(0, 200);
     cfg.store.topupEta = $("#edTopupEta").value.trim().slice(0, 60);
-    cfg.store.conditions = [$("#edCond1").value.trim(), $("#edCond2").value.trim(), $("#edCond3").value.trim()].filter(function (x) { return x; }).slice(0, 3);
     cfg.paymentMethods = collectMethods();
     var firstOn = cfg.paymentMethods.filter(function (m) { return m.enabled; })[0];
     cfg.store.bankak = firstOn ? firstOn.number : "";
