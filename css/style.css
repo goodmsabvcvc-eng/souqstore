@@ -1065,3 +1065,8 @@ body:not(.light) .search-row .language-switch{color:var(--text)}
 body.light .d-balance,body.light .tr-equiv{color:#6b4500}
 body.light #walletCurrency{background:linear-gradient(120deg,#4b228b,#6a2cc4);color:#fff;border-color:#4b228b}
 body:not(.light) #walletCurrency option{color:#fff;background:#24123f}
+html:has(#checkoutReview:not([hidden])),body:has(#checkoutReview:not([hidden])),html:has(#drawer:not([hidden])),html:has(#cartDrawer:not([hidden])),html:has(#pgDrawer:not([hidden])),body:has(#drawer:not([hidden])),body:has(#cartDrawer:not([hidden])),body:has(#pgDrawer:not([hidden])){overflow:hidden}
+.drawer,.drawer-list,.cart-drawer{overscroll-behavior:contain}.drawer-overlay{touch-action:none}
+/* panels reach the screen bottom; the fixed bottom bar stays above them, so a wrong measured bar height can never expose the page behind */
+body:has(>#bnav) :is(#modal,#acctModal,#codeModal){bottom:0}
+body:has(>#bnav) #modal>.modal-card,body:has(>#bnav) #acctModal>.acct-card,body:has(>#bnav) #codeModal>.modal-card{padding-bottom:calc(24px + min(var(--store-nav-height,62px),96px))}
