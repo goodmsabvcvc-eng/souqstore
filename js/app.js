@@ -1497,7 +1497,7 @@
   document.body.classList.add('shared-store-header');
     const bottom=$('#bnav');
     const placePanels=()=>{const st=document.documentElement.style;st.setProperty('--store-header-height',top.getBoundingClientRect().height+'px');st.setProperty('--store-nav-height',bottom.getBoundingClientRect().height+'px');};
-    placePanels();if('ResizeObserver' in window){const layout=new ResizeObserver(placePanels);layout.observe(top);layout.observe(bottom);}else window.addEventListener('resize',placePanels);
+    placePanels();window.addEventListener('load',placePanels);window.addEventListener('orientationchange',placePanels);if('ResizeObserver' in window){const layout=new ResizeObserver(placePanels);layout.observe(top);layout.observe(bottom);}else window.addEventListener('resize',placePanels);
     $("#orderConfirmationTrack").addEventListener("click",()=>{
       const row=$$("#purchasesList [data-order-id]").find(x=>confirmedOrderIds.includes(x.dataset.orderId));
       if(row)openOrder(row.dataset.orderId);
