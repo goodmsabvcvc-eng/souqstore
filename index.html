@@ -57,14 +57,14 @@
 
   <nav id="drawer" class="drawer" hidden>
     <div class="drawer-head">
-      <span id="drawerBrand">اولاد فوزي استور</span>
+      <a id="drawerBrand" class="drawer-brand-link" href="index.html" title="الرئيسية">اولاد فوزي استور</a>
       <button id="drawerClose" class="drawer-close" aria-label="إغلاق">✕</button>
     </div>
     <div class="drawer-list">
       <button data-menu-item="home" id="drawerHome" class="d-row" type="button">الرئيسية</button>
       <button data-menu-item="account" id="dAcctBtn" class="d-row d-exp" type="button" aria-expanded="false">حسابي<span class="d-arrow"></span></button>
       <div data-menu-sub="account" id="dAcctSub" class="d-sub" hidden>
-        <button type="button" data-goto="wallet">المحفظة</button>
+        <button type="button" data-goto="wallet">المحفظة<small class="d-balance" id="dBalance" hidden></small></button>
         <button type="button" data-goto="purchases">مشترياتي</button>
         <button type="button" data-goto="profile">بيانات الحساب</button>
         <button type="button" id="dAuthBtn">تسجيل الدخول</button>
@@ -340,6 +340,7 @@
             <input id="trTo" class="id-input topup-field" type="text" inputmode="numeric" dir="ltr" placeholder="هاتف المستلم أو رقم حسابه">
             <label for="trAmount" class="f-label">المبلغ بالدولار الأمريكي</label>
             <input id="trAmount" class="id-input topup-field" type="text" inputmode="decimal" dir="ltr" placeholder="المبلغ بالدولار $">
+            <p class="modal-note tr-equiv" id="trEquiv" aria-live="polite" hidden></p>
             <button id="trGo" class="add-btn">إرسال التحويل</button>
             <p class="modal-note" id="trMsg" role="status" hidden></p>
           </div>

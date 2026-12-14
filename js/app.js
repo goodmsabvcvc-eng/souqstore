@@ -255,7 +255,21 @@
     }).join("");
     sec.hidden = !!state.search || !best.length || !!cfg.home?.hidden?.includes('featured');
   }
+  function transferEquivalents(){
+    const box=$("#trEquiv"),v=parseFloat(String($("#trAmount").value).replace(/[^0-9.]/g,""));
+    if(!box)return;
+    if(!Number.isFinite(v)||v<=0||!state.config){box.hidden=true;box.textContent="";return;}
+    const out=[];const sdg=Number(state.config.currencies?.rate);
+    if(Number.isFinite(sdg)&&sdg>0)out.push(walletMoney(v*sdg,"SDG"));
+    for(const c of curList())if(c&&c.code&&c.code!=="SDG"&&c.code!=="USD"&&Number(c.rate)>0)out.push(walletMoney(v*Number(c.rate),c.code));
+    box.hidden=!out.length;box.textContent=out.length?en("يعادل تقريباً: ","About: ")+out.join(" · "):"";
+  }
+  function renderDrawerBalance(){
+    const b=$("#dBalance");if(!b)return;
+    if(acct&&acctData&&Number.isFinite(acctData.balance)){b.textContent=walletDisplay(acctData.balance);b.hidden=false;}else{b.hidden=true;b.textContent="";}
+  }
   function renderHomeWallet() {
+    renderDrawerBalance();
     var inEl = $("#hwIn"), outEl = $("#hwOut");
     if (!inEl || !outEl) return;
     var hw = $("#headWallet");
@@ -1669,6 +1683,7 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
     $("#brandHome").addEventListener("click", goHome);
+    $("#drawerBrand").addEventListener("click", function(e){goHome(e);var d=$("#drawer");if(d)d.hidden=true;var o=$("#drawerClose");o&&o.click();});
     $("#drawerHome").addEventListener("click", goHome);
     $("#acctHome").addEventListener("click", goHome);
     $("#drawerClose").addEventListener("click", closeAll);
@@ -1770,6 +1785,7 @@
       else {var t=document.createElement("textarea");t.value=n;document.body.appendChild(t);t.select();var ok=false;try{ok=document.execCommand("copy");}catch(e){}t.remove();(ok?done:failed)();}
     });
     var walletTransferRequest = null;
+    $("#trAmount").addEventListener("input", transferEquivalents);
     $("#trGo").addEventListener("click", async function () {
       if(!acctData?.canTransfer)return;
       var to = $("#trTo").value.trim();
@@ -1790,7 +1806,7 @@
         if (res.ok) {
           walletTransferRequest=null;
           msg.textContent = "تم التحويل إلى " + (res.toName || to) + ". المرجع: " + (res.transferId || "");
-          $("#trTo").value = ""; $("#trAmount").value = "";
+          $("#trTo").value = ""; $("#trAmount").value = ""; transferEquivalents();
           refreshAccount();
         } else {
           if (["recipient","balance","denied","auth","fields"].includes(res.error)) walletTransferRequest=null;

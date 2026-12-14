@@ -20,7 +20,7 @@
       <button id="menuBtn" class="head-ic" aria-label="القائمة" aria-controls="pgDrawer" aria-expanded="false">☰</button>
     </div></header>`
     + '<nav id="pgDrawer" class="drawer" hidden>'
-    + '<div class="drawer-head"><span id="pgDrawerBrand">اولاد فوزي استور</span>'
+    + '<div class="drawer-head"><a id="pgDrawerBrand" class="drawer-brand-link" href="index.html" title="الرئيسية">اولاد فوزي استور</a>'
     + '<button id="pgDrawerClose" class="drawer-close" aria-label="إغلاق">✕</button></div>'
     + '<div class="drawer-list">'
     + '<a class="d-row" data-menu-item="home" href="index.html">الرئيسية</a>'
