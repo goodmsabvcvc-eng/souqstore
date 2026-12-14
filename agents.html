@@ -6,7 +6,7 @@
   <title>وكلاءنا</title>
   <script>
   (function () {
-    var build = "20261214a";
+    var build = "20261214b";
     fetch("/api/version", {cache:"no-store"}).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !/^[0-9]{8}[a-z]+$/.test(v.v) || v.v === build) return;
       var url = new URL(location.href);
@@ -19,9 +19,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261214a">
-  <link rel="stylesheet" href="css/agents.css?v=20261214a">
-  <script src="js/i18n.js?v=20261214a"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261214b">
+  <link rel="stylesheet" href="css/agents.css?v=20261214b">
+  <script src="js/i18n.js?v=20261214b"></script>
 </head>
 <body class="page-body">
   <main class="page-main wrap">
@@ -36,9 +36,9 @@
       <div id="agentsDir" aria-busy="true" aria-live="polite"></div>
     </section>
   </main>
-  <script src="js/contacts.js?v=20261214a"></script>
-  <script src="js/side-menu.js?v=20261214a"></script>
-  <script src="js/page.js?v=20261214a"></script>
-  <script src="js/agents.js?v=20261214a"></script>
+  <script src="js/contacts.js?v=20261214b"></script>
+  <script src="js/side-menu.js?v=20261214b"></script>
+  <script src="js/page.js?v=20261214b"></script>
+  <script src="js/agents.js?v=20261214b"></script>
 </body>
 </html>
