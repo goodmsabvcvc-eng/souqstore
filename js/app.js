@@ -33,6 +33,11 @@
     moon: '<path d="M20 13.5A8 8 0 1 1 10.5 4 6.5 6.5 0 0 0 20 13.5Z"/>',
     flame: '<path d="M12 3s5 4.5 5 9.5a5 5 0 0 1-10 0c0-2 1-3.8 1-3.8s.5 1.3 1.8 1.8C9.5 8 12 3 12 3Z"/>',
     card: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
+    copy: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18"/>',
+    chevron: '<path d="m9 6 6 6-6 6"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>',
+    close: '<path d="m6 6 12 12M18 6 6 18"/>',
     receipt: '<path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21V3Z"/><path d="M9 8h6M9 12h6"/>'
   };
   function ic(name) {
@@ -961,17 +966,7 @@
     $("#walletFxNote").hidden=state.cur==='usd'||$("#acctView").dataset.view==='profile';
     $("#walletFxNote").textContent=state.cur==='usd'?'':en('الأرصدة والإجماليات معروضة بسعر الصرف الحالي. المبالغ الأصلية محفوظة.','Balances and totals use the current rate. Original amounts are unchanged.');
     $("#transferSec").hidden = !acctData.canTransfer;
-    var ph = acctData.purchases || [], states={new:"جديد",review:"قيد المراجعة",progress:"قيد التنفيذ",complete:"مكتمل",cancelled:"ملغي",failed:"فشل التسليم"};
-    $("#purchasesList").innerHTML = ph.length ? ph.map(function (p) {
-      const hasFx=typeof p.currency==='string'&&/^[A-Z]{3,5}$/.test(p.currency)&&Number.isFinite(p.fx)&&p.fx>0;
-      const code=hasFx?p.currency:'USD', original=hasFx?p.price*p.fx:p.price;
-      return '<div class="mini-item" data-order-id="'+esc(p.id)+'" tabindex="-1"><b>' + esc(en(p.product,p.productEn||T(p.product))) + " · " + esc(en(p.variant,p.variantEn||T(p.variant))) + "</b>"
-        + "<small>" + esc(p.id) + " · " + esc(window.souqT?.(states[p.status] || states.complete) || states[p.status] || states.complete) + en(" · الكمية "," · Qty ") + esc(p.qty || 1) + "</small>"
-        + (p.delivery!=="auto"&&p.ref ? "<small>"+esc(en("بيانات الطلب: ","Order details: "))+"<bdi data-no-translate>"+esc(p.ref)+"</bdi></small>" : "")
-        + (p.code ? '<div class="code-line" data-no-translate style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(p.code) + "</div>" : "")
-        + '<div class="wallet-order-money"><strong>'+moneyText(walletDisplay(p.price))+'</strong>'+((hasFx&&code!=="USD")||state.cur!=="usd"?'<small>'+esc(hasFx?en('مبلغ الطلب بسعره المسجّل: ','Order amount at recorded rate: '):en('المقيّد في المحفظة: ','Ledger amount: '))+moneyText(walletMoney(original,code))+'</small>':'')+'</div>'
-        + "<small>" + (p.at || "").slice(0, 10) + (p.deliveredAt ? en(" · تم التسليم "," · Delivered ") + esc(p.deliveredAt.slice(0, 16).replace("T", " ")) : "") + "</small>" + '<button type="button" class="mini-btn order-open" data-open-order="'+esc(p.id)+'">'+esc(en('تفاصيل الطلب','Order details'))+'</button></div>';
-    }).join("") : '<p class="modal-note">لا مشتريات بعد. المنتجات ذات التسليم الفوري تظهر أكوادها هنا.</p>';
+    renderPurchaseCards();
 
     var tx = acctData.transactions || [];
     $("#txnList").innerHTML = tx.length ? tx.map(function (t) {
@@ -1006,6 +1001,42 @@
     renderOrderDetail(true);
     restoreAccountScroll();
     renderHomeWallet();
+  }
+
+  let purchaseFilter='all';
+  function renderPurchaseCards(){
+    const all=acctData?.purchases||[];
+    const rows=all.filter(p=>purchaseFilter==='all'||(purchaseFilter==='progress'&&['new','review','progress'].includes(p.status))||(purchaseFilter==='complete'&&p.status==='complete'&&p.deliveryRecorded===true)||(purchaseFilter==='closed'&&['cancelled','failed'].includes(p.status)));
+    const filters={all:['جميع الطلبات','All orders'],progress:['قيد التنفيذ','In progress'],complete:['مكتملة','Completed'],closed:['ملغاة أو فاشلة','Cancelled or failed']};
+    for(const btn of $$('#purchaseFilters button')){btn.textContent=en(...filters[btn.dataset.purchaseFilter]);btn.setAttribute('aria-pressed',String(btn.dataset.purchaseFilter===purchaseFilter));}
+    $('#purchaseHeadingIcon').innerHTML=ic('bag');
+    $('#purchasesTitle').textContent=en('مشترياتي','My purchases');
+    $('#purchasesSubtitle').textContent=en('كل طلباتك السابقة في مكان واحد','All your orders in one place');
+    const states=orderStates(), catalog=state.config?.products||[];
+    $('#purchasesList').innerHTML=rows.length?rows.map(p=>{
+      const complete=p.status==='complete'&&p.deliveryRecorded===true;
+      const pending=['new','review','progress'].includes(p.status);
+      const stop=p.status==='cancelled'||p.status==='failed';
+      const status=complete?en('مكتمل','Completed'):states[p.status==='complete'?'':p.status]||en('غير مسجل','Not recorded');
+      const label=p.status==='progress'?en('قيد التنفيذ','In progress'):status;
+      const found=p.productId?catalog.find(x=>x.id===p.productId):catalog.filter(x=>x.name===p.product).slice(0,2);
+      const item=Array.isArray(found)?(found.length===1?found[0]:null):found;
+      const thumb=item?.image?'<img src="'+esc(imgUrl(item.image))+'" alt="" loading="lazy" decoding="async">':ic('bag');
+      const stamp=complete&&p.deliveredAt?p.deliveredAt:p.at, date=orderDate(stamp), paid=p.price;
+      const current=Number.isFinite(paid)?walletDisplay(paid):en('غير مسجل','Not recorded');
+      const recorded=receiptAmount(p,paid),id=esc(p.id);
+      const mini=pending?'<ol class="purchase-steps" aria-label="'+esc(en('مراحل الطلب','Order stages'))+'">'+[
+        ['new',en('تم الطلب','Placed'),!!date||p.status==='new'],['review',en('المراجعة','Review'),!!orderDate(p.stageTimes?.review)||p.status==='review'],
+        ['progress',en('التنفيذ','Processing'),!!orderDate(p.stageTimes?.progress)||p.status==='progress'],['complete',en('التسليم','Delivery'),false]
+      ].map(([key,text,reached])=>'<li data-stage="'+key+'" data-reached="'+reached+'"'+(p.status===key?' aria-current="step"':'')+'><span aria-hidden="true">'+(reached?ic('check'):'·')+'</span><small>'+esc(text)+'</small></li>').join('')+'</ol>':'';
+      return '<article class="purchase-card" data-order-id="'+id+'" tabindex="-1"><div class="purchase-content"><div class="purchase-thumb">'+thumb+'</div><div class="purchase-info"><div class="purchase-meta"><bdi class="purchase-id">#'+id+'</bdi>'+
+        (complete?'<button type="button" class="purchase-copy" data-copy-order="'+id+'" aria-label="'+esc(en('نسخ رقم الطلب','Copy order number'))+'">'+ic('copy')+'</button>':'')+
+        '<span class="purchase-badge '+(complete?'done':stop?'stopped':pending?'pending':'')+'">'+ic(complete?'check':stop?'close':'clock')+esc(label)+'</span></div>'+
+        '<div class="purchase-date">'+ic('calendar')+(date?'<time datetime="'+esc(stamp)+'">'+esc((complete&&p.deliveredAt?en('تم التسليم: ','Delivered: '):en('تم الإنشاء: ','Created: '))+date)+'</time>':esc(en('التاريخ غير مسجل','Date not recorded')))+'</div>'+
+        '<h3>'+esc(en(p.product,p.productEn||T(p.product)))+'</h3><p class="purchase-variant">'+esc([en(p.variant,p.variantEn||T(p.variant)),en('الكمية ','Qty ')+(p.qty||1)].filter(Boolean).join(' · '))+'</p>'+
+        '<div class="purchase-money"><strong>'+moneyText(current)+'</strong>'+(recorded&&recorded!==current?'<small>'+esc(en('المبلغ المسجّل: ','Recorded amount: '))+moneyText(recorded)+'</small>':'')+'</div></div></div>'+mini+
+        '<div class="purchase-action"><button type="button" class="order-open" data-open-order="'+id+'">'+ic('receipt')+'<span>'+esc(en('تفاصيل الطلب','Order details'))+'</span>'+ic('chevron')+'</button></div></article>';
+    }).join(''):'<p class="purchase-empty">'+esc(all.length?en('لا توجد طلبات في هذه الحالة.','No orders with this status.'):en('لا توجد مشتريات بعد. ستظهر طلباتك هنا.','No purchases yet. Your orders will appear here.'))+'</p>';
   }
 
   function showAcctView(goto, order=null, restored=false){
@@ -1441,7 +1472,8 @@
       else toast(en('جاري تحديث الطلبات، حاول بعد لحظة.','Orders are updating. Try again in a moment.'));
     });
     $('#mOrderFields').addEventListener('input',()=>{$('#mOrderMsg').hidden=true;});
-    $('#purchasesList').addEventListener('click',e=>{const b=e.target.closest('[data-open-order]');if(b)openOrder(b.dataset.openOrder);});
+    $('#purchasesList').addEventListener('click',async e=>{const b=e.target.closest('[data-open-order]');if(b){openOrder(b.dataset.openOrder);return;}const copy=e.target.closest('[data-copy-order]');if(!copy)return;const ok=await copyOrderText(copy.dataset.copyOrder,$('#purchasesList'));toast(ok?en('تم نسخ رقم الطلب','Order number copied'):en('تعذّر النسخ','Could not copy'));});
+    $('#purchaseFilters').addEventListener('click',e=>{const b=e.target.closest('[data-purchase-filter]');if(!b)return;purchaseFilter=b.dataset.purchaseFilter;renderPurchaseCards();});
     $('#panelOrder').addEventListener('click',async e=>{
       const b=e.target.closest('[data-order-action]');if(!b||!orderSelection)return;
       const action=b.dataset.orderAction,id=orderSelection;

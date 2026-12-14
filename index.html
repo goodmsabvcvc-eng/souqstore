@@ -339,9 +339,10 @@
 
         <div class="acct-panel" id="panelPurchases" hidden>
           <div class="acct-sec">
-            <h4>مشترياتي</h4>
+            <div class="purchase-heading"><h4><i id="purchaseHeadingIcon" aria-hidden="true"></i><span id="purchasesTitle">مشترياتي</span></h4><p id="purchasesSubtitle"></p></div>
+            <div id="purchaseFilters" class="purchase-filters" role="group" aria-label="تصفية الطلبات"><button type="button" data-purchase-filter="all" aria-pressed="true">جميع الطلبات</button><button type="button" data-purchase-filter="progress" aria-pressed="false">قيد التنفيذ</button><button type="button" data-purchase-filter="complete" aria-pressed="false">مكتملة</button><button type="button" data-purchase-filter="closed" aria-pressed="false">ملغاة أو فاشلة</button></div>
             <div id="orderConfirmation" class="order-confirmation" role="status" hidden><b id="orderConfirmationTitle"></b><p id="orderConfirmationIds" dir="ltr"></p><button type="button" id="orderConfirmationTrack" class="mini-btn">متابعة الطلب</button></div>
-            <div id="purchasesList" class="mini-list"></div>
+            <div id="purchasesList" class="purchase-list"></div>
           </div>
         </div>
 
