@@ -823,6 +823,8 @@
     warnEl.hidden = !warn;
     if (warn) { warnEl.innerHTML = ic("warn") + " <span></span>"; warnEl.querySelector("span").textContent = warn; }
     var m = ms[selMethod];
+    renderProofMode(m);
+
     var card = $("#payCard");
     card.hidden = !m;
     var link=$("#tpMethodLink"), detail=$("#tpDetail"), lbl=$("#tpDetailLabel");
@@ -1283,6 +1285,18 @@
     });
   }
 
+  function renderProofMode(method){
+    const mode=method?.proofMode||'either', both=mode==='both', image=mode!=='either';
+    $('#tpTxnLabel').textContent=both?en('رقم العملية (إلزامي)','Transaction number (required)'):en('رقم العملية','Transaction number');
+    $('#tpTxn').placeholder=mode==='receipt'?en('رقم العملية (اختياري)','Transaction number (optional)'):en('رقم العملية','Transaction number');
+    $('#tpTxn').setAttribute('aria-required',String(both));$('#tpReceipt').setAttribute('aria-required',String(image));
+    $('#tpProofHint').textContent=both?en('أرفق صورة الإشعار واكتب رقم العملية.','Attach the receipt image and enter the transaction number.'):image?en('صورة الإشعار إلزامية، ورقم العملية اختياري.','The receipt image is required. Transaction number is optional.'):en('أرفق صورة الإشعار أو اكتب رقم العملية. يكفي أحدهما.','Attach a receipt image or enter a transaction number. Either one is enough.');
+  }
+  function proofError(code){
+    if(code==='proof_receipt')return en('أرفق صورة إشعار التحويل.','Attach the transfer receipt image.');
+    if(code==='proof_reference')return en('اكتب رقم العملية.','Enter the transaction number.');
+    return en('أدخل رقم العملية أو أرفق صورة الإشعار. يكفي أحدهما.','Enter a transaction number or attach a receipt image. Either one is enough.');
+  }
   function topupGo() {
     var amount = parseFloat($("#topupAmount").value);
     var txn = $("#tpTxn").value.trim();
@@ -1294,7 +1308,8 @@
     if(extra.some(f=>!f.checkValidity()||(f.required&&!f.value.trim()))){msg.textContent='أكمل بيانات وسيلة الدفع.';msg.hidden=false;return;}
     const values=Object.fromEntries(extra.map(f=>[f.dataset.field,f.value.trim()]));
     var hasReceipt = !!($("#tpReceipt").files && $("#tpReceipt").files[0]);
-    if (!txn && !hasReceipt) { msg.textContent = "أدخل رقم العملية أو أرفق صورة الإشعار — يكفي أحدهما."; msg.hidden = false; return; }
+    const mode=method.proofMode||'either', problem=mode!=='either'&&!hasReceipt?'proof_receipt':mode==='both'&&!txn?'proof_reference':!txn&&!hasReceipt?'fields':'';
+    if(problem){msg.textContent=proofError(problem);msg.hidden=false;return;}
     var btn = $("#topupGo");
     if(btn.disabled)return;
     msg.hidden=true;btn.setAttribute("aria-busy","true");
@@ -1302,8 +1317,7 @@
     var file = $("#tpReceipt").files[0];
     var prep = file ? compressReceipt(file) : Promise.resolve(null);
     prep.then(function (dataUri) {
-      var ms = payMethods();
-      var m=ms[selMethod];
+      var m=method;
       var payload = Object.assign(acctCred(), { amount: amount, currency: $("#topupCur").value, txnNo: txn, method: m?.name || "", methodId:m?.id||"", detail:$("#tpDetail").value.trim(),fields:values });
       if (dataUri) payload.receipt = dataUri;
       return walletCall("topup_request", payload);
@@ -1319,7 +1333,7 @@
         refreshAccount();
       } else {
         msg.textContent = res.error === "amount" ? "المبلغ أكبر من الحد المسموح — قسم الطلب على دفعتين أو تواصل مع الدعم."
-          : res.error === "fields" ? "أدخل رقم العملية أو أرفق صورة الإشعار — يكفي أحدهما."
+          : ["fields","proof_receipt","proof_reference"].includes(res.error) ? proofError(res.error)
           : res.error === "payment_fields" ? "أكمل بيانات وسيلة الدفع."
           : res.error === "receipt" ? "صورة الإشعار غير مقبولة — جرب صورة أوضح وأصغر."
           : res.error === "auth" ? "انتهت الجلسة — سجل الدخول مجددا."
