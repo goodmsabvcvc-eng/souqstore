@@ -938,9 +938,14 @@
       "features"
     ],
     "hidden": [],
-    "copy": {},
+    "copy": {
+      "bannerNote": {
+        "ar": "يمكن الان شحن محفتظك عبر وكلانا الموثوقين",
+        "en": ""
+      }
+    },
     "notice": {
-      "visible": false,
+      "visible": true,
       "kind": "announcement"
     }
   },
