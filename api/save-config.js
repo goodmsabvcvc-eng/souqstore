@@ -67,6 +67,7 @@ function validateConfig(c) {
   if(c.home!==undefined){
     const h=c.home,blocks=['hero','categories','featured','wallet','features'],keys=['bestTitle','bannerNote','feat1Title','feat1Text','feat2Title','feat2Text','feat3Title','feat3Text','footerNote'];
     if(!h||typeof h!=='object'||!Array.isArray(h.order)||h.order.length!==blocks.length||new Set(h.order).size!==blocks.length||h.order.some(x=>!blocks.includes(x))||!Array.isArray(h.hidden)||h.hidden.length>blocks.length||h.hidden.some(x=>!blocks.includes(x))||!h.copy||typeof h.copy!=='object'||Array.isArray(h.copy)||Object.entries(h.copy).some(([key,v])=>!keys.includes(key)||!v||typeof v.ar!=='string'||typeof v.en!=='string'||v.ar.length>220||v.en.length>220))return 'home';
+    if(h.notice!==undefined&&(!h.notice||typeof h.notice.visible!=='boolean'||!['announcement','contest','warning'].includes(h.notice.kind)))return 'home';
   }
   if(c.hero?.slides!==undefined){
     const validImage=image=>{

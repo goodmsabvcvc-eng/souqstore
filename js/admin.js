@@ -202,7 +202,11 @@
   function homeEditor(cfg){
     const h=cfg.home||{},order=h.order||Object.keys(homeBlocks);
     $('#homeBlocksEditor').innerHTML=order.map(key=>'<div class="home-block-row" data-block="'+key+'"><label><input type="checkbox"'+(h.hidden?.includes(key)?'':' checked')+'> '+homeBlocks[key]+'</label><button type="button" class="mini-btn" data-home-move="up" aria-label="نقل للأعلى">↑</button><button type="button" class="mini-btn" data-home-move="down" aria-label="نقل للأسفل">↓</button></div>').join('');
-    $('#homeCopyEditor').innerHTML=Object.entries(homeKeys).map(([key,label])=>'<div class="home-copy-row" data-home-copy="'+key+'"><label>'+label+'<input class="admin-input" dir="auto" maxlength="220" value="'+esc(h.copy?.[key]?.ar||'')+'"></label><label>النص بالإنجليزية (اختياري)<input class="admin-input" dir="auto" maxlength="220" value="'+esc(h.copy?.[key]?.en||'')+'"></label></div>').join('');
+    const homeField=([key,label])=>'<div class="home-copy-row" data-home-copy="'+key+'"><label>'+label+'<input class="admin-input" dir="auto" maxlength="220" value="'+esc(h.copy?.[key]?.ar||'')+'"></label><label>النص بالإنجليزية (اختياري)<input class="admin-input" dir="auto" maxlength="220" value="'+esc(h.copy?.[key]?.en||'')+'"></label></div>';
+    $('#homeCopyEditor').innerHTML=Object.entries(homeKeys).filter(([key])=>key!=='bannerNote').map(homeField).join('');
+    $('#siteNoticeCopy').innerHTML=homeField(['bannerNote','نص الإعلان أو التنبيه']);
+    $('#siteNoticeVisible').checked=h.notice?.visible??Boolean(h.copy?.bannerNote?.ar||h.copy?.bannerNote?.en);
+    $('#siteNoticeKind').value=['announcement','contest','warning'].includes(h.notice?.kind)?h.notice.kind:'announcement';
   }
   const authKeys={loginTab:'تبويب تسجيل الدخول',signupTab:'تبويب إنشاء الحساب',loginTitle:'عنوان الدخول',signupTitle:'عنوان التسجيل',loginIntro:'وصف الدخول',signupIntro:'وصف التسجيل',loginButton:'زر الدخول',signupButton:'زر التسجيل',loginSwitch:'رابط الانتقال إلى الدخول',signupSwitch:'رابط الانتقال إلى التسجيل',googleHint:'توضيح الدخول بحساب Google'};
   function authEditor(cfg){
@@ -213,8 +217,8 @@
   }
   function collectHome(){
     const order=$$('#homeBlocksEditor [data-block]'),copy={};
-    for(const row of $$('#homeCopyEditor [data-home-copy]')){const [a,e]=row.querySelectorAll('input'),ar=a.value.trim(),en=e.value.trim();if(ar||en)copy[row.dataset.homeCopy]={ar,en};}
-    return {order:order.map(x=>x.dataset.block),hidden:order.filter(x=>!x.querySelector('input').checked).map(x=>x.dataset.block),copy};
+    for(const row of $$('#homeCopyEditor [data-home-copy],#siteNoticeCopy [data-home-copy]')){const [a,e]=row.querySelectorAll('input'),ar=a.value.trim(),en=e.value.trim();if(ar||en)copy[row.dataset.homeCopy]={ar,en};}
+    return {order:order.map(x=>x.dataset.block),hidden:order.filter(x=>!x.querySelector('input').checked).map(x=>x.dataset.block),copy,notice:{visible:$('#siteNoticeVisible').checked,kind:$('#siteNoticeKind').value}};
   }
   var configRevision = "";
   function loadConfig() {

@@ -344,9 +344,10 @@
       if(pending.focus)$$('#purchasesList [data-open-order]').find(x=>x.dataset.openOrder===pending.focus)?.focus({preventScroll:true});
     }
   }
-  function openModal(p, restored) {
-    if(!restored)pushNavigation({souqLayer:'modal',product:p.id});
-    state.product = p; state.variant = 0;state.stock=null;
+  function openModal(p, restored, selectedPackage) {
+    const vi=selectedPackage===undefined?-1:(p.variants||[]).findIndex(v=>v.name===selectedPackage);
+    if(!restored)pushNavigation({souqLayer:'modal',product:p.id,...(vi>=0?{package:selectedPackage}:{})});
+    state.product = p; state.variant = Math.max(0,vi);state.stock=null;
     var tile = $("#mTile");
     tile.className = "modal-tile tile-img";
     tile.innerHTML = '<img src="' + esc(prodImg(p)) + '" alt="' + esc(copy(p,"name")) + '">';
@@ -484,11 +485,7 @@
   function cartError(code){return ({auth:'سجل الدخول لإتمام الطلب.',ref:'أكمل بيانات الطلب.',order_fields:en('بيانات الطلب ناقصة أو تغيّرت. احذف المنتج من السلة وأضفه بالبيانات المطلوبة.','Order details are missing or changed. Remove and re-add the product with the required data.'),nostock:'الكمية غير متاحة. راجع السلة.',coupon:'الكوبون غير صالح لهذا الطلب.',coupon_limit:'بلغ الكوبون حد الاستخدام.',price_changed:'السعر أو المخزون تغير. احسب الإجمالي من جديد.',balance:'رصيدك لا يكفي.',cart:'راجع المنتجات والكميات.'})[code]||'تعذر تأكيد النتيجة. راجع مشترياتك قبل إعادة المحاولة.';}
   let checkoutReview=null;
   const reviewBackground=()=>Array.from(document.body.children).filter(node=>!node.matches('.site-head,#bnav,#checkoutReview,#toast,#storeStatus,script'));
-  function reviewMoney(cents){
-    const usd=cents/100;
-    return ['usd','sdg',...(state.cur==='usd'||state.cur==='sdg'?[]:[state.cur])].map(cur=>'<bdi>'+esc(fmtCur(usd,cur))+'</bdi>').join('<span aria-hidden="true"> · </span>');
-  }
-  function reviewRow(label,value,isMoney=false){return '<div><dt>'+esc(label)+'</dt><dd>'+(isMoney?reviewMoney(value):'<bdi data-no-translate>'+esc(value)+'</bdi>')+'</dd></div>';}
+  function reviewRow(label,value){return '<div><dt>'+esc(label)+'</dt><dd><bdi data-no-translate>'+esc(value)+'</bdi></dd></div>';}
   function closeReview(restore=false){
     if(!checkoutReview)return;
     const review=checkoutReview;checkoutReview=null;$('#checkoutReview').hidden=true;for(const node of review.background)node.inert=false;$('#checkoutReviewDetails').replaceChildren();$('#checkoutReviewError').hidden=true;
@@ -501,7 +498,7 @@
     $('#checkoutReviewGo').disabled=busy;$('#checkoutReviewBack').disabled=busy;$('#checkoutReviewCancel').disabled=busy;
     $('#checkoutReviewGo').textContent=busy?en('جارٍ تأكيد الطلب…','Confirming order…'):en('تأكيد الطلب','Confirm order');
   }
-  function openReview({items,total,paid,submit}){
+  function openReview({items,total,paid,currency,rate,submit}){
     if(checkoutReview)return;
     const background=reviewBackground().filter(node=>!node.inert);
     checkoutReview={origin:history.state,focus:document.activeElement,submit,background};
@@ -512,13 +509,15 @@
     $('#checkoutReviewTitle').innerHTML=ic('receipt')+esc(en('مراجعة الطلب','Review order'));
     $('#checkoutReviewBack').textContent=en('الرجوع لتعديل الطلب','Back to edit order');$('#checkoutReviewCancel').textContent=en('إلغاء','Cancel');
     $('#checkoutReviewHint').textContent=en('لن يُخصم أي مبلغ قبل تأكيد الطلب.','Nothing is charged until you confirm the order.');
+    const money=cents=>walletMoney(cents/100*rate,currency);
+    const priceLabel=items.length===1?en('سعر الطلب','Order price'):en('إجمالي البند','Line total');
     const cards=items.map(({p,v,qty,ref,fields,amount})=>{
       let extra=ref?reviewRow(copy(p,'inputLabel')||en('بيانات اللاعب / الطلب','Player / order details'),ref):'';
       for(const f of (p.orderFields||[]))if(fields&&Object.hasOwn(fields,f.id))extra+=reviewRow(en(f.label,f.en?.label||f.label),fields[f.id]);
-      return '<section class="od-surface checkout-item"><h3>'+ic('gift')+esc(copy(p,'name'))+'</h3><dl class="od-data">'+reviewRow(en('الباقة','Package'),copy(v,'name'))+(qty>1?reviewRow(en('الكمية','Quantity'),qty):'')+extra+reviewRow(en('سعر البند','Item price'),amount,true)+'</dl></section>';
+      return '<section class="od-surface checkout-item"><h3>'+ic('gift')+esc(copy(p,'name'))+'</h3><dl class="od-data">'+reviewRow(en('الباقة','Package'),copy(v,'name'))+(qty>1?reviewRow(en('الكمية','Quantity'),qty):'')+extra+reviewRow(priceLabel,money(amount))+'</dl></section>';
     }).join('');
     const method=paid===total?en('رصيد المحفظة','Wallet balance'):paid===0?en('رصيد المكافآت','Rewards credit'):en('المحفظة + رصيد المكافآت','Wallet + rewards credit');
-    const totals=reviewRow(en('طريقة الدفع','Payment method'),method)+reviewRow(en('إجمالي الطلب','Order total'),total,true)+(paid<total?reviewRow(en('المخصوم من الرصيد المدفوع','Charged to paid wallet balance'),paid,true):'');
+    const totals=reviewRow(en('طريقة الدفع','Payment method'),method)+reviewRow(en('إجمالي الطلب','Order total'),money(total))+(paid<total?reviewRow(en('المخصوم من الرصيد المدفوع','Charged to paid wallet balance'),money(paid)):'');
     $('#checkoutReviewDetails').innerHTML=cards+'<section class="od-surface checkout-item"><h3>'+ic('card')+esc(en('ملخص الدفع','Payment summary'))+'</h3><dl class="od-data">'+totals+'</dl></section>';
     $('#checkoutReviewError').hidden=true;reviewBusy(false);page.hidden=false;page.scrollTop=0;$('#checkoutReviewTitle').focus({preventScroll:true});
   }
@@ -545,7 +544,7 @@
       if(!approved){
         const items=state.cart.map((it,i)=>({...cartItem(it),...lines[i],amount:quote.quote.lines[i]?.total}));
         if(items.some(it=>!it.p||!it.v||!Number.isFinite(it.amount)))return;
-        openReview({items,total:quote.quote.total,paid:quote.quote.paid,submit:()=>{
+        openReview({items,total:quote.quote.total,paid:quote.quote.paid,currency:quote.quote.currency,rate:quote.quote.rate,submit:()=>{
           if(acct!==owner||cartBusy||cartRevision!==rev||cartQuote!==quote||$('#cartDrawer').hidden){reviewError(en('تغيرت السلة. ارجع وراجع السعر مرة أخرى.','Your cart changed. Go back and review the price again.'));return;}
           return cartRun(true,true);
         }});return;
@@ -703,7 +702,9 @@
   const homeNodes={hero:'#homeHero',categories:'#catCards',featured:'#bestSec',wallet:'#homeWallet',features:'#homeFeatures'};
   function renderHomeContent(){
     const cfg=state.config.home||{}, parent=$('#sections').parentElement;
-    const note=$('#homeAnnouncement');
+    const note=$('#homeAnnouncement'),catalog=$('#sections');
+    parent.insertBefore(note,catalog);
+    let firstBlock=null;
     const blocks=Array.isArray(cfg.order)?cfg.order:Object.keys(homeNodes);
     for(const key of blocks){
       if(!Object.hasOwn(homeNodes,key))continue;
@@ -711,12 +712,21 @@
       if(key!=='featured')node.hidden=!!cfg.hidden?.includes(key)||(key==='hero'&&!heroSlides().length);
       if(key==='features'&&blocks.at(-1)==='features')continue;
       parent.insertBefore(node,note);
+      firstBlock ||= node;
     }
     const text=(key,fallback='')=>{const entry=cfg.copy?.[key];return en(entry?.ar||fallback,entry?.en||entry?.ar||T(fallback));};
     $('#homeBestTitle').textContent=text('bestTitle','الأكثر مبيعاً');
     const features=$('#homeFeatures');
     if(blocks.at(-1)==='features')parent.insertBefore(features,$('#homeFooter'));
-    const banner=text('bannerNote');note.textContent=banner;note.hidden=!banner;
+    const banner=text('bannerNote'),kind=cfg.notice?.kind;
+    note.replaceChildren();note.hidden=!banner||cfg.notice?.visible===false;
+    note.dataset.kind=kind||'';
+    if(kind&&firstBlock)parent.insertBefore(note,firstBlock);
+    const kinds={announcement:['إعلان','Announcement'],contest:['مسابقة','Contest'],warning:['تنبيه','Notice']};
+    if(banner&&kind&&Object.hasOwn(kinds,kind)){
+      const badge=document.createElement('strong');badge.className='site-notice-badge';badge.textContent=en(...kinds[kind]);note.append(badge);
+    }
+    if(banner)note.append(document.createTextNode(banner));
     const footer=text('footerNote');if(footer)$('#footNote').textContent=footer;
     const fallback=[['دفع آمن ومضمون','حماية كاملة لكل عملية 100%'],['تسليم فوري ومضمون','طلبك يوصل في دقائق'],['دعم محلي متميز','تابع حالة طلبك من حسابك']];
     $$('#homeFeatures .feat-box').forEach((item,i)=>{item.querySelector('b').textContent=text('feat'+(i+1)+'Title',fallback[i][0]);item.querySelector('small').textContent=text('feat'+(i+1)+'Text',fallback[i][1]);});
@@ -868,11 +878,21 @@
     catch{return false;}
     finally{area.remove();active?.focus({preventScroll:true});}
   }
+  function originalPackage(order){
+    if(!order?.variant||!state.config)return null;
+    const products=state.config.products||[], nameMatch=p=>p.name===order.product;
+    const matches=(order.productId?products.filter(p=>p.id===order.productId):products.filter(nameMatch));
+    const p=matches.length===1?matches[0]:null;
+    if(!p||p.available===false||state.config.categories?.some(c=>c.id===p.category&&c.visible===false))return null;
+    return (p.variants||[]).filter(v=>v.name===order.variant).length===1?p:null;
+  }
   function renderOrderDetail(animate=false){
     if(!orderSelection || $('#acctView').dataset.view!=='order')return;
     const p=(acctData?.purchases||[]).find(o=>o.id===orderSelection);
     const id=esc(orderSelection), labels=orderStates(), status=p?.status;
     const title='<h3 class="od-title" tabindex="-1">'+ic('receipt')+esc(en('تفاصيل الطلب','Order details'))+'</h3>';
+    const samePackage=originalPackage(p);
+    const repeat=p?.status==='complete'&&p.deliveryRecorded===true&&samePackage?'<button type="button" class="mini-btn od-repeat" data-order-action="repeat">'+ic('cart')+esc(en('تكرار الطلب','Repeat order'))+'</button>':'';
     const footer='<footer class="od-surface od-footer"><div><small>'+esc(en('معرف الطلب','Order ID'))+'</small><bdi>'+id+'</bdi></div><button type="button" class="mini-btn od-primary" data-order-action="list">'+ic('bag')+esc(en('عرض الطلبات','View orders'))+'</button></footer>';
     const complete=p?.status==='complete'&&p.deliveryRecorded===true;
     const code=complete?p.code:'';
@@ -886,20 +906,20 @@
       const steps=[['new',labels.new,orderDate(p.at,true),!!date||status==='new','receipt'],['review',labels.review,orderDate(p.stageTimes?.review,true),status==='review'||!!orderDate(p.stageTimes?.review,true)],['progress',labels.progress,orderDate(p.stageTimes?.progress,true),status==='progress'||!!orderDate(p.stageTimes?.progress,true)],['complete',labels.complete,orderDate(p.deliveredAt,true),complete,'gift']];
       const rank=['new','review','progress','complete'].indexOf(status), cap=status==='complete'&&!complete?-1:rank;
       const line=steps.map(([key,label,time,recorded],i)=>{
-        const current=i===cap, covered=!recorded&&!p.instantDelivery&&i<cap, reached=recorded||covered;
-        const stateLabel=(recorded&&time)||(current?en('الحالة الحالية','Current status'):recorded?en('مسجل','Recorded'):covered?en('ضمن الحالة الحالية','Covered by current status'):en('غير مسجل','Not recorded'));
+        const current=i===cap, automatic=!recorded&&complete&&p.instantDelivery&&(key==='review'||key==='progress'), covered=!recorded&&!p.instantDelivery&&i<cap, reached=recorded||covered||automatic;
+        const stateLabel=(recorded&&time)||(current?en('الحالة الحالية','Current status'):recorded?en('مسجل','Recorded'):automatic?en('تجاوز تلقائياً','Skipped automatically'):covered?en('ضمن الحالة الحالية','Covered by current status'):en('غير مسجل','Not recorded'));
         return '<li data-stage="'+key+'" data-reached="'+reached+'" data-recorded="'+recorded+'"'+(current?' aria-current="step"':'')+'><span class="od-dot">'+(reached?ic('check'):'<span class="od-pending" aria-hidden="true">·</span>')+'</span><b>'+esc(label)+'</b><small>'+esc(stateLabel)+'</small></li>';
       }).join('');
       const method=p.paymentKind==='mixed'?en('المحفظة + رصيد المكافآت','Wallet + rewards credit'):p.paymentKind==='rewards'?en('رصيد المكافآت','Rewards credit'):p.paymentKind==='wallet'?en('رصيد المحفظة','Wallet balance'):'';
       const packageName=[en(p.product,p.productEn||T(p.product)),en(p.variant,p.variantEn||T(p.variant))].filter(Boolean).join(' · ')+(p.qty>1?' × '+p.qty:'');
       const rows=[['receipt',en('رقم الطلب','Order number'),p.id],...(p.ref?[['user',en('بيانات اللاعب / الطلب','Player / order details'),p.ref]]:[]),...(p.orderFields||[]).map(f=>['user',en(f.label,f.labelEn||f.label),f.value]),['gift',en('الباقة','Package'),packageName],['coin',Number.isFinite(p.paidUsd)?en('المبلغ المدفوع','Amount paid'):en('مبلغ الطلب','Order amount'),receiptAmount(p,Number.isFinite(p.paidUsd)?p.paidUsd:p.price)],['card',en('طريقة الدفع','Payment method'),method],['crown',en('نقاط الولاء','Loyalty points'),Number.isSafeInteger(p.pointsEarned)&&p.pointsEarned>0?'+'+p.pointsEarned+' '+en('نقطة','points'):'']];
-      const rowsHtml=rows.map(([icon,label,value])=>'<div><dt><i>'+ic(icon)+'</i>'+esc(label)+'</dt><dd><bdi data-no-translate>'+esc(value||en('غير مسجل','Not recorded'))+'</bdi></dd></div>').join('');
+      const rowsHtml=rows.map(([icon,label,value])=>'<div><dt><i>'+ic(icon)+'</i>'+esc(label)+'</dt><dd>'+(icon==='gift'&&samePackage?'<button type="button" class="od-package" data-order-action="package">'+esc(value)+'</button>':'<bdi data-no-translate>'+esc(value||en('غير مسجل','Not recorded'))+'</bdi>')+'</dd></div>').join('');
       const notice=complete?'<div class="od-success">'+ic('check')+'<div><strong>'+esc(en('الطلب مكتمل','Order complete'))+'</strong><small>'+esc(en('شكراً لاختيارك متجر أولاد فوزي','Thank you for choosing Awlad Fawzi Store'))+'</small></div></div>':(['cancelled','failed'].includes(status)?'<div class="od-outcome">'+ic('warn')+esc(labels[status])+'</div>':'');
       const awaiting=status==='new', details=['review','progress','complete','failed','cancelled'].includes(status);
       const detailCard=details?'<section class="od-surface"><dl class="od-data">'+rowsHtml+'</dl></section>':awaiting?'<p class="od-surface od-wait" role="status">'+esc(en('تم تسجيل الطلب. تظهر تفاصيله عند بدء المراجعة أو التنفيذ.','Order recorded. Details appear when review or processing begins.'))+'</p>':'';
       body='<section class="od-surface">'+hero+'</section><section class="od-surface od-status"><div class="od-status-title"><h4>'+ic('bag')+esc(en('حالة الطلب','Order status'))+'</h4><button class="mini-btn" type="button" data-order-action="refresh">'+esc(en('تحديث','Refresh'))+'</button></div><ol class="od-steps">'+line+'</ol>'+(complete&&p.instantDelivery?'<p class="od-automatic">'+esc(en('تسليم فوري: لا يحتاج هذا الطلب إلى مراجعة يدوية.','Instant delivery: this order did not require manual review.'))+'</p>':'')+'</section>'+detailCard+notice+codeBox;
     }
-    const html=title+body+footer;
+    const html=title+body+repeat+footer;
     if(html===orderMarkup)return;
     const panel=$('#panelOrder'),previous=panel.querySelector('[aria-current="step"]')?.dataset.stage;
     const focused=panel.contains(document.activeElement)?document.activeElement.dataset.orderAction:null;
@@ -1318,7 +1338,7 @@
     const existing=productOrderRequest, quote=existing?.quote||(productQuote?.key===t.key?productQuote:await getProductQuote(t));
     if(!quote||checkoutReview||state.product!==t.p||productTerms()?.key!==t.key)return;
     const owner=acct;
-    openReview({items:[{p:t.p,v:t.v,...t.line,amount:quote.quote.total}],total:quote.quote.total,paid:quote.quote.paid,submit:async()=>{
+    openReview({items:[{p:t.p,v:t.v,...t.line,amount:quote.quote.total}],total:quote.quote.total,paid:quote.quote.paid,currency:quote.quote.currency,rate:quote.quote.rate,submit:async()=>{
       if(owner!==acct||purchasePending||productTerms()?.key!==t.key)return;
       purchasePending=true;
       productOrderRequest ||= {key:t.key,id:crypto.randomUUID(),quote,owner};
@@ -1348,7 +1368,7 @@
     const reward=acctData?.rewards, welcome=reward?.welcome;
     const promo=(welcome&&(!welcome.products?.length||welcome.products.includes(p.id))?Math.round(welcome.amount*100):0)+Math.round((reward?.loyaltyCredit||0)*100), total=Math.round(effPrice(v)*100), paid=Math.max(0,total-promo);
     const owner=acct, currency=state.cur, fx=rateOf(currency);
-    openReview({items:[{p,v,qty:1,ref,fields,amount:total}],total,paid,submit:()=>{
+    openReview({items:[{p,v,qty:1,ref,fields,amount:total}],total,paid,currency:currency.toUpperCase(),rate:fx,submit:()=>{
       if(acct!==owner||purchasePending||state.product!==p||state.variant!==vi||state.cur!==currency||$('#modal').hidden)return;
       return submitDirectPurchase({btn,msg,p,vi,ref,fields,signature,total,paid,currency,fx});
     }});
@@ -1426,6 +1446,12 @@
       const b=e.target.closest('[data-order-action]');if(!b||!orderSelection)return;
       const action=b.dataset.orderAction,id=orderSelection;
       if(action==='list'){returnToOrders();return;}
+      if(action==='repeat'||action==='package'){
+        const order=acctData?.purchases?.find(p=>p.id===id), product=originalPackage(order);
+        if(!product){toast(en('الباقة لم تعد متاحة.','This package is no longer available.'));return;}
+        if(action==='repeat'&&!(order.status==='complete'&&order.deliveryRecorded===true))return;
+        openModal(product,false,order.variant);closeAcct();document.body.style.overflow='hidden';return;
+      }
       if(action==='refresh'){b.disabled=true;b.setAttribute('aria-busy','true');const ok=await refreshAccount();b.disabled=false;b.removeAttribute('aria-busy');if(orderSelection===id)toast(ok?en('تم التحقق من حالة الطلب','Checked order status'):en('تعذّر تحديث حالة الطلب','Could not refresh order status'));return;}
       const value=action==='copy-id'?id:$('#panelOrder .code-line')?.textContent;
       if(!value)return;
@@ -1509,7 +1535,7 @@
           if(view.souqLayer==='account')openAcct(view.view,view);
           if(view.souqLayer==='modal'&&state.config){
             const product=visibleProducts().find(p=>p.id===view.product&&p.available!==false);
-            if(product){openModal(product,true);if(Number.isFinite(view.scroll))$('#modal .modal-card').scrollTop=view.scroll;}
+            if(product){openModal(product,true,view.package);if(Number.isFinite(view.scroll))$('#modal .modal-card').scrollTop=view.scroll;}
           }
         }
         if(state.config)scrollCatalog(view);

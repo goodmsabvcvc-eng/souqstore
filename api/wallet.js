@@ -348,7 +348,7 @@ function publicAccount(a, data) {
       const charge=p.charge;
       const hasCharge=Number.isSafeInteger(charge?.paid)&&charge.paid>=0;
       const bonus=hasCharge&&Boolean(charge.welcome||charge.loyalty);
-      return { id: p.id, product: p.product, variant: p.variant, productEn:p.productEn, variantEn:p.variantEn, code: orderStatus(p) === "complete" ? (p.code || (p.codes || []).join("\n")) : "", price: p.price, currency:p.currency, fx:p.fx, at: p.at, ref: p.ref || "", status: orderStatus(p), qty: p.qty || 1, delivery: p.delivery || "auto", deliveredAt: p.deliveredAt || "",
+      return { id: p.id, productId:typeof p.productId==='string'?p.productId:undefined, product: p.product, variant: p.variant, productEn:p.productEn, variantEn:p.variantEn, code: orderStatus(p) === "complete" ? (p.code || (p.codes || []).join("\n")) : "", price: p.price, currency:p.currency, fx:p.fx, at: p.at, ref: p.ref || "", status: orderStatus(p), qty: p.qty || 1, delivery: p.delivery || "auto", deliveredAt: p.deliveredAt || "",
         orderFields:Array.isArray(p.orderFields)?p.orderFields.map(({label,labelEn,value})=>({label,labelEn,value})):undefined,
         deliveryRecorded:p.status==='complete'||(!p.status&&!!(p.deliveredAt||p.code||p.codes?.length)),
         instantDelivery:p.delivery==='auto'&&p.deliveredBy==='النظام',
