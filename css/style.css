@@ -1051,3 +1051,5 @@ body:not(.light) .search-row .language-switch{color:var(--text)}
 #panelOrder .od-repeat{border-radius:12px}.purchase-action .si:last-child:dir(rtl){transform:rotate(180deg)}.purchase-copy{min-width:40px;min-height:40px}
 .wallet-actions #walletTransferOpen{border-color:color-mix(in srgb,var(--accent) 49%,var(--line));background:color-mix(in srgb,var(--accent) 11%,var(--card-2))}.wallet-actions #walletTransferOpen span{font-size:.82rem}#panelTransfer{margin-top:10px}#transferSec .f-label{display:block;margin-top:9px}#transferSec .add-btn{margin-top:8px}
 #acctView[data-view="transfer"] :is(#walletSummary,#rewardsBox){display:none}#transferSec .f-label{color:var(--muted)}#transferSec .topup-field{margin-top:5px}
+.about-card .about-kicker{color:var(--violet);font-weight:900;margin:0 0 4px;font-size:.85rem}.about-links{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}.about-links a{padding:8px 12px;border-radius:11px;border:1px solid var(--line);background:var(--card-2);color:var(--text);font-size:.85rem;font-weight:800;text-decoration:none}.about-links a:focus-visible{outline:2px solid var(--accent)}
+.about-main{padding-inline:clamp(14px,4vw,24px)}
