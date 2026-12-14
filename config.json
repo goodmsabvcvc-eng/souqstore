@@ -818,7 +818,7 @@
         "detailLabel": ""
       },
       "detailType": "text",
-      "detailRequired": false,
+      "detailRequired": true,
       "enabled": true
     },
     {
@@ -936,7 +936,11 @@
       "features"
     ],
     "hidden": [],
-    "copy": {}
+    "copy": {},
+    "notice": {
+      "visible": false,
+      "kind": "announcement"
+    }
   },
   "sideMenu": {
     "order": [
