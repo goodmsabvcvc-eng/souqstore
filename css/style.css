@@ -1062,3 +1062,6 @@ body:not(.light) .search-row .language-switch{color:var(--text)}
 #acctLogout:focus-visible,#acctHome:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 .wallet-currency{display:flex;align-items:center;gap:10px;margin:10px 0}.wallet-currency label{font-weight:800}
 #walletCurrency{min-height:44px;padding:8px 14px;border:1px solid #9f74f5;border-radius:11px;background:linear-gradient(120deg,#3d1b78,#5a26ad);color:#fff;font-weight:900;opacity:1}
+body.light .d-balance,body.light .tr-equiv{color:#6b4500}
+body.light #walletCurrency{background:linear-gradient(120deg,#4b228b,#6a2cc4);color:#fff;border-color:#4b228b}
+body:not(.light) #walletCurrency option{color:#fff;background:#24123f}
