@@ -101,6 +101,7 @@ function validateConfig(c) {
   }
   if(Object.hasOwn(c,'coupons') || c.products.some(p=>p.variants.some(v=>Object.hasOwn(v,'costUsd')))) return 'private_fields';
   for(const m of c.paymentMethods || []){
+    if(m.proofMode!==undefined&&!['either','receipt','both'].includes(m.proofMode))return 'payment';
     if(m.fields!==undefined&&(!Array.isArray(m.fields)||m.fields.length>5||new Set(m.fields.map(x=>x?.id)).size!==m.fields.length||m.fields.some(f=>!f||!/^([a-z][a-z0-9_-]{0,23})$/.test(f.id)||typeof f.label!=='string'||!f.label.trim()||f.label.length>80||!['text','tel','url'].includes(f.type)||typeof f.required!=='boolean'||(f.en?.label!==undefined&&(typeof f.en.label!=='string'||f.en.label.length>80)))))return 'payment';
     if(m.detailType&&!['text','tel','url'].includes(m.detailType))return 'payment';
     if(m.link){try{if(new URL(m.link).protocol!=='https:')return 'payment';}catch{return 'payment';}}

@@ -310,11 +310,12 @@
             <a id="tpMethodLink" class="switch-btn" target="_blank" rel="noopener noreferrer" hidden>فتح صفحة الدفع</a>
             <label class="admin-hint" id="tpDetailWrap" hidden><span id="tpDetailLabel"></span><input id="tpDetail" class="id-input topup-field" maxlength="200"></label>
             <div id="tpFields" hidden></div>
+            <label id="tpTxnLabel" class="admin-hint" for="tpTxn">رقم العملية</label>
             <input id="tpTxn" class="id-input topup-field" type="text" inputmode="numeric" dir="ltr" placeholder="رقم العملية (أو أرفق الإشعار — يكفي أحدهما)">
             <label class="receipt-box" id="tpReceiptBox" for="tpReceipt">
               <span class="rb-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h12v19l-2.4-1.6-2.4 1.6-2.4-1.6L9 21.5l-3 1.6z"/><path d="M9.5 8h5M9.5 12h5"/></svg></span>
               <b>إرفاق إشعار التحويل</b>
-              <small>اضغط هنا لاختيار صورة الإشعار من هاتفك (اختياري إذا كتبت رقم العملية)</small>
+              <small id="tpProofHint">اضغط هنا لاختيار صورة الإشعار من هاتفك (اختياري إذا كتبت رقم العملية)</small>
               <span class="rb-file" id="tpFileName" hidden></span>
             </label>
             <input id="tpReceipt" type="file" accept="image/*" hidden>

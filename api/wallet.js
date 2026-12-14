@@ -607,7 +607,12 @@ export default async function handler(req, res) {
       const usd = Math.round((amount / rate) * 100) / 100;
       if (!(usd > 0) || usd > 5000) { res.status(400).json({ ok: false, error: "amount" }); return; }
 
-      // Optional receipt image (JPEG data URI, compressed client-side).
+      const proof=selected?.proofMode||'either';
+      const hasReceipt=typeof body.receipt==='string'&&body.receipt.length>0;
+      if(proof!=='either'&&!hasReceipt){res.status(400).json({ok:false,error:'proof_receipt'});return;}
+      if(proof==='both'&&!txnNo){res.status(400).json({ok:false,error:'proof_reference'});return;}
+
+      // Receipt image (JPEG data URI, compressed client-side).
       // Stored as its own file in the data repo so data.json stays small.
       let receiptPath = "";
       if (typeof body.receipt === "string" && body.receipt.length) {

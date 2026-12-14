@@ -147,6 +147,7 @@
         + '<input class="admin-input pm-detail" value="'+esc(m.detailLabel||'')+'" placeholder="بيانات يطلبها هذا الدفع (اختياري)">'
         + '<select class="admin-input pm-type"><option value="text">نص / معرف</option><option value="url"'+(m.detailType==='url'?' selected':'')+'>رابط</option><option value="tel"'+(m.detailType==='tel'?' selected':'')+'>هاتف</option></select>'
         + '<label class="pm-on"><input class="pm-req" type="checkbox"'+(m.detailRequired?' checked':'')+'> حقل إلزامي</label>'
+        + '<label class="admin-label pm-extra-wrap">إثبات شحن الرصيد<select class="admin-input pm-proof"><option value="either">صورة الإشعار أو رقم العملية (يكفي واحد)</option><option value="receipt"'+(m.proofMode==='receipt'?' selected':'')+'>صورة الإشعار إلزامية، ورقم العملية اختياري</option><option value="both"'+(m.proofMode==='both'?' selected':'')+'>صورة الإشعار ورقم العملية إلزاميان</option></select></label>'
         + '<label class="admin-label pm-extra-wrap">حقول إضافية لوسيلة الدفع<textarea class="admin-input pm-fields" dir="ltr" rows="3" placeholder="reference | Payment reference | text | required">'+esc((m.fields||[]).map(f=>[f.id,f.label,f.type,f.required?'required':'optional',f.en?.label||''].join(' | ')).join('\n'))+'</textarea></label>'
         + enInput("name",m.en?.name,"Name in English") + enInput("detailLabel",m.en?.detailLabel,"Extra field label in English")
         + '<button class="mini-btn danger pm-del" data-i="' + i + '" type="button">✕</button>'
@@ -170,7 +171,7 @@
         return {id,label,type,required:need==='required',en:{label:english||''}};
       });
       if(fields.length>5||new Set(fields.map(f=>f.id)).size!==fields.length)throw Error('استخدم حتى خمسة حقول بمعرّفات مختلفة.');
-      out.push({ id: name.toLowerCase().replace(/\s+/g, "-").slice(0, 24) || "m" + out.length, name: name, number: number, holder: holder, link, detailLabel,fields,en:{name:val(r,".en-name"),detailLabel:val(r,".en-detailLabel")}, detailType:r.querySelector(".pm-type").value, detailRequired:r.querySelector(".pm-req").checked, enabled: enabled && !!(number||link) });
+      out.push({ id: name.toLowerCase().replace(/\s+/g, "-").slice(0, 24) || "m" + out.length, name: name, number: number, holder: holder, link, detailLabel,fields,...(val(r,'.pm-proof')!=='either'?{proofMode:val(r,'.pm-proof')}:{}),en:{name:val(r,".en-name"),detailLabel:val(r,".en-detailLabel")}, detailType:r.querySelector(".pm-type").value, detailRequired:r.querySelector(".pm-req").checked, enabled: enabled && !!(number||link) });
     });
     return out;
   }
