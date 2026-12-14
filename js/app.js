@@ -321,7 +321,7 @@
     }catch{if(seq===productQuoteSeq)msg.textContent=cartError();return null;}
     finally{if(seq===productQuoteSeq)button.disabled=false;}
   }
-  const acctViews=['wallet','topup','purchases','txns','profile','order'];
+  const acctViews=['wallet','topup','purchases','txns','profile','order','transfer'];
   const scrollRoot=()=>$('#acctModal .modal-card');
   const priorPages=['about.html','usage.html','privacy.html','agents.html','app.html'];
   let navScrollTimer, restoringNav=false, pendingAcctScroll=null, catalogPending=true;
@@ -967,7 +967,10 @@
     $("#wStats").innerHTML=metrics.map(([label,value])=>'<div class="w-stat"><small>'+esc(label)+'</small><b>'+moneyText(value)+'</b></div>').join('');
     $("#walletFxNote").hidden=state.cur==='usd'||$("#acctView").dataset.view==='profile';
     $("#walletFxNote").textContent=state.cur==='usd'?'':en('الأرصدة والإجماليات معروضة بسعر الصرف الحالي. المبالغ الأصلية محفوظة.','Balances and totals use the current rate. Original amounts are unchanged.');
-    $("#transferSec").hidden = !acctData.canTransfer;
+    const transferAllowed=acctData.canTransfer===true;
+    $('#transferSec').hidden=$('#walletTransferOpen').hidden=!transferAllowed;
+    if(!transferAllowed&&$('#acctView').dataset.view==='transfer'){const prev=history.state;if(prev?.souqLayer==='account')history.replaceState({...prev,view:'wallet'},'');showAcctView('wallet',null,true);}
+    $('#transferAbout').textContent=en('التحويل من رصيد المحفظة بالدولار إلى حساب مسجل في المتجر. راجع رقم المستلم قبل التأكيد.','Send USD wallet balance to a registered store account. Check the recipient number before confirming.');
     renderPurchaseCards();
 
     var tx = acctData.transactions || [];
@@ -1044,10 +1047,11 @@
   function showAcctView(goto, order=null, restored=false){
     if(!acctViews.includes(goto))goto='wallet';
     if(goto==='order'&&!order)goto='purchases';
+    if(goto==='transfer'&&!restored&&!acctData?.canTransfer)goto='wallet';
     if(!restored&&(history.state?.view!==goto||goto==='order'))pushNavigation({souqLayer:'account',view:goto,...(order?{order}:{})});
     if(goto==='order'){orderSelection=order;orderMarkup='';}
     if(goto!=='order'){orderSelection=null;orderMarkup='';$('#panelOrder').replaceChildren();}
-    const label={order:'تفاصيل الطلب',wallet:'محفظتي',topup:'شحن الرصيد',txns:'سجل العمليات',purchases:'مشترياتي',profile:'حسابي'};
+    const label={transfer:'تحويل رصيد',order:'تفاصيل الطلب',wallet:'محفظتي',topup:'شحن الرصيد',txns:'سجل العمليات',purchases:'مشترياتي',profile:'حسابي'};
     $("#acctViewTitle").textContent=T(label[goto]);
     $("#walletBack").hidden=goto==='profile';
     $("#walletBackLabel").textContent=T(goto==='wallet'?'العودة إلى حسابي':'العودة إلى محفظتي');
@@ -1055,7 +1059,7 @@
     $('.wallet-sub').hidden=goto!=='wallet';$("#walletSummary").hidden=goto==='profile';$("#wStats").hidden=goto!=='wallet';$("#walletFxNote").hidden=goto==='profile'||state.cur==='usd';
     $("#acctView").dataset.view=goto;
     document.querySelectorAll('.wallet-actions button').forEach(x=>{const active=x.dataset.goto===goto;x.classList.toggle('on',active);if(active)x.setAttribute('aria-current','true');else x.removeAttribute('aria-current');});
-    for(const [k,id] of Object.entries({topup:'panelWallet',purchases:'panelPurchases',txns:'panelTxns',profile:'panelProfile',order:'panelOrder'}))$("#"+id).hidden=goto!==k;
+    for(const [k,id] of Object.entries({topup:'panelWallet',transfer:'panelTransfer',purchases:'panelPurchases',txns:'panelTxns',profile:'panelProfile',order:'panelOrder'}))$("#"+id).hidden=goto!==k;
     scrollRoot().scrollTop=0;
     if(goto==='order')renderOrderDetail(!restored);
     if(goto==='profile'&&acct)checkRecovery();
@@ -1100,7 +1104,7 @@
 
   function logout() {
     $('#profileForm').reset();delete $('#profileForm').dataset.dirty;$('#profilePassword').required=false;$('#profilePasswordArea').hidden=true;$('#profileStatus').hidden=true;$('#profileStatus').textContent='';
-    acct = null; acctData = null;
+    acct = null; acctData = null;$('#walletTransferOpen').hidden=$('#transferSec').hidden=true;
     for(const line of state.cart)if(line.fields){if(Object.keys(line.fields).length)line.restoreFields=true;delete line.fields;}
     saveCart();
     invalidateCart();
@@ -1765,6 +1769,7 @@
     });
     var walletTransferRequest = null;
     $("#trGo").addEventListener("click", async function () {
+      if(!acctData?.canTransfer)return;
       var to = $("#trTo").value.trim();
       var amount = parseFloat($("#trAmount").value);
       var msg = $("#trMsg");
@@ -1775,7 +1780,7 @@
       var sig=JSON.stringify([acct?.email || acct?.phone,to,amount]);
       if (walletTransferRequest && walletTransferRequest.sig!==sig) {msg.textContent="راجع السجل لحسم التحويل السابق أولا.";msg.hidden=false;return;}
       const owner=acct;if(!walletTransferRequest&&!await storeConfirm(en('تأكيد التحويل','Confirm transfer'),en('تحويل $'+amount+' إلى الحساب أو الهاتف '+to,'Transfer $'+amount+' to account or phone '+to)))return;
-      if(!owner||acct!==owner||btn.disabled||$('#acctModal').hidden)return;
+      if(!owner||acct!==owner||!acctData?.canTransfer||btn.disabled||$('#acctModal').hidden)return;
       walletTransferRequest ||= {sig,id:crypto.randomUUID()};
       btn.disabled = true; btn.setAttribute("aria-busy","true");btn.textContent = "جارٍ الإرسال…";
       walletCall("transfer", Object.assign(acctCred(), { to: to, amount: amount, requestId:walletTransferRequest.id })).then(function (res) {

@@ -647,6 +647,7 @@
     var buys = (w.purchases || []).filter(function (p) { return p.phone === contact; });
     var html = '<div class="ad-head"><b>' + escHtml(a.name) + "</b> <small>" + escHtml(a.phone || a.email || "") + (a.acctNo ? " · حساب " + escHtml(a.acctNo) : "") + "</small>"
       + '<span class="t-usd">$' + escHtml(a.balance) + "</span>"
+      + '<div class="transfer-permission-status"><strong>تحويل رصيد المحفظة</strong> · <span>'+(a.canTransfer?'مفعّل':'غير مفعّل')+'</span></div>'
       + (a.transferManaged ? '<small class="admin-hint">صلاحية التحويل تُدار من قسم الوكلاء</small>' : '<button class="mini-btn' + (a.canTransfer ? " danger" : "") + '" id="adTransfer">' + (a.canTransfer ? "إيقاف صلاحية التحويل" : "منح صلاحية التحويل") + "</button>")
       + '<button class="mini-btn ghost" id="adClose">إغلاق</button></div>';
     html += '<div class="ad-adjust">'

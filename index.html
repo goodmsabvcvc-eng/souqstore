@@ -274,6 +274,7 @@
         </div>
 
         <div class="wallet-actions">
+          <button type="button" id="walletTransferOpen" data-goto="transfer" hidden><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 3-7 18-4-8-8-4 19-6ZM10 13 21 3"/></svg></i><span>تحويل رصيد</span></button>
           <button type="button" data-goto="topup"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="13.5" r="1.1" fill="currentColor" stroke="none"/></svg></i><span>شحن الرصيد</span></button>
           <button type="button" data-goto="txns"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h12v19l-2.4-1.6-2.4 1.6-2.4-1.6L9 21.5l-3 1.6z"/><path d="M9.5 8h5M9.5 12h5"/></svg></i><span>سجل العمليات</span></button>
         </div>
@@ -329,9 +330,14 @@
               <button class="mini-btn" id="topupDoneOk" type="button">حسنا</button>
             </div>
           </div>
+        </div>
+        <div class="acct-panel" id="panelTransfer" hidden>
           <div class="acct-sec" id="transferSec" hidden>
             <h4>تحويل رصيد لمستخدم</h4>
+            <p class="modal-note" id="transferAbout"></p>
+            <label for="trTo" class="f-label">هاتف المستلم المسجل أو رقم حسابه</label>
             <input id="trTo" class="id-input topup-field" type="text" inputmode="numeric" dir="ltr" placeholder="هاتف المستلم أو رقم حسابه">
+            <label for="trAmount" class="f-label">المبلغ بالدولار الأمريكي</label>
             <input id="trAmount" class="id-input topup-field" type="text" inputmode="decimal" dir="ltr" placeholder="المبلغ بالدولار $">
             <button id="trGo" class="add-btn">إرسال التحويل</button>
             <p class="modal-note" id="trMsg" role="status" hidden></p>
