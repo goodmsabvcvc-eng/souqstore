@@ -1619,6 +1619,8 @@
       var g = b.getAttribute("data-goto");
       if (g) openAcct(g);
     });
+    var aboutToggle=$('#dAboutBtn'),aboutGroup=$('#dAboutSub');
+    aboutToggle.addEventListener('click',()=>{const open=aboutGroup.hidden;aboutGroup.hidden=!open;aboutToggle.setAttribute('aria-expanded',String(open));aboutToggle.classList.toggle('open',open);});
     var dGamesBtn = $("#dGamesBtn"), dGamesSub = $("#dGamesSub");
     if (dGamesBtn) dGamesBtn.addEventListener("click", function () {
       var open = dGamesSub.hidden;

@@ -69,7 +69,8 @@
         <button type="button" data-goto="profile">بيانات الحساب</button>
         <button type="button" id="dAuthBtn">تسجيل الدخول</button>
       </div>
-      <a class="d-row" data-menu-item="about" href="about.html">عن المتجر</a>
+      <button class="d-row d-exp" data-menu-item="about" id="dAboutBtn" type="button" aria-expanded="false" aria-controls="dAboutSub">عن المتجر<span class="d-arrow"></span></button>
+      <div data-menu-sub="about" id="dAboutSub" class="d-sub" hidden><a href="about.html">من نحن</a><a href="privacy.html">سياسة الخصوصية</a></div>
       <a class="d-row" data-menu-item="usage" href="usage.html">طريقة استخدام الموقع</a>
       <a class="d-row" data-menu-item="agents" href="agents.html">وكلاءنا</a>
       <a class="d-row" data-menu-item="app" href="app.html">تحميل التطبيق</a>
