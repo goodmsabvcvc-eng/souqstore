@@ -854,38 +854,6 @@
       "detailType": "text",
       "detailRequired": false,
       "enabled": true
-    },
-    {
-      "id": "أوكاش",
-      "name": "أوكاش",
-      "number": "",
-      "holder": "",
-      "link": "",
-      "detailLabel": "",
-      "fields": [],
-      "en": {
-        "name": "",
-        "detailLabel": ""
-      },
-      "detailType": "text",
-      "detailRequired": false,
-      "enabled": false
-    },
-    {
-      "id": "برافو",
-      "name": "برافو",
-      "number": "",
-      "holder": "",
-      "link": "",
-      "detailLabel": "",
-      "fields": [],
-      "en": {
-        "name": "",
-        "detailLabel": ""
-      },
-      "detailType": "text",
-      "detailRequired": false,
-      "enabled": false
     }
   ],
   "hero": {
