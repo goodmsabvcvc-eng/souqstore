@@ -916,17 +916,17 @@
     "order": [
       "home",
       "account",
+      "games",
       "about",
       "usage",
       "agents",
-      "app",
-      "games"
+      "app"
     ],
     "hidden": []
   },
   "authCopy": {},
   "agentProgram": {
-    "directoryVisible": true,
+    "directoryVisible": false,
     "recruiting": false
   }
 }
