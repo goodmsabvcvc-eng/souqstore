@@ -188,3 +188,7 @@ html[dir=ltr] .admin-body label{text-align:start}
 @media(max-width:600px){.stock-tools{grid-template-columns:1fr}.dash-tabs:has([data-dash=stock]) button{padding-inline:4px}}
 
 .stock-log-legacy{margin:.5rem 0 0;color:#e8bb82}
+
+.cp-exclusions{min-inline-size:0;margin:.75rem 0;padding:.6rem;border:1px solid var(--line,currentColor);border-radius:.65rem}
+.cp-exclusion-list{max-height:12rem;overflow-y:auto;display:grid;gap:.35rem;padding:.15rem}
+.cp-exclusion-list .pm-on{display:flex;gap:.5rem;align-items:center;min-height:2rem;overflow-wrap:anywhere}
