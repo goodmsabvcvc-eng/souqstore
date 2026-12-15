@@ -1022,8 +1022,23 @@
     renderHomeWallet();
   }
 
+  let walletRequestsExpanded=false,lastSubmittedTopup='';
+  function renderWalletOrders(){
+    const rows=(acctData?.topups||[]).slice().sort((a,b)=>(Date.parse(b.at)||0)-(Date.parse(a.at)||0)),more=$('#orderWalletMore');
+    $('#orderWalletHeading').textContent=en('طلبات شحن المحفظة','Wallet top-up requests');
+    $('#topupDoneOrders').textContent=en('عرض طلب الشحن','View top-up request');
+    const st={pending:[en('قيد المراجعة','Under review'),'pending','clock'],confirmed:[en('تم الشحن','Credited'),'done','check'],rejected:[en('مرفوض','Rejected'),'stopped','close'],reversed:[en('تم عكس الشحن','Reversed'),'stopped','close']};
+    $('#orderWalletRows').innerHTML=(walletRequestsExpanded?rows:rows.slice(0,2)).map(t=>{
+      const [label,tone,icon]=st[t.status]||[en('الحالة غير مسجلة','Status not recorded'),'','clock'];
+      const amount=Number.isFinite(t.amount)?walletMoney(t.amount,t.currency):en('المبلغ غير مسجل','Amount not recorded');
+      const date=orderDate(t.at);
+      return '<article class="mini-item wallet-order-row" data-topup-order="'+esc(t.id)+'" tabindex="-1"><div class="purchase-meta"><bdi class="purchase-id">#'+esc(t.id)+'</bdi><span class="purchase-badge '+tone+'">'+ic(icon)+esc(label)+'</span></div><b>'+moneyText(amount)+'</b>'+(date?'<small><time datetime="'+esc(t.at)+'">'+esc(date)+'</time></small>':'')+'</article>';
+    }).join('')||'<p class="purchase-empty">'+esc(en('ما في طلبات شحن لسه.','No top-up requests yet.'))+'</p>';
+    more.hidden=rows.length<=2;more.setAttribute('aria-expanded',String(walletRequestsExpanded));more.textContent=walletRequestsExpanded?en('عرض الأحدث فقط','Show recent only'):en('عرض كل طلبات الشحن','Show all top-up requests');
+  }
   let purchaseFilter='all';
   function renderPurchaseCards(){
+    renderWalletOrders();
     const all=acctData?.purchases||[];
     const rows=all.filter(p=>purchaseFilter==='all'||(purchaseFilter==='progress'&&['new','review','progress'].includes(p.status))||(purchaseFilter==='complete'&&p.status==='complete'&&p.deliveryRecorded===true)||(purchaseFilter==='closed'&&['cancelled','failed'].includes(p.status)));
     const filters={all:['جميع الطلبات','All orders'],progress:['قيد التنفيذ','In progress'],complete:['مكتملة','Completed'],closed:['ملغاة أو فاشلة','Cancelled or failed']};
@@ -1118,6 +1133,7 @@
 
   function logout() {
     $('#profileForm').reset();delete $('#profileForm').dataset.dirty;$('#profilePassword').required=false;$('#profilePasswordArea').hidden=true;$('#profileStatus').hidden=true;$('#profileStatus').textContent='';
+    walletRequestsExpanded=false;lastSubmittedTopup='';
     acct = null; acctData = null;$('#walletTransferOpen').hidden=$('#transferSec').hidden=true;
     for(const line of state.cart)if(line.fields){if(Object.keys(line.fields).length)line.restoreFields=true;delete line.fields;}
     saveCart();
@@ -1332,16 +1348,22 @@
     if(btn.disabled)return;
     msg.hidden=true;btn.setAttribute("aria-busy","true");
     btn.disabled = true; btn.textContent = en("جارٍ إرسال الطلب…","Sending request…");
+    const owner=acct;
+    const submittedCurrency=$("#topupCur").value;
     var file = $("#tpReceipt").files[0];
     var prep = file ? compressReceipt(file) : Promise.resolve(null);
     prep.then(function (dataUri) {
+      if(!owner||owner!==acct)return null;
       var m=method;
-      var payload = Object.assign(acctCred(), { amount: amount, currency: $("#topupCur").value, txnNo: txn, method: m?.name || "", methodId:m?.id||"", detail:$("#tpDetail").value.trim(),fields:values });
+      var payload = Object.assign(acctCred(), { amount: amount, currency: submittedCurrency, txnNo: txn, method: m?.name || "", methodId:m?.id||"", detail:$("#tpDetail").value.trim(),fields:values });
       if (dataUri) payload.receipt = dataUri;
       return walletCall("topup_request", payload);
     }).then(function (res) {
       btn.disabled = false; btn.removeAttribute("aria-busy"); btn.textContent = en("رفع الطلب","Submit request");
+      if(!res||owner!==acct)return;
       if (res.ok) {
+        lastSubmittedTopup=res.id||'';
+        if(acctData&&res.topup){refreshVersion++;acctData.topups=[res.topup,...(acctData.topups||[]).filter(t=>t.id!==res.topup.id)];}
         msg.textContent = "تم تسجيل طلبك. يُضاف رصيدك بعد تأكيد التحويل.";
         $("#topupAmount").value = ""; $("#tpTxn").value = "";extra.forEach(f=>f.value="");
         var eta = copy(state.config.store,"topupEta").trim();
@@ -1775,6 +1797,15 @@
       walletCall('redeem_points',Object.assign(acctCred(),{requestId:redeemId})).then(x=>{redeemId=null;msg.textContent=x.ok?'تم الاستبدال إلى رصيد شراء منفصل.':'تعذر الاستبدال.';refreshAccount();}).catch(()=>{msg.textContent='تعذر تأكيد الاستبدال. أعد المحاولة للتحقق.';}).finally(()=>{b.removeAttribute("aria-busy");renderRewards(acctData?.rewards||{});});
     });
     $("#topupGo").addEventListener("click", topupGo);
+    $('#orderWalletMore').addEventListener('click',()=>{walletRequestsExpanded=!walletRequestsExpanded;renderWalletOrders();});
+    $('#topupDoneOrders').addEventListener('click',()=>{
+      if(!acct)return;
+      bnActivate('bnOrders');openAcct('purchases');
+      requestAnimationFrame(()=>{
+        const row=$$('#orderWalletRows [data-topup-order]').find(t=>t.dataset.topupOrder===lastSubmittedTopup)||$('#orderWalletHeading');
+        row.scrollIntoView({block:'start'});row.focus({preventScroll:true});
+      });
+    });
     $("#topupDoneOk").addEventListener("click", function () { $("#topupDone").hidden = true; });
     $("#pcCopy").addEventListener("click", function () {
       var n = $("#pcNumber").textContent.trim();

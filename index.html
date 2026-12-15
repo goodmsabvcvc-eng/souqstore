@@ -328,6 +328,7 @@
               <div class="td-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m8 12.4 2.8 2.8L16.4 9"/></svg></div>
               <b>تم استلام طلبك</b>
               <p id="topupDoneEta">طلبك قيد المراجعة — بيتم شحن رصيدك بعد تأكيد التحويل.</p>
+              <button class="mini-btn" id="topupDoneOrders" type="button">عرض طلب الشحن</button>
               <button class="mini-btn" id="topupDoneOk" type="button">حسنا</button>
             </div>
           </div>
@@ -348,6 +349,11 @@
 
         <div class="acct-panel" id="panelPurchases" hidden>
           <div class="acct-sec">
+            <section class="od-surface order-wallet-requests" id="orderWalletRequests" aria-labelledby="orderWalletHeading">
+              <h4 id="orderWalletHeading" tabindex="-1">طلبات شحن المحفظة</h4>
+              <div id="orderWalletRows" class="mini-list"></div>
+              <button type="button" id="orderWalletMore" class="mini-btn" aria-expanded="false" hidden>عرض كل طلبات الشحن</button>
+            </section>
             <div class="purchase-heading"><h4><i id="purchaseHeadingIcon" aria-hidden="true"></i><span id="purchasesTitle">مشترياتي</span></h4><p id="purchasesSubtitle"></p></div>
             <div id="purchaseFilters" class="purchase-filters" role="group" aria-label="تصفية الطلبات"><button type="button" data-purchase-filter="all" aria-pressed="true">جميع الطلبات</button><button type="button" data-purchase-filter="progress" aria-pressed="false">قيد التنفيذ</button><button type="button" data-purchase-filter="complete" aria-pressed="false">مكتملة</button><button type="button" data-purchase-filter="closed" aria-pressed="false">ملغاة أو فاشلة</button></div>
             <div id="orderConfirmation" class="order-confirmation" role="status" hidden><b id="orderConfirmationTitle"></b><p id="orderConfirmationIds" dir="ltr"></p><button type="button" id="orderConfirmationTrack" class="mini-btn">متابعة الطلب</button></div>

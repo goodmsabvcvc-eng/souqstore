@@ -335,6 +335,18 @@ function linkedTopupCredit(data, t) {
   return rows.length===1&&rows[0].type==='topup'&&rows[0].amount===units/100&&rows[0].at===c.at?{a,units}:null;
 }
 function profileContact(a){return {contactPhone:a?.contactPhone||'',address:a?.address||'',city:a?.city||''};}
+function publicTopup(t){const {id,amount,currency,usd,status,at}=t;return {id,amount,currency,usd,status,at};}
+function customerTopups(account,data){
+  const contact=account.phone||account.email||'';
+  const uniqueAcct=account.acctNo&&data.accounts.filter(a=>a.acctNo===account.acctNo).length===1;
+  const uniqueContact=contact&&data.accounts.filter(a=>a.phone===contact||(a.email&&a.email.toLowerCase()===contact.toLowerCase())).length===1;
+  return data.topups.filter(t=>{
+    const submitted=t.submittedAcctNo,credited=t.credit?.acctNo;
+    if(submitted&&credited&&submitted!==credited)return false;
+    const linked=submitted||credited;
+    return linked?uniqueAcct&&linked===account.acctNo:uniqueContact&&t.phone===contact;
+  }).map(publicTopup).reverse();
+}
 function publicAccount(a, data) {
   const contact = a.phone || a.email || "";
   const activity=(a.transactions||[]).reduce((out,t)=>{if(Number.isFinite(t.amount)){const cents=Math.round(t.amount*100);if(cents>=0)out.incoming+=cents;else out.outgoing-=cents;out.count++;}return out;},{incoming:0,outgoing:0,count:0});
@@ -350,9 +362,7 @@ function publicAccount(a, data) {
     balance: a.balance,
     rewards:{points:a.points||0,pointsLog:(a.pointsLog||[]).slice(-30).reverse(),welcome:a.welcome&&Date.now()<Date.parse(a.welcome.expires)?{amount:a.welcome.units/100,expires:a.welcome.expires,products:a.welcome.products||[]}:null,loyaltyCredit:a.loyaltyCredit&&Date.now()<Date.parse(a.loyaltyCredit.expires)?a.loyaltyCredit.units/100:0,min:rewardRules(data).loyalty?.enabled?rewardRules(data).loyalty.min:0,value:rewardRules(data).loyalty?.enabled?rewardRules(data).loyalty.value:0},
     canTransfer: transferPolicy(data, a).allowed,
-    topups: data.topups.filter(function (t) { return t.phone === contact; }).map(function (t) {
-      return { id: t.id, amount: t.amount, currency: t.currency, usd: t.usd, status: t.status, at: t.at };
-    }).reverse(),
+    topups: customerTopups(a,data),
     purchases: data.purchases.filter(function (p) { return p.account ? p.account === a.acctNo : p.phone === contact; }).map(function (p) {
       const charge=p.charge;
       const hasCharge=Number.isSafeInteger(charge?.paid)&&charge.paid>=0;
@@ -639,11 +649,12 @@ export default async function handler(req, res) {
         const a = authAccount(data, body);
         if (!a) return { abort: true, status: 401, payload: { ok: false, error: "auth" } };
         const id = "T" + (data.seq++);
-        data.topups.push({ id, phone: a.phone || a.email || "", amount, currency, usd, senderName, txnNo, method, detail:selected?.detailLabel ? detail : "",detailLabel:selected?.detailLabel||"", fields, receiptPath, status: "pending", at: new Date().toISOString() });
-        return { id };
+        const row={ id, phone: a.phone || a.email || "", submittedAcctNo:a.acctNo||undefined, amount, currency, usd, senderName, txnNo, method, detail:selected?.detailLabel ? detail : "",detailLabel:selected?.detailLabel||"", fields, receiptPath, status: "pending", at: new Date().toISOString() };
+        data.topups.push(row);
+        return {id,topup:publicTopup(row)};
       });
       if (r.abort) { res.status(r.status).json(r.payload); return; }
-      res.status(200).json({ ok: true, id: r.id });
+      res.status(200).json({ok:true,id:r.id,topup:r.topup});
       return;
     }
 

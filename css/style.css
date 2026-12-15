@@ -1070,3 +1070,5 @@ html:has(#checkoutReview:not([hidden])),body:has(#checkoutReview:not([hidden])),
 /* panels reach the screen bottom; the fixed bottom bar stays above them, so a wrong measured bar height can never expose the page behind */
 body:has(>#bnav) :is(#modal,#acctModal,#codeModal){bottom:0}
 body:has(>#bnav) #modal>.modal-card,body:has(>#bnav) #acctModal>.acct-card,body:has(>#bnav) #codeModal>.modal-card{padding-bottom:calc(24px + min(var(--store-nav-height,62px),96px))}
+
+.order-wallet-requests{margin-block-end:16px;padding:13px}.order-wallet-requests h4{margin-block:0 10px}.wallet-order-row{margin-block-end:6px;scroll-margin-top:115px}.wallet-order-row .purchase-meta{margin-block-end:8px}#orderWalletHeading{scroll-margin-top:115px}#orderWalletMore{margin-block-start:8px;padding:8px 11px;border-radius:9px;border:1px solid var(--line);color:var(--accent);background:var(--card)}
