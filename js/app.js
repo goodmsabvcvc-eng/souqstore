@@ -997,7 +997,7 @@
     const topups=acctData.topups||[];
     $("#walletTopupHistoryTitle").hidden=!topups.length;
     $("#walletTopupHistory").innerHTML=topups.map(t=>{
-      const label={pending:en('معلق','Pending'),confirmed:en('مؤكد','Confirmed'),rejected:en('مرفوض','Rejected')}[t.status]||'';
+      const label={pending:en('معلق','Pending'),confirmed:en('مؤكد','Confirmed'),rejected:en('مرفوض','Rejected'),reversed:en('تم عكس الشحن','Reversed')}[t.status]||'';
       return '<div class="mini-item"><b>'+moneyText(walletDisplay(t.usd))+'</b><small>'+esc(t.id+' · '+label+' · '+(t.at||'').slice(0,10))+'</small><small>'+esc(en('مبلغ التحويل الأصلي: ','Original transfer: '))+moneyText(walletMoney(t.amount,t.currency))+'</small></div>';
     }).join('');
     var prof = $("#profileList");

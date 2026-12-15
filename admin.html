@@ -259,6 +259,17 @@
     </section>
   </main>
 
+  <dialog id="topupReverseDialog" aria-labelledby="topupReverseTitle">
+    <form id="topupReverseForm">
+      <h2 id="topupReverseTitle">التراجع عن تأكيد الشحن</h2>
+      <bdi id="topupReverseRef"></bdi>
+      <p id="topupReverseEffect"></p>
+      <label class="admin-label" for="topupReverseReason" id="topupReverseLabel">سبب التراجع (مطلوب)</label>
+      <textarea class="admin-input" id="topupReverseReason" maxlength="200" rows="2" required></textarea>
+      <div class="t-actions"><button type="button" class="mini-btn" id="topupReverseCancel">إلغاء</button><button type="submit" class="mini-btn danger" id="topupReverseApply">عكس الشحن وخصم الرصيد</button></div>
+      <p class="admin-hint" id="topupReverseMsg" role="status"></p>
+    </form>
+  </dialog>
   <div id="receiptOverlay" class="receipt-overlay" hidden>
     <div class="receipt-box">
       <button id="receiptClose" class="drawer-close" aria-label="إغلاق">✕</button>
