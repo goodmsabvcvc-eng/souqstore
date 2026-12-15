@@ -669,7 +669,7 @@
     }).join("") : '<p class="admin-hint">لا معاملات.</p>';
     html += '<h3 class="ad-h">طلبات الشحن</h3>';
     html += tops.length ? tops.map(function (t) {
-      return '<div class="topup-row-item done"><div><small>' + escHtml(t.id) + " · " + escHtml(t.amount + " " + t.currency) + "</small></div><small>" + (t.status === "confirmed" ? "مؤكد ✓" : t.status === "rejected" ? "مرفوض" : "معلق") + "</small></div>";
+      return '<div class="topup-row-item done"><div><small>' + escHtml(t.id) + " · " + escHtml(t.amount + " " + t.currency) + "</small></div><small>" + (t.status === "confirmed" ? "مؤكد ✓" : t.status === "rejected" ? "مرفوض" : t.status === "reversed" ? tr("تم العكس","Reversed") : "معلق") + "</small></div>";
     }).join("") : '<p class="admin-hint">لا طلبات شحن.</p>';
     html += '<h3 class="ad-h">المشتريات</h3>';
     html += buys.length ? buys.map(function (p) {
@@ -727,11 +727,13 @@
   function escHtml(s) { return String(s == null ? "" : s).replace(/[&<>]/g, function (m) { return m === "&" ? "&amp;" : m === "<" ? "&lt;" : "&gt;"; }); }
 
   let dashTopups=[],topupFilter='all';
-  const topupStates={pending:'قيد المراجعة',confirmed:'مؤكد',rejected:'مرفوض'};
+  const tr=(ar,en)=>window.souqIsEnglish?en:ar;
+  const topupLabels={pending:'قيد المراجعة',confirmed:'مؤكد',rejected:'مرفوض'};
+  const topupLabel=state=>state==='reversed'?tr('تم العكس','Reversed'):topupLabels[state]||'غير مسجل';
   function showTopups(){
     if(!perms.topups)return;
     const q=$('#topupQuery').value.trim().toLowerCase();
-    const options={all:'الكل',...topupStates};
+    const options={all:'الكل',...topupLabels,reversed:topupLabel('reversed')};
     const oldFocus=document.activeElement?.dataset.topupFilter;
     $('#topupFilters').innerHTML=Object.entries(options).map(([k,v])=>'<button type="button" data-topup-filter="'+k+'" aria-pressed="'+(k===topupFilter)+'">'+esc(T(v))+' <span>'+dashTopups.filter(t=>k==='all'||t.status===k).length+'</span></button>').join('');
     if(oldFocus)$('#topupFilters [data-topup-filter="'+oldFocus+'"]')?.focus({preventScroll:true});
@@ -739,8 +741,12 @@
     const fact=(label,value)=>value?'<div><dt>'+esc(T(label))+'</dt><dd><bdi>'+esc(value)+'</bdi></dd></div>':'';
     $('#topupsList').innerHTML=rows.map(t=>{
       const pending=t.status==='pending', id=esc(t.id), details=(pending?t.fields||[]:[]).map(f=>fact(window.souqIsEnglish?(f.labelEn||T(f.label)):f.label,f.value)).join('');
-      const actions=pending?'<div class="t-actions dash-actions">'+(t.hasReceipt?'<button type="button" class="mini-btn ghost t-receipt" data-id="'+id+'">عرض الإشعار</button>':'')+'<button type="button" class="mini-btn t-confirm" data-id="'+id+'">تأكيد الشحن</button><button type="button" class="mini-btn danger t-reject" data-id="'+id+'">رفض</button></div>':'';
-      return '<article class="dash-request" data-topup="'+id+'"><div class="dash-request-head"><div><small class="dash-id">طلب <bdi>#'+id+'</bdi></small><strong><bdi>'+esc(localMoney(t.amount,t.currency))+'</bdi></strong></div>'+statusBadge(t.status,topupStates[t.status]||'غير مسجل')+'</div><dl class="dash-facts">'+fact('الحساب',t.phone)+fact('وقت الطلب',localDate(t.at))+fact('طريقة الدفع',t.method)+(pending?fact('المبلغ بالدولار',t.usd!==undefined?localMoney(t.usd,'USD'):'')+fact('المرسل',t.senderName)+fact('رقم العملية',t.txnNo)+fact(t.detailLabel||'بيانات الدفع',t.detail)+details:'')+'</dl>'+actions+'</article>';
+      let actions=pending?'<div class="t-actions dash-actions">'+(t.hasReceipt?'<button type="button" class="mini-btn ghost t-receipt" data-id="'+id+'">عرض الإشعار</button>':'')+'<button type="button" class="mini-btn t-confirm" data-id="'+id+'">تأكيد الشحن</button><button type="button" class="mini-btn danger t-reject" data-id="'+id+'">رفض</button></div>':'';
+      if(role==='owner'&&t.status==='confirmed'){
+        actions=t.reverseEligible?'<div class="t-actions dash-actions"><button type="button" class="mini-btn danger t-reverse" data-id="'+id+'">'+esc(tr('التراجع عن التأكيد','Reverse confirmation'))+'</button></div>':'<p class="admin-hint topup-reverse-note">'+esc(tr('شحن قديم: يلزم التحقق من قيد الرصيد قبل عكسه.','Older top-up: reconcile the wallet credit before reversing.'))+'</p>';
+      }
+      if(role==='owner'&&t.status==='reversed'&&t.reversal)actions='<dl class="dash-facts topup-reverse-note">'+fact(tr('المبلغ المخصوم','Amount deducted'),localMoney(t.reversal.usd,'USD'))+fact(tr('وقت العكس','Reversed at'),localDate(t.reversal.at))+fact(tr('بواسطة','By'),tr('المالك','Owner'))+fact(tr('سبب العكس','Reason'),t.reversal.reason)+'</dl>';
+      return '<article class="dash-request" data-topup="'+id+'"><div class="dash-request-head"><div><small class="dash-id">طلب <bdi>#'+id+'</bdi></small><strong><bdi>'+esc(localMoney(t.amount,t.currency))+'</bdi></strong></div>'+statusBadge(t.status,topupLabel(t.status))+'</div><dl class="dash-facts">'+fact('الحساب',t.phone)+fact('وقت الطلب',localDate(t.at))+fact('طريقة الدفع',t.method)+(pending?fact('المبلغ بالدولار',t.usd!==undefined?localMoney(t.usd,'USD'):'')+fact('المرسل',t.senderName)+fact('رقم العملية',t.txnNo)+fact(t.detailLabel||'بيانات الدفع',t.detail)+details:'')+'</dl>'+actions+'</article>';
     }).join('')||dashEmpty('لا توجد طلبات مطابقة.');
   }
   function renderTopups(topups){dashTopups=topups.slice().sort((a,b)=>Number(b.status==='pending')-Number(a.status==='pending'));showTopups();}
@@ -1191,7 +1197,37 @@
     $('#orderStatusFilter').innerHTML='<option value="">'+esc(T('كل الحالات'))+'</option>'+Object.entries(orderStates).map(([k,v])=>'<option value="'+k+'">'+esc(T(v))+'</option>').join('');
     $('#orderQuickFilters').addEventListener('click',e=>{const key=e.target.closest('[data-order-quick]')?.dataset.orderQuick;if(key!==undefined){$('#orderStatusFilter').value=key;filterOrders();}});
     $('#orderStatusFilter').addEventListener('change',filterOrders);$('#orderQuery').addEventListener('input',filterOrders);
+    const reverseDialog=$('#topupReverseDialog'),reverseForm=$('#topupReverseForm');
+    let reverseId='', reversing=false;
+    reverseDialog.addEventListener('cancel',e=>{if(reversing)e.preventDefault();});
+    $('#topupReverseCancel').addEventListener('click',()=>{if(!reversing)reverseDialog.close();});
+    reverseForm.addEventListener('submit',async e=>{
+      e.preventDefault();if(reversing||role!=='owner'||!reverseId)return;
+      const id=reverseId,reason=$('#topupReverseReason').value.trim(),msg=$('#topupReverseMsg');
+      if(!reason){msg.textContent=tr('اكتب سبب التراجع.','Enter a reason.');return;}
+      reversing=true;$('#topupReverseApply').disabled=$('#topupReverseCancel').disabled=true;
+      msg.textContent=tr('جارٍ عكس الشحن…','Reversing the top-up…');
+      try {
+        const r=await walletAdmin('admin_topup_reverse',{id,reason,confirm:true});
+        if(!r.ok){msg.textContent=r.error==='balance'?tr('الرصيد الحالي لا يكفي. لم يتم الخصم.','Insufficient wallet balance. Nothing deducted.'):r.error==='unlinked'?tr('تعذّر مطابقة قيد الشحن؛ لم يتم الخصم.','Credit could not be matched. Nothing deducted.'):tr('لم يتم العكس. حدّث القائمة قبل المحاولة.','Not reversed. Refresh before trying again.');return;}
+        reverseDialog.close();const balanceTag=document.createElement('bdi');balanceTag.textContent=localMoney(r.balance,'USD');$('#topupMsg').replaceChildren(tr('تم عكس الشحن. الرصيد المتبقي: ','Top-up reversed. Wallet balance: '),balanceTag);loadWallet();
+      }catch(_){msg.textContent=tr('تعذّر تأكيد النتيجة. أغلق النافذة وحدّث القائمة قبل المحاولة.','Result could not be verified. Close and refresh before retrying.');}
+      finally{reversing=false;$('#topupReverseApply').disabled=$('#topupReverseCancel').disabled=false;}
+    });
     $("#topupsList").addEventListener("click", function (e) {
+      const reverse=e.target.closest('.t-reverse');
+      if(reverse){
+        const row=dashTopups.find(x=>x.id===reverse.dataset.id);
+        if(role!=='owner'||!row?.reverseEligible||row.status!=='confirmed')return;
+        reverseId=row.id;reverseForm.reset();$('#topupReverseMsg').textContent='';
+        $('#topupReverseTitle').textContent=tr('التراجع عن تأكيد الشحن','Reverse top-up confirmation');
+        $('#topupReverseRef').textContent='#'+row.id+' · '+localMoney(row.amount,row.currency);
+        const amount=document.createElement('bdi');amount.textContent=localMoney(row.usd,'USD');
+        $('#topupReverseEffect').replaceChildren(tr('سيُخصم من محفظة العميل رصيد بقيمة ','This deducts '),amount,tr('، وهو نفس المبلغ الذي أُضيف عند التأكيد. لا يعيد هذا الإجراء المال عبر البنك.',' credited at confirmation from the customer wallet. It does not return money through the bank.'));
+        $('#topupReverseLabel').textContent=tr('سبب التراجع (مطلوب)','Reason (required)');
+        $('#topupReverseCancel').textContent=tr('إلغاء','Cancel');$('#topupReverseApply').textContent=tr('عكس الشحن وخصم الرصيد','Reverse and deduct credit');
+        reverseDialog.showModal();$('#topupReverseReason').focus();return;
+      }
       var c = e.target.closest(".t-confirm"), r = e.target.closest(".t-reject"), rc = e.target.closest(".t-receipt");
       if (rc) {
         var ov = $("#receiptOverlay");
@@ -1210,7 +1246,7 @@
       const msg=$('#topupMsg'), controls=pressed.closest('.dash-actions').querySelectorAll('button');
       controls.forEach(b=>b.disabled=true);msg.textContent=T('جارٍ تحديث الطلب…');
       walletAdmin(c?'admin_confirm':'admin_reject',{id}).then(res=>{
-        msg.textContent=T(res.ok?'تم تحديث الطلب.':'تعذر تحديث الطلب. حدّث القائمة قبل إعادة المحاولة.');if(res.ok)loadWallet();
+        msg.textContent=res.error==='account'?tr('تعذّر تحديد المحفظة. لم يتم تأكيد الشحن.','Wallet could not be identified. Top-up was not confirmed.'):T(res.ok?'تم تحديث الطلب.':'تعذر تحديث الطلب. حدّث القائمة قبل إعادة المحاولة.');if(res.ok)loadWallet();
       }).catch(()=>{msg.textContent=T('تعذر تأكيد النتيجة. حدّث القائمة قبل إعادة المحاولة.');}).finally(()=>controls.forEach(b=>b.disabled=false));
     });
     $("#receiptClose").addEventListener("click", function () { $("#receiptOverlay").hidden = true; });

@@ -177,3 +177,9 @@ html[dir=ltr] .admin-body label{text-align:start}
 @media(max-width:740px){.dash-order-product{gap:6px}.dash-thumb{width:34px;height:34px}.dash-thumb svg{width:18px;height:18px}.dash-mobile-id{display:block!important;font-size:.62rem!important}.dash-request>summary:has(.dash-order-product){gap:5px}.dash-order-open{min-height:42px}}
 .notice-editor{padding:12px;margin:12px 0;border:1px solid var(--line);border-radius:10px;background:#ffffff07}.notice-editor h3{margin:0 0 9px}
 .transfer-permission-status{padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#ffffff08;font-size:.85rem}
+
+/* Owner top-up reversal */
+.dash-request:has([data-status=reversed]){border-inline-start-color:#e8a74e}.dash-badge[data-status=reversed]{color:#fbd59a;background:#452d23;border-color:#865836}.topup-reverse-note{margin-top:.65rem}
+#topupReverseDialog{color:var(--text);background:#211539;border:1px solid #69468f;border-radius:16px;width:min(440px,92vw);max-height:88dvh;margin:auto;padding:1.15rem;overflow:auto;box-shadow:0 16px 50px #0c061ccc}
+#topupReverseDialog::backdrop{background:#0c061ccc}#topupReverseDialog h2{font-size:1.15rem;margin:0 0 .35rem}#topupReverseEffect{margin:.6rem 0;color:#e1d2fa;font-size:.93rem}#topupReverseDialog .t-actions{margin-top:.8rem;display:flex;flex-wrap:wrap;gap:.5rem}#topupReverseMsg:empty{display:none}
+.dash-actions .t-reverse,#topupReverseDialog #topupReverseApply{color:#ffe1ea;background:#522039;border:1px solid #a45c77;font-weight:800;text-decoration:none}.dash-actions .t-reverse:hover,#topupReverseDialog #topupReverseApply:hover{background:#682442}.dash-actions .t-reverse:focus-visible,#topupReverseDialog button:focus-visible{outline:2px solid #fac3d5;outline-offset:2px}#topupReverseDialog #topupReverseApply:disabled{opacity:.55}

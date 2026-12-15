@@ -325,6 +325,15 @@ function consumeCodes(data, pid, vn, qty) {
   return selected;
 }
 
+// Reverse only a credit that was explicitly linked to this top-up and account.
+function linkedTopupCredit(data, t) {
+  const c=t.credit, units=Math.round(Number(t.usd)*100);
+  if(!c || typeof c.acctNo!=='string'||!c.acctNo||!Number.isSafeInteger(units)||units<=0||c.units!==units||typeof c.at!=='string'||!c.at)return null;
+  const accounts=data.accounts.filter(x=>x.acctNo===c.acctNo);
+  if(accounts.length!==1)return null;
+  const a=accounts[0], rows=(a.transactions||[]).filter(x=>x.topupId===t.id);
+  return rows.length===1&&rows[0].type==='topup'&&rows[0].amount===units/100&&rows[0].at===c.at?{a,units}:null;
+}
 function profileContact(a){return {contactPhone:a?.contactPhone||'',address:a?.address||'',city:a?.city||''};}
 function publicAccount(a, data) {
   const contact = a.phone || a.email || "";
@@ -917,7 +926,7 @@ export default async function handler(req, res) {
       res.status(200).json({
         ok: true,
         topups: data.topups.slice(-50).reverse().map(function (t) {
-          return { id: t.id, phone: t.phone, amount: t.amount, currency: t.currency, usd: t.usd, status: t.status, at: t.at, senderName: t.senderName || "", txnNo: t.txnNo || "", method: t.method || "", detail:t.detail||"", detailLabel:t.detailLabel||"", fields:t.fields||[], hasReceipt: !!t.receiptPath };
+          return { id: t.id, phone: t.phone, amount: t.amount, currency: t.currency, usd: t.usd, status: t.status, at: t.at, senderName: t.senderName || "", txnNo: t.txnNo || "", method: t.method || "", detail:t.detail||"", detailLabel:t.detailLabel||"", fields:t.fields||[], hasReceipt: !!t.receiptPath, ...(authz.role==='owner'?{reverseEligible:t.status==='confirmed'&&!!linkedTopupCredit(data,t),reversal:t.reversal||undefined}:{}) };
         }),
         purchases: data.purchases.slice(-50).reverse().map(function (p) {
           return { id: p.id, phone: p.phone, product: p.product, variant: p.variant, price: p.price, at: p.at };
@@ -1130,12 +1139,13 @@ export default async function handler(req, res) {
         const a = findAccountAny(data, t.phone);
         const at = new Date().toISOString();
         if (confirm) {
-          t.status = "confirmed";
-          if (a) {
-            a.balance = Math.round((a.balance + t.usd) * 100) / 100;
-            a.transactions = a.transactions || [];
-            a.transactions.push({ type: "topup", amount: t.usd, note: "شحن رصيد " + t.amount + " " + t.currency, at });
-          }
+          const units=Math.round(Number(t.usd)*100), balance=Math.round(Number(a?.balance)*100);
+          if(!a || typeof a.acctNo!=='string'||!a.acctNo||data.accounts.filter(x=>x.acctNo===a.acctNo).length!==1)return reject(409,'account');
+          if(!Number.isSafeInteger(units)||units<=0||!Number.isSafeInteger(balance)||!Number.isSafeInteger(balance+units))return reject(409,'topup');
+          if((a.transactions||[]).some(x=>x.topupId===t.id))return reject(409,'topup');
+          t.status='confirmed';t.credit={acctNo:a.acctNo,units,at,actor:authz.name||'المالك'};
+          a.balance=(balance+units)/100;
+          (a.transactions||=[]).push({type:'topup',amount:units/100,note:'شحن رصيد '+t.amount+' '+t.currency,topupId:t.id,at});
         } else {
           t.status = "rejected";
         }
@@ -1143,6 +1153,27 @@ export default async function handler(req, res) {
       if (r.abort) { res.status(r.status).json(r.payload); return; }
       res.status(200).json({ ok: true });
       return;
+    }
+
+    if (action === 'admin_topup_reverse') {
+      if(authz.role!=='owner'){res.status(403).json({ok:false,error:'perm'});return;}
+      const reason=typeof body.reason==='string'?body.reason.trim():'';
+      if(body.confirm!==true||!reason||reason.length>200||typeof body.id!=='string'){res.status(400).json({ok:false,error:'fields'});return;}
+      const r=await transact('topup reversal',data=>{
+        const t=data.topups.find(x=>x.id===body.id);
+        if(!t||t.status!=='confirmed')return reject(409,'topup');
+        const credit=linkedTopupCredit(data,t);
+        if(!credit)return reject(409,'unlinked');
+        const {a,units}=credit,balance=Math.round(Number(a.balance)*100);
+        if(!Number.isSafeInteger(balance)||balance<units)return reject(409,'balance');
+        const at=new Date().toISOString();
+        a.balance=(balance-units)/100;
+        (a.transactions||=[]).push({type:'topup_reversal',amount:-units/100,note:'عكس شحن الرصيد '+t.id,topupId:t.id,at});
+        t.status='reversed';t.reversal={at,reason,actor:'المالك',usd:units/100};
+        return {balance:a.balance};
+      });
+      if(r.abort){res.status(r.status).json(r.payload);return;}
+      res.status(200).json({ok:true,balance:r.balance});return;
     }
 
     if (action === 'admin_stock_add' || action === 'admin_stock_withdraw' || action === 'admin_stock_info') {
