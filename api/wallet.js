@@ -1187,7 +1187,7 @@ export default async function handler(req, res) {
       if (action==='admin_stock_info') {
         const {data}=await readData();
         const used=(data.purchases || []).filter(o=>(o.productId===pid || (!o.productId && o.product===item.name)) && o.variant===vn && orderStatus(o)==='complete').reduce((n,o)=>n+((o.codes?.length)||(o.code?1:0)),0);
-        const audit=(data.stockAudit || []).filter(x=>x.pid===pid && x.variant===vn).slice(-50).reverse();
+        const audit=(data.stockAudit || []).filter(x=>x.pid===pid && x.variant===vn).slice(-50).reverse().map(x=>({pid:x.pid,variant:x.variant,qty:x.qty,kind:x.kind,reason:x.reason,actor:x.actor,at:x.at,withdrawalRef:x.withdrawalRef,availableAfter:x.availableAfter}));
         res.status(200).json({ok:true,available:stockCounts(data)[pid]?.[vn] || 0,used,reserved:(data.purchases || []).reduce((n,o)=>n+(o.reservation?.pid===pid && o.reservation.variant===vn ? o.reservation.codes.length : 0),0),audit});return;
       }
       const add=action==='admin_stock_add', lines=String(body.codes || '').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
@@ -1209,8 +1209,11 @@ export default async function handler(req, res) {
           const removed=new Set(old.slice(0,qty)); changed=qty;
           slot.splice(0,slot.length,...slot.filter(x=>!removed.has(x)));
         }
-        if(changed) (data.stockAudit ||= []).push({pid,variant:vn,qty:changed,kind:add?'add':'withdraw',reason:reason||undefined,actor:caller.name||'المالك',at:new Date().toISOString()});
-        return {count:stockCounts(data)[pid]?.[vn] || 0,changed,skipped:add?lines.length-changed:0};
+        const count=stockCounts(data)[pid]?.[vn] || 0;
+        let withdrawalRef;
+        if(!add){do{withdrawalRef='SW-'+randomUUID().replaceAll('-','').slice(0,12).toUpperCase();}while((data.stockAudit||[]).some(x=>x.withdrawalRef===withdrawalRef));}
+        if(changed) (data.stockAudit ||= []).push({pid,variant:vn,qty:changed,kind:add?'add':'withdraw',reason:reason||undefined,actor:caller.name||'المالك',at:new Date().toISOString(),withdrawalRef,availableAfter:add?undefined:count});
+        return {count,changed,skipped:add?lines.length-changed:0,withdrawalRef};
       });
       if(r.abort){res.status(r.status).json(r.payload);return;}
       res.status(200).json({ok:true,...r});return;

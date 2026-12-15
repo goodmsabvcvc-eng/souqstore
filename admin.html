@@ -188,22 +188,26 @@
     </section>
 
     <section class="admin-card" id="secStock">
-      <h2>مخزون الأكواد (التسليم التلقائي)</h2>
+      <div class="dash-heading"><div><small>إدارة البطاقات</small><h2>مخزون البطاقات</h2></div></div>
       <p class="admin-hint">المنتجات التلقائية فقط تظهر هنا. أضف الأكواد الجاهزة لكل باقة (سطر لكل كود)، والمشتري يستلم كودا منها لحظيا عند الشراء برصيده. المنتجات اليدوية تظهر في قسم الطلبات ولا تحتاج أكوادا.</p>
       <label class="admin-label" for="stockProduct">المنتج</label>
       <select class="admin-input" id="stockProduct"></select>
       <label class="admin-label" for="stockVariant">الباقة</label>
       <select class="admin-input" id="stockVariant"></select>
       <p class="admin-hint" id="stockCount"></p>
+      <div class="stock-tools"><section class="stock-entry" aria-labelledby="stockAddTitle"><h3 id="stockAddTitle">إضافة بطاقات</h3>
       <label class="admin-label" for="stockCodes">الأكواد (سطر لكل كود)</label>
       <textarea class="admin-input admin-textarea" id="stockCodes" rows="4" dir="ltr"></textarea>
       <button class="btn-primary btn-sm" id="stockAddBtn" style="margin-top:.6rem">إضافة للمخزون</button>
-      <p class="admin-hint" id="stockMsg" role="status"></p>
-      <label class="admin-label" for="stockQty">سحب من المخزون</label>
+      <p class="admin-hint" id="stockAddMsg" role="status"></p></section>
+      <section class="stock-entry" aria-labelledby="stockWithdrawTitle"><h3 id="stockWithdrawTitle">سحب بطاقات</h3>
+      <label class="admin-label" for="stockQty">الكمية المراد سحبها</label>
       <input type="number" class="admin-input" id="stockQty" min="1" max="500" placeholder="الكمية">
-      <input class="admin-input" id="stockReason" placeholder="سبب السحب">
+      <label class="admin-label" for="stockReason">سبب السحب</label>
+      <input class="admin-input" id="stockReason" maxlength="200" placeholder="سبب السحب">
       <button type="button" class="mini-btn danger" id="stockWithdraw">سحب الكمية</button>
-      <details><summary>سجل المخزون</summary><div id="stockAudit"></div></details>
+      <p class="admin-hint" id="stockMsg" role="status"></p></section></div>
+      <details class="stock-history" open><summary>سجل المخزون للباقة المحددة</summary><p class="admin-hint">مرجع السحب لتتبّع العملية، وليس كود بطاقة.</p><div id="stockAudit"></div></details>
     </section>
 
     <section class="admin-card" id="secAgentTransfer" hidden>
@@ -250,11 +254,13 @@
     </section>
 
     <section class="admin-card" id="secAccounts">
-      <h2>الحسابات والمبيعات</h2>
+      <h2>حسابات العملاء</h2>
       <input class="admin-input" id="acctSearch" placeholder="ابحث بالاسم أو الهاتف أو رقم الحساب" style="margin-bottom:.6rem">
       <div id="accountsList"></div>
       <div id="accountDetail" class="account-detail" hidden></div>
-      <h2 style="margin-top:1rem">آخر المبيعات</h2>
+    </section>
+    <section class="admin-card" id="secRecentSales">
+      <h2>آخر المبيعات</h2>
       <div id="salesList"></div>
     </section>
   </main>

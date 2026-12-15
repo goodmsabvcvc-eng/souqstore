@@ -48,9 +48,9 @@
 
   var role = "owner", perms = { topups: true, stock: true, view: true, accounts: true };
 
-  const dashGroups=[['topups','طلبات الشحن',['secTopups']],['orders','طلبات المتجر',['secOrders','secOrderActivity']],['accounts','الحسابات',['secAccounts','secAgentTransfer','secTransfers']],['catalog','الكتالوج',['secCats','secProducts','secStock','secCoupons']],['insights','التقارير',['secStats','secSalesReport']],['settings','الإعدادات',['secSettings','secCurrency','secDesign','secAgents']]];
+  const dashGroups=[['topups','طلبات الشحن',['secTopups']],['orders','طلبات المتجر',['secOrders','secOrderActivity']],['accounts','الحسابات',['secAccounts','secAgentTransfer']],['catalog','الكتالوج',['secCats','secProducts','secCoupons']],['stock','المخزون',['secStock']],['insights','التقارير',['secStats','secSalesReport','secTransfers','secRecentSales']],['settings','الإعدادات',['secSettings','secCurrency','secDesign','secAgents']]];
   let dashActive='';
-  const dashIcons={topups:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18m-6 4h3"/>',orders:'<path d="M3 4h2l2 12h11l3-8H6M9 20h.01M18 20h.01"/>',accounts:'<circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 6 0 0 1 14 0v1"/>',catalog:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',insights:'<path d="M5 20v-7m7 7V7m7 13V3"/>',settings:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>'};
+  const dashIcons={topups:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18m-6 4h3"/>',orders:'<path d="M3 4h2l2 12h11l3-8H6M9 20h.01M18 20h.01"/>',accounts:'<circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 6 0 0 1 14 0v1"/>',stock:'<path d="m3 7 9-4 9 4v10l-9 4-9-4zm0 0 9 4 9-4m-9 4v10"/>',catalog:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',insights:'<path d="M5 20v-7m7 7V7m7 13V3"/>',settings:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>'};
   const dashIcon=key=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+dashIcons[key]+'</svg>';
 
   function setupDashboard(){
@@ -77,7 +77,7 @@
     var at = document.getElementById("secAgentTransfer");
     if (at) at.hidden = !(role === "agent" && perms.transfer);
     if (role === "owner") return;
-    ["secSettings", "secCurrency", "secDesign", "secCats", "secProducts", "secAgents", "secOrders", "secTransfers", "secCoupons", "secSalesReport"].forEach(function (id) {
+    ["secSettings", "secCurrency", "secDesign", "secCats", "secProducts", "secAgents", "secOrders", "secTransfers", "secCoupons", "secSalesReport", "secRecentSales"].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.hidden = true;
     });
@@ -783,7 +783,7 @@
     if (!autos.length) {
       sel.innerHTML = "";
       $("#stockVariant").innerHTML = "";
-      $("#stockCount").textContent = "لا توجد منتجات بتسليم تلقائي بعد — حدد \"تلقائي\" في طريقة التسليم للمنتج أعلاه واحفظ.";
+      $("#stockCount").textContent = "لا توجد منتجات بتسليم تلقائي بعد. حدّد التسليم التلقائي من تبويب الكتالوج واحفظ.";
       return;
     }
     sel.innerHTML = autos.map(function (p) {
@@ -800,26 +800,41 @@
     updateStockCount();
   }
   function stockKey(){return {productId:$("#stockProduct").value,variant:$("#stockVariant").value};}
+  let stockReadSequence=0;
   function updateStockCount(){
     if(!perms.stock) return;
-    var key=stockKey(); if(!key.productId || !key.variant) return;
-    walletAdmin("admin_stock_info",key).then(function(r){
-      if(JSON.stringify(key)!==JSON.stringify(stockKey())) return;
-      if(!r.ok){$("#stockCount").textContent="تعذر قراءة المخزون.";return;}
-      $("#stockCount").textContent="متاح: " + r.available + " · مستخدم: " + r.used + " · محجوز: " + r.reserved;
-      $("#stockAudit").innerHTML=r.audit.map(function(x){return '<p class="admin-hint">'+esc(x.kind==="add"?"إضافة":"سحب")+' '+esc(x.qty)+' · '+esc(x.actor)+' · '+esc(x.at)+' '+esc(x.reason||"")+'</p>';}).join("")||"لا عمليات مسجلة لهذه الباقة.";
-    }).catch(function(){$("#stockCount").textContent="تعذر قراءة المخزون.";});
+    const key=stockKey(),seq=++stockReadSequence, box=$('#stockAudit'),count=$('#stockCount');
+    box.replaceChildren();
+    if(!key.productId||!key.variant)return;
+    count.textContent=tr('جارٍ قراءة المخزون…','Loading stock…');
+    const matches=()=>seq===stockReadSequence&&key.productId===stockKey().productId&&key.variant===stockKey().variant;
+    const failure=()=>{if(matches())count.textContent=tr('تعذر قراءة المخزون.','Could not load stock.');};
+    walletAdmin('admin_stock_info',key).then(r=>{
+      if(!matches())return;
+      if(!r.ok){failure();return;}
+      count.textContent=tr('متاح: ','Available: ')+r.available+' · '+tr('مستخدم: ','Used: ')+r.used+' · '+tr('محجوز: ','Reserved: ')+r.reserved;
+      const desc=$('#stockProduct').selectedOptions[0]?.textContent||'', field=(label,value)=>'<div><dt>'+esc(label)+'</dt><dd><bdi>'+esc(value)+'</bdi></dd></div>';
+      box.innerHTML=(r.audit||[]).map(x=>{
+        const w=x.kind==='withdraw', title=w?tr('سحب بطاقات','Withdrawal'):x.kind==='add'?tr('إضافة بطاقات','Stock added'):tr('تحديث المخزون','Stock update');
+        const reason=x.reason||tr('غير مسجل','Not recorded');
+        return '<article class="stock-log"><div class="stock-log-head"><strong>'+esc(title)+'</strong><bdi>'+esc(x.qty)+' '+esc(tr('بطاقة','cards'))+'</bdi></div><dl class="dash-facts">'+field(tr('المنتج والباقة','Product and package'),desc+' · '+key.variant)+field(tr('الوقت','Time'),localDate(x.at)||tr('غير مسجل','Not recorded'))+field(tr('المنفّذ','By'),x.actor||tr('غير مسجل','Not recorded'))+(w?field(tr('سبب السحب','Reason'),reason)+field(tr('مرجع السحب','Withdrawal reference'),x.withdrawalRef||tr('غير مسجل للعمليات القديمة','Not recorded for older entries'))+(Number.isInteger(x.availableAfter)?field(tr('المتبقي بعد السحب','Left after withdrawal'),x.availableAfter):''):'')+'</dl></article>';
+      }).join('')||dashEmpty('لا عمليات مسجلة لهذه الباقة.');
+    }).catch(failure);
   }
   function stockWrite(mode){
-    var msg=$("#stockMsg"), key=stockKey(), add=mode==="add", qty=Number($("#stockQty").value), reason=$("#stockReason").value.trim();
-    var btn=add?$("#stockAddBtn"):$("#stockWithdraw"); if(btn.disabled)return;
+    var add=mode==="add", msg=$(add?"#stockAddMsg":"#stockMsg"), key=stockKey(), qty=Number($("#stockQty").value), reason=$("#stockReason").value.trim();
+    var btn=add?$("#stockAddBtn"):$("#stockWithdraw"); if(btn.disabled||!key.productId||!key.variant)return;
     if (add && !$("#stockCodes").value.trim()){msg.textContent="أدخل كودا واحدا على الأقل.";return;}
-    if(!add){if(!Number.isInteger(qty)||qty<1||!reason){msg.textContent="أدخل الكمية وسبب السحب.";return;}if(!ask("سحب "+qty+" من أكواد "+key.variant+"؟ لن تظهر الأكواد المسحوبة للشراء."))return;}
+    if(!add){if(!Number.isInteger(qty)||qty<1||qty>500||!reason){msg.textContent="أدخل الكمية وسبب السحب.";return;}if(!ask("سحب "+qty+" من أكواد "+key.variant+"؟ لن تظهر الأكواد المسحوبة للشراء."))return;}
     btn.disabled=true;
     walletAdmin(add?"admin_stock_add":"admin_stock_withdraw",Object.assign(key,add?{codes:$("#stockCodes").value}:{qty,reason,confirm:true})).then(function(r){
       if(!r.ok){msg.textContent=r.error==="nostock"?"الكمية أكبر من المخزون المتاح.":"تعذر التنفيذ.";return;}
       msg.textContent=(add?"أضيف: ":"سُحب: ")+r.changed+(r.skipped?" · مكرر لم يضف: "+r.skipped:"");
-      if(add)$("#stockCodes").value="";else{$("#stockQty").value="";$("#stockReason").value="";}
+      if(add)$('#stockCodes').value='';else{
+        $('#stockQty').value='';$('#stockReason').value='';
+        if(r.withdrawalRef){const ref=document.createElement('bdi');ref.textContent=r.withdrawalRef;msg.replaceChildren(tr('تم سحب ','Withdrew ')+r.changed+tr(' بطاقة. مرجع العملية: ',' cards. Reference: '),ref);}
+        $('.stock-history').open=true;
+      }
       updateStockCount();
     }).catch(function(){msg.textContent="راجع سجل المخزون قبل إعادة العملية.";}).finally(function(){btn.disabled=false;});
   }
