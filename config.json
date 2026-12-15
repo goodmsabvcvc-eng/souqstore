@@ -21,12 +21,7 @@
       "secondary": "#8b5cf6"
     },
     "featuredControlled": false,
-    "contacts": [
-      {
-        "label": "اواب",
-        "phone": "0113129256"
-      }
-    ]
+    "contacts": []
   },
   "currencies": {
     "rate": 12800,
