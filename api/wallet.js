@@ -1136,7 +1136,10 @@ export default async function handler(req, res) {
       const r = await transact(action, function (data) {
         const t = data.topups.find(function (x) { return x.id === body.id; });
         if (!t || t.status !== "pending") return { abort: true, status: 404, payload: { ok: false, error: "topup" } };
-        const a = findAccountAny(data, t.phone);
+        // Recharge rows store the exact login phone or email, not a loosely normalized lookup.
+        const key=typeof t.phone==='string'?t.phone.trim():'';
+        const matches=key?data.accounts.filter(a=>a.phone===key||(a.email&&a.email.toLowerCase()===key.toLowerCase())):[];
+        const a=matches.length===1?matches[0]:null;
         const at = new Date().toISOString();
         if (confirm) {
           const units=Math.round(Number(t.usd)*100), balance=Math.round(Number(a?.balance)*100);
