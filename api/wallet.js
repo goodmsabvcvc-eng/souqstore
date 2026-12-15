@@ -1,6 +1,6 @@
 import { createHash, randomUUID, randomBytes, randomInt, scryptSync, timingSafeEqual } from "crypto";
 import * as mail from '../lib/recovery-mail.mjs';
-import {waitUntil} from '@vercel/functions';
+import {waitUntil} from '../lib/host-runtime.mjs';
 
 const REPO = process.env.DATA_REPO || "goodmsabvcvc-eng/souqstore-data";
 const CONFIG_REPO = process.env.REPO || "goodmsabvcvc-eng/souqstore";
@@ -459,7 +459,7 @@ export default async function handler(req, res) {
       if(!result.abort&&result.sender){
         const send=mail.sendRecovery(result.sender,result.accountEmail,verify?'verify':'reset',raw);
         if(verify){try{await send;}catch{return stop(502,'mail_delivery');}}
-        else waitUntil(send.catch(()=>{}));
+        else await waitUntil(send.catch(()=>{}));
       }
       return verify&&result.abort?stop(result.status,result.payload.error):ok();
     }
