@@ -68,6 +68,7 @@
   function effPrice(v) { return onSale(v) ? v.sale : (v ? v.price : 0); }
   function onSale(v) { return v && typeof v.sale === "number" && v.sale > 0 && v.sale < v.price && (!v.saleStart || Date.now()>=Date.parse(v.saleStart)) && (!v.saleEnd || Date.now()<=Date.parse(v.saleEnd)); }
   function comparePrice(v) { return Number.isFinite(v?.compareAt)&&v.compareAt>effPrice(v)?v.compareAt:onSale(v)?v.price:null; }
+  function visibleCompare(oldPrice,currentPrice) { return Number.isFinite(oldPrice)&&oldPrice>currentPrice&&fmtMain(oldPrice)!==fmtMain(currentPrice); }
   function minPrice(p) {
     if (!p.variants || !p.variants.length) return null;
     var m = Infinity;
@@ -137,6 +138,7 @@
   function cardHtml(p) {
     var mp = minPrice(p);
     var mo = minOrig(p);
+    if (!visibleCompare(mo,mp)) mo = null;
     return '<div class="card' + (p.available === false ? " soon" : "") + '" data-id="' + esc(p.id) + '">'
       + '<div class="tile tile-img"><img src="' + esc(prodImg(p)) + '" alt="' + esc(copy(p,"name")) + '" loading="lazy"></div>'
       + '<div class="card-name">' + esc(copy(p,"name")) + "</div>"
@@ -424,16 +426,17 @@
       html += '<button class="variant chip' + (i === state.variant ? " sel" : "") + (stock === 0 ? " out" : "") + '" data-i="' + i + '">'
         + '<span class="v-line1">' + esc(copy(v,"name")) + "</span>"
         + (stock !== null&&(stock===0||p.showStock!==false) ? '<span class="v-stock">' + (stock > 0 ? "متبقي " + stock : "نفد") + "</span>" : "")
-        + '<span class="v-price2">' + fmtMain(ep) + (compare ? ' <s>' + fmtMain(compare) + "</s>" : "") + "</span></button>";
+        + '<span class="v-price2">' + fmtMain(ep) + (visibleCompare(compare,ep) ? ' <s>' + fmtMain(compare) + "</s>" : "") + "</span></button>";
     });
     $("#mVariants").innerHTML = html;
     const add=$("#mAddCart");add.disabled=variantStock(p,p.variants?.[state.variant])===0;add.textContent=T(add.disabled?"نفد المخزون حاليا":"أضف للسلة");
     var v = (p.variants || [])[state.variant];
     if (v) {
       const qty=productQuantity()||1, ep=effPrice(v)*qty, quoted=productQuote?.quote, compare=comparePrice(v);
-      $("#mPriceMain").textContent = fmtMain(quoted?quoted.total/100:ep);
-      $("#mPriceOld").hidden = !compare;
-      if (!$("#mPriceOld").hidden) $("#mPriceOld").textContent = fmtMain(compare*qty);
+      const shown=quoted?quoted.total/100:ep, was=compare==null?null:compare*qty;
+      $("#mPriceMain").textContent = fmtMain(shown);
+      $("#mPriceOld").hidden = !visibleCompare(was,shown);
+      $("#mPriceOld").textContent = $("#mPriceOld").hidden ? '' : fmtMain(was);
       var stock = variantStock(p, v);
       var stockEl = $("#mStock");
       const available=(p.delivery==='auto'&&stock!==null)?(stock===0?en('نفد مؤقتاً','Temporarily out of stock'):p.showStock!==false?en('متوفر في المخزون (','In stock (')+stock+')':''):'';
