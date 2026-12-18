@@ -723,18 +723,7 @@
       "featured": true,
       "showStock": true,
       "showCoupon": false,
-      "contacts": [],
-      "orderFields": [
-        {
-          "id": "f_bd0b3035326448c5994f",
-          "label": "حدد كميتك",
-          "en": {
-            "label": ""
-          },
-          "type": "email",
-          "required": true
-        }
-      ]
+      "contacts": []
     }
   ],
   "paymentMethods": [
