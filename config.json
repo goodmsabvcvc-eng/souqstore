@@ -717,69 +717,6 @@
           "en": {
             "name": ""
           }
-        },
-        {
-          "name": "باقية 10",
-          "price": 10,
-          "entryCurrency": "USD",
-          "priceInput": 10,
-          "en": {
-            "name": ""
-          }
-        },
-        {
-          "name": "باقية 20",
-          "price": 20,
-          "entryCurrency": "USD",
-          "priceInput": 20,
-          "en": {
-            "name": ""
-          }
-        },
-        {
-          "name": "باقية 50",
-          "price": 50,
-          "entryCurrency": "USD",
-          "priceInput": 50,
-          "en": {
-            "name": ""
-          }
-        },
-        {
-          "name": "باقية 100",
-          "price": 100,
-          "entryCurrency": "USD",
-          "priceInput": 100,
-          "en": {
-            "name": ""
-          }
-        },
-        {
-          "name": "باقية 500",
-          "price": 500,
-          "entryCurrency": "USD",
-          "priceInput": 500,
-          "en": {
-            "name": ""
-          }
-        },
-        {
-          "name": "باقية 2000",
-          "price": 2000,
-          "entryCurrency": "USD",
-          "priceInput": 2000,
-          "en": {
-            "name": ""
-          }
-        },
-        {
-          "name": "باقية 3000",
-          "price": 3000,
-          "entryCurrency": "USD",
-          "priceInput": 3000,
-          "en": {
-            "name": ""
-          }
         }
       ],
       "image": "assets/p-pmxihpyqw-mxihq6nr.jpg",
@@ -793,10 +730,21 @@
       },
       "inputType": "text",
       "inputRequired": true,
-      "featured": false,
+      "featured": true,
       "showStock": true,
-      "showCoupon": true,
-      "contacts": []
+      "showCoupon": false,
+      "contacts": [],
+      "orderFields": [
+        {
+          "id": "f_bd0b3035326448c5994f",
+          "label": "حدد كميتك",
+          "en": {
+            "label": ""
+          },
+          "type": "email",
+          "required": true
+        }
+      ]
     }
   ],
   "paymentMethods": [
