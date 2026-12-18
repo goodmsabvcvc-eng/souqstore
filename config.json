@@ -926,7 +926,7 @@
   },
   "authCopy": {},
   "agentProgram": {
-    "directoryVisible": true,
+    "directoryVisible": false,
     "recruiting": false
   }
 }
