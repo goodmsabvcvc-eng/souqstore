@@ -708,17 +708,7 @@
       "category": "topup",
       "available": true,
       "note": "",
-      "variants": [
-        {
-          "name": "باقة 1",
-          "price": 1,
-          "entryCurrency": "USD",
-          "priceInput": 1,
-          "en": {
-            "name": ""
-          }
-        }
-      ],
+      "variants": [],
       "image": "assets/p-pmxihpyqw-mxihq6nr.jpg",
       "inputLabel": "اكتب id بينانس هنا",
       "delivery": "manual",
