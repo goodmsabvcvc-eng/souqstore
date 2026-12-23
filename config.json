@@ -93,7 +93,7 @@
     },
     {
       "id": "cat7-my0hto59",
-      "name": "قسم جديد",
+      "name": "بطاقات شبكه اولاد فوزي نت",
       "en": {
         "name": ""
       },
@@ -736,7 +736,7 @@
     },
     {
       "id": "pmy0huocg",
-      "name": "منتج جديد",
+      "name": "كرود اولاد فوزي نت",
       "category": "topup",
       "available": true,
       "note": "",
@@ -757,7 +757,7 @@
         "desc": "",
         "inputLabel": ""
       },
-      "image": "",
+      "image": "assets/p-pmy0huocg-my0hz5jd.jpg",
       "inputLabel": "",
       "inputType": "text",
       "inputRequired": true,
