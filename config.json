@@ -788,7 +788,7 @@
       "delivery": "auto",
       "contacts": [],
       "showStock": true,
-      "showCoupon": false,
+      "showCoupon": true,
       "featured": true
     }
   ],
