@@ -90,6 +90,15 @@
         "name": ""
       },
       "visible": true
+    },
+    {
+      "id": "cat7-my0hto59",
+      "name": "قسم جديد",
+      "en": {
+        "name": ""
+      },
+      "image": "بطاقات شبكه أولاد فوزي نتassets/p-cat-cat7-my0hto59-my0htve6.jpg",
+      "visible": true
     }
   ],
   "products": [
@@ -724,6 +733,39 @@
       "showStock": true,
       "showCoupon": false,
       "contacts": []
+    },
+    {
+      "id": "pmy0huocg",
+      "name": "منتج جديد",
+      "category": "topup",
+      "available": true,
+      "note": "",
+      "variants": [
+        {
+          "name": "باقة 1",
+          "price": 1,
+          "entryCurrency": "USD",
+          "priceInput": 1,
+          "en": {
+            "name": ""
+          }
+        }
+      ],
+      "en": {
+        "name": "",
+        "note": "",
+        "desc": "",
+        "inputLabel": ""
+      },
+      "image": "",
+      "inputLabel": "",
+      "inputType": "text",
+      "inputRequired": true,
+      "delivery": "auto",
+      "contacts": [],
+      "showStock": true,
+      "showCoupon": true,
+      "featured": false
     }
   ],
   "paymentMethods": [
