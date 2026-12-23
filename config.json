@@ -742,10 +742,10 @@
       "note": "",
       "variants": [
         {
-          "name": "باقة 1",
-          "price": 1,
-          "entryCurrency": "USD",
-          "priceInput": 1,
+          "name": "بطاقه 1 ساعه",
+          "price": 0.04,
+          "entryCurrency": "SDG",
+          "priceInput": 500,
           "en": {
             "name": ""
           }
@@ -759,7 +759,7 @@
       },
       "image": "assets/p-pmy0huocg-my0hz5jd.jpg",
       "inputLabel": "",
-      "inputType": "text",
+      "inputType": "url",
       "inputRequired": true,
       "delivery": "auto",
       "contacts": [],
