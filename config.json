@@ -748,7 +748,31 @@
           "priceInput": 500,
           "en": {
             "name": ""
-          }
+          },
+          "compareAt": 0.06,
+          "compareAtInput": 750
+        },
+        {
+          "name": "1 يوم",
+          "price": 0.23,
+          "entryCurrency": "SDG",
+          "priceInput": 3000,
+          "en": {
+            "name": ""
+          },
+          "compareAt": 0.32,
+          "compareAtInput": 4200
+        },
+        {
+          "name": "4 ساعة",
+          "price": 0.08,
+          "entryCurrency": "SDG",
+          "priceInput": 1000,
+          "en": {
+            "name": ""
+          },
+          "compareAt": 0.11,
+          "compareAtInput": 1500
         }
       ],
       "en": {
@@ -759,13 +783,13 @@
       },
       "image": "assets/p-pmy0huocg-my0hz5jd.jpg",
       "inputLabel": "",
-      "inputType": "url",
+      "inputType": "text",
       "inputRequired": true,
       "delivery": "auto",
       "contacts": [],
       "showStock": true,
-      "showCoupon": true,
-      "featured": false
+      "showCoupon": false,
+      "featured": true
     }
   ],
   "paymentMethods": [
