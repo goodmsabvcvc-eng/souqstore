@@ -4,7 +4,7 @@
     "slogan": "كروت وشحن ألعاب واشتراكات — بسرعة وأمان",
     "whatsapp": "",
     "announce": "شحن فوري على مدار الساعة",
-    "bankak": "8655",
+    "bankak": "3440378",
     "support": "249113129256",
     "topupWarning": "تحذير  ⚠️ اي عملية احتيال يعرض حسابك للحظر. اي عمليه دفع يجيب يتم خلال ال24 ساعه عدم ارسل إشعار اليوم الثاني",
     "topupEta": "خلال 24 ساعة",
@@ -808,7 +808,7 @@
       },
       "detailType": "text",
       "detailRequired": true,
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "فوري",
@@ -841,7 +841,7 @@
       },
       "detailType": "text",
       "detailRequired": false,
-      "enabled": false
+      "enabled": true
     }
   ],
   "hero": {
