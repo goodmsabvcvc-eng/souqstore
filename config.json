@@ -715,7 +715,7 @@
       "id": "pmxihpyqw",
       "name": "عملات رقمية",
       "category": "cat6-mxihudnx",
-      "available": false,
+      "available": true,
       "note": "اقل طلب 1 USDT",
       "variants": [
         {
