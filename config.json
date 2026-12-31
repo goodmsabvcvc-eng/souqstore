@@ -716,7 +716,7 @@
       "name": "عملات رقمية",
       "category": "cat6-mxihudnx",
       "available": true,
-      "note": "",
+      "note": "اقل طلب 1 USDT",
       "variants": [
         {
           "name": "1",
@@ -734,7 +734,7 @@
       "inputLabel": "اكتب id بينانس هنا",
       "delivery": "manual",
       "en": {
-        "name": "",
+        "name": "بتم تسليم من 10دقيقه الي5 ساعة",
         "note": "",
         "desc": "",
         "inputLabel": ""
