@@ -714,7 +714,7 @@
     {
       "id": "pmxihpyqw",
       "name": "عملات رقمية",
-      "category": "topup",
+      "category": "cat6-mxihudnx",
       "available": true,
       "note": "",
       "variants": [],
@@ -732,7 +732,12 @@
       "featured": true,
       "showStock": true,
       "showCoupon": false,
-      "contacts": []
+      "contacts": [
+        {
+          "label": "اواب",
+          "phone": "0113129256"
+        }
+      ]
     },
     {
       "id": "pmy0huocg",
