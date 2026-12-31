@@ -719,13 +719,14 @@
       "note": "اقل طلب 1 USDT",
       "variants": [
         {
-          "name": "اقل طلب. 1 USDT",
+          "name": "USDT",
           "price": 1.02,
           "entryCurrency": "SDG",
           "priceInput": 13500,
           "en": {
             "name": ""
           },
+          "manualLimit": 10000,
           "compareAt": 1.1,
           "compareAtInput": 14500
         }
@@ -734,7 +735,7 @@
       "inputLabel": "اكتب id بينانس هنا",
       "delivery": "manual",
       "en": {
-        "name": "بتم تسليم من 10دقيقه الي5 ساعة",
+        "name": "",
         "note": "",
         "desc": "",
         "inputLabel": ""
