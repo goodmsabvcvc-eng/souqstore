@@ -720,14 +720,14 @@
       "variants": [
         {
           "name": "1",
-          "price": 13500,
-          "entryCurrency": "USTD",
+          "price": 1.02,
+          "entryCurrency": "SDG",
           "priceInput": 13500,
           "en": {
             "name": ""
           },
-          "compareAt": 14200,
-          "compareAtInput": 14200
+          "compareAt": 1.1,
+          "compareAtInput": 14500
         }
       ],
       "image": "assets/p-pmxihpyqw-mxihq6nr.jpg",
