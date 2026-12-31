@@ -16,11 +16,11 @@
     },
     "checkoutMode": "direct",
     "palette": {
-      "enabled": false,
+      "enabled": true,
       "accent": "#7026dc",
-      "secondary": "#8b5cf6"
+      "secondary": "#00ff00"
     },
-    "featuredControlled": false,
+    "featuredControlled": true,
     "contacts": []
   },
   "currencies": {
@@ -720,9 +720,9 @@
       "variants": [],
       "image": "assets/p-pmxihpyqw-mxihq6nr.jpg",
       "inputLabel": "اكتب id بينانس هنا",
-      "delivery": "manual",
+      "delivery": "auto",
       "en": {
-        "name": "",
+        "name": "اتت",
         "note": "",
         "desc": "",
         "inputLabel": ""
@@ -732,12 +732,7 @@
       "featured": true,
       "showStock": true,
       "showCoupon": false,
-      "contacts": [
-        {
-          "label": "اواب",
-          "phone": "0113129256"
-        }
-      ]
+      "contacts": []
     },
     {
       "id": "pmy0huocg",
