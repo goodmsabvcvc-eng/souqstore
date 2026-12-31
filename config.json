@@ -726,6 +726,7 @@
           "en": {
             "name": ""
           },
+          "manualLimit": 10000,
           "compareAt": 1.1,
           "compareAtInput": 14500
         }
