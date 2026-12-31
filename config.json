@@ -743,7 +743,7 @@
       "inputType": "text",
       "inputRequired": true,
       "featured": true,
-      "showStock": true,
+      "showStock": false,
       "showCoupon": false,
       "contacts": []
     },
