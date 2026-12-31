@@ -717,12 +717,24 @@
       "category": "cat6-mxihudnx",
       "available": true,
       "note": "",
-      "variants": [],
+      "variants": [
+        {
+          "name": "1",
+          "price": 13500,
+          "entryCurrency": "USTD",
+          "priceInput": 13500,
+          "en": {
+            "name": ""
+          },
+          "compareAt": 14200,
+          "compareAtInput": 14200
+        }
+      ],
       "image": "assets/p-pmxihpyqw-mxihq6nr.jpg",
       "inputLabel": "اكتب id بينانس هنا",
-      "delivery": "auto",
+      "delivery": "manual",
       "en": {
-        "name": "اتت",
+        "name": "",
         "note": "",
         "desc": "",
         "inputLabel": ""
