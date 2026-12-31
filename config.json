@@ -716,7 +716,7 @@
       "name": "عملات رقمية",
       "category": "cat6-mxihudnx",
       "available": true,
-      "note": "",
+      "note": "يمكنك طلب من 1USDT الي 10000 في اليوم",
       "variants": [
         {
           "name": "USDT",
@@ -726,7 +726,6 @@
           "en": {
             "name": ""
           },
-          "manualLimit": 10000,
           "compareAt": 1.1,
           "compareAtInput": 14500
         }
